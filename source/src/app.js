@@ -621,7 +621,32 @@ function saveJournal() {
   saveH(h);
   $("#jMsg").textContent = "Refleksi disimpan ✓";
 }
+let avatarSvg = null;
+function renderAvatar() {
+  const box = $("#avatarBox");
+  if (avatarSvg === null) avatarSvg = box.innerHTML;
+  let src = null; try { src = localStorage.getItem("rph_avatar"); } catch {}
+  box.innerHTML = src ? `<img src="${src}" alt="Gambar profil">` : avatarSvg;
+}
+function setAvatar(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      // square centre crop, biased up a little so the whole head shows
+      const s = Math.min(im.naturalWidth, im.naturalHeight);
+      const sx = (im.naturalWidth - s) / 2, sy = Math.max(0, (im.naturalHeight - s) * 0.3);
+      const c = document.createElement("canvas"); c.width = c.height = 300;
+      c.getContext("2d").drawImage(im, sx, sy, s, s, 0, 0, 300, 300);
+      try { localStorage.setItem("rph_avatar", c.toDataURL("image/jpeg", 0.85)); } catch { alert("Gambar terlalu besar untuk disimpan."); }
+      renderAvatar();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
 function renderHomeTop() {
+  renderAvatar();
   let name = ""; try { name = localStorage.getItem("rph_uname") || ""; } catch {}
   $("#hiName").textContent = (name || "Guru Pelatih") + "!";
   const logo = localStorage.getItem(LS.logo);
@@ -668,6 +693,8 @@ function initViews() {
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ritem")) openItem(e.target.dataset.id); });
   $("#search").addEventListener("input", renderLists);
   $("#backupOut").onclick = backupOut;
+  $("#avatarIn").onchange = (e) => { if (e.target.files[0]) setAvatar(e.target.files[0]); e.target.value = ""; };
+  $("#clearAvatar").onclick = () => { try { localStorage.removeItem("rph_avatar"); } catch {} renderAvatar(); $("#settingsMsg").textContent = "Gambar profil dibuang."; };
   $("#backupIn").onchange = (e) => { if (e.target.files[0]) backupIn(e.target.files[0]); e.target.value = ""; };
   $("#jSel").onchange = loadJournal;
   $("#jSave").onclick = saveJournal;
@@ -692,7 +719,7 @@ function initViews() {
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya"];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar"];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }

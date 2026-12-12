@@ -221,6 +221,12 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
 .copy{display:flex;align-items:center;gap:clamp(12px,3vw,22px);background:linear-gradient(110deg,#234f3b,#2f6b4f 60%,#3f8a63);color:#f3f7ee;border-radius:24px;padding:clamp(12px,2.6vw,18px) clamp(14px,4vw,30px);margin:0 0 8px;box-shadow:0 8px 20px rgba(35,79,59,.25)}
 .copy img{width:clamp(60px,13vw,88px);height:clamp(60px,13vw,88px);border-radius:50%;object-fit:cover;object-position:center top;border:4px solid #f3f7ee;flex:none;background:#fff}
 .copy span{font:600 clamp(15px,3.8vw,22px)/1.25 "Fredoka",sans-serif;letter-spacing:.2px}
+.avwrap{position:relative;cursor:pointer;flex:none;display:block}
+.avatar{display:block}
+.avatar svg,.avatar img{width:100%;height:100%;display:block;object-fit:cover}
+.avwrap:hover .avatar{transform:scale(1.04)}.avatar{transition:transform .2s}
+.cam{position:absolute;right:2px;bottom:4px;width:34px;height:34px;border-radius:50%;background:var(--g);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.cam svg{width:18px;height:18px;stroke:#fff;stroke-width:2.2;fill:none;stroke-linejoin:round}
 /*DOC*/
 #doc{font-family:"Times New Roman",Times,serif;font-size:11pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #doc table{width:100%;border-collapse:collapse;margin:6px 0 10px}
@@ -270,15 +276,19 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       <span class="tagg">Teman Digital Guru Pelatih</span>
     </div>
     <div class="welcome">
-      <svg class="avatar" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#fbe7d0"/>
+      <label class="avwrap" title="Tukar gambar profil">
+        <span class="avatar" id="avatarBox"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#fbe7d0"/>
 <path d="M14 120c4-26 22-36 46-36s42 10 46 36z" fill="#2f4f45"/>
 <path d="M28 64c0-28 14-44 32-44s32 16 32 44c0 10-2 22-8 30H36c-6-8-8-20-8-30z" fill="#8fbf8a" stroke="#1f3a2f" stroke-width="3"/>
 <ellipse cx="60" cy="62" rx="22" ry="25" fill="#ffe0c2" stroke="#1f3a2f" stroke-width="3"/>
 <path d="M38 50c4-14 14-20 22-20s18 6 22 20c-8-6-16-8-22-8s-14 2-22 8z" fill="#8fbf8a" stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round"/>
 <circle cx="51" cy="62" r="3" fill="#1f3a2f"/><circle cx="69" cy="62" r="3" fill="#1f3a2f"/>
 <circle cx="46" cy="70" r="4" fill="#f6a7a0" opacity=".7"/><circle cx="74" cy="70" r="4" fill="#f6a7a0" opacity=".7"/>
-<path d="M52 74q8 7 16 0" stroke="#1f3a2f" stroke-width="3" fill="#fff" stroke-linecap="round"/></svg>
-      <div class="hi">Selamat datang,<br><mark id="hiName">Guru Pelatih!</mark></div>
+<path d="M52 74q8 7 16 0" stroke="#1f3a2f" stroke-width="3" fill="#fff" stroke-linecap="round"/></svg></span>
+        <span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+        <input type="file" id="avatarIn" accept="image/*" hidden>
+      </label>
+      <div class="hi">Hi, saya<br><mark id="hiName">Guru Pelatih!</mark></div>
       <div class="sep"></div>
       <div class="logoSlot" id="logoSlot"></div>
     </div>
@@ -483,6 +493,7 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       <button type="button" class="primary" id="saveSettings">Simpan tetapan</button>
       <button type="button" id="clearKey">Padam kunci API</button>
       <button type="button" id="clearLogo">Buang logo</button>
+      <button type="button" id="clearAvatar">Buang gambar profil</button>
       <span class="note" id="settingsMsg"></span>
     </div>
     <h2 style="margin-top:22px"><span class="num">💾</span> Sandaran RPH</h2>
