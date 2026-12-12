@@ -1,0 +1,289 @@
+// Cloud sync (Firebase Auth + Firestore). Local-first: the app keeps reading and
+// writing localStorage; this module mirrors chosen keys to users/{uid}/... and
+// applies changes made on other devices back into localStorage.
+//
+// Firestore layout (one user can only touch their own tree, see firestore.rules):
+//   users/{uid}/kv/{key}  -> { v: string|null, u: millis }
+//   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
+import { initializeApp } from "firebase/app";
+import {
+  getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
+} from "firebase/auth";
+import {
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch,
+} from "firebase/firestore";
+import CONFIG from "./firebase-config.js";
+
+const MAX_DOC = 900 * 1024; // Firestore limit is 1 MiB per document
+const LOGO_TOKEN = "@@LOGO@@";
+const META = "rph_sync";
+
+let opts, auth, db, user = null, unsubs = [], ready = false, timer = null, statusCb = () => {};
+const inflight = new Map(); // path -> hash/u being written
+const S = Storage.prototype;
+const rawSet = S.setItem, rawRemove = S.removeItem;
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? rawRemove.call(localStorage, k) : rawSet.call(localStorage, k, v); return true; } catch { return false; } };
+const meta = () => { try { return JSON.parse(lsGet(META)) || {}; } catch { return {}; } };
+const saveMeta = (m) => lsSet(META, JSON.stringify(m));
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + s.length; };
+
+export const cloudEnabled = () => !!(CONFIG && CONFIG.apiKey);
+export const cloudUser = () => user;
+
+function setStatus(state, msg = "") { statusCb({ state, msg, user }); }
+
+// opts: { histKey, kvKeys, mergeBy: {key: field}, onRemote(changedKeys), onStatus(s) }
+export function initCloud(o) {
+  opts = o;
+  statusCb = o.onStatus || statusCb;
+  if (!cloudEnabled()) return setStatus("off");
+  const app = initializeApp(CONFIG);
+  auth = getAuth(app);
+  db = initializeFirestore(app, {});
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu")) {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  }
+  // Notice every local change to a synced key.
+  const watched = new Set([o.histKey, ...o.kvKeys]);
+  S.setItem = function (k, v) { rawSet.call(this, k, v); if (this === localStorage && watched.has(k)) touched(k); };
+  S.removeItem = function (k) { rawRemove.call(this, k); if (this === localStorage && watched.has(k)) touched(k); };
+  setStatus("loading");
+  onAuthStateChanged(auth, (u) => { stop(); user = u; u ? start(u) : setStatus("out"); });
+  addEventListener("online", () => schedule(10));
+}
+
+function touched(k) {
+  if (k !== opts.histKey) { const m = meta(); (m.kv ||= {})[k] = Date.now(); saveMeta(m); }
+  schedule();
+}
+function schedule(ms = 1500) { if (!user || !ready) return; clearTimeout(timer); timer = setTimeout(push, ms); }
+
+function stop() { unsubs.forEach((f) => f()); unsubs = []; ready = false; clearTimeout(timer); inflight.clear(); }
+
+function hasLocalData() { return [opts.histKey, ...opts.kvKeys].some((k) => { const v = lsGet(k); return v && v !== "[]" && v !== "{}"; }); }
+
+function start(u) {
+  let m = meta();
+  if (m.uid !== u.uid) {
+    // First sign-in on this device for this account.
+    if (m.uid && hasLocalData() && !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja.")) {
+      [opts.histKey, ...opts.kvKeys].forEach((k) => lsSet(k, null));
+    }
+    m = { uid: u.uid, first: true, kv: {}, sent: {}, h: {}, ru: {} };
+    // Existing local values count as old (u = 1) so values already in the cloud win, and lists get merged.
+    for (const k of opts.kvKeys) if (lsGet(k) != null) m.kv[k] = 1;
+    saveMeta(m);
+  }
+  setStatus("syncing");
+  let got = 0;
+  const base = `users/${u.uid}`;
+  const onErr = (e) => { console.error(e); setStatus("error", errMsg(e)); };
+  unsubs.push(onSnapshot(collection(db, base, "kv"), (s) => { applyKv(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
+  unsubs.push(onSnapshot(collection(db, base, "rph"), (s) => { applyRph(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
+}
+
+function firstDone() {
+  const m = meta(); delete m.first; saveMeta(m);
+  ready = true;
+  opts.onRemote?.();
+  push();
+}
+
+function applyKv(snap) {
+  const m = meta();
+  for (const ch of snap.docChanges()) {
+    if (ch.type === "removed" || snap.metadata.hasPendingWrites) continue;
+    const k = ch.doc.id, r = ch.doc.data();
+    if (!opts.kvKeys.includes(k)) continue;
+    const localU = m.kv[k] || 0;
+    if (m.first && opts.mergeBy[k] && lsGet(k) != null && r.v != null) {
+      // First sign-in: merge local and cloud lists instead of choosing one.
+      const f = opts.mergeBy[k];
+      try {
+        const a = JSON.parse(r.v), b = JSON.parse(lsGet(k)), seen = new Set(a.map((x) => x[f]));
+        const merged = [...a, ...b.filter((x) => !seen.has(x[f]))];
+        lsSet(k, JSON.stringify(merged));
+        m.kv[k] = Date.now(); m.sent[k] = r.u; // push the merged list
+        continue;
+      } catch {}
+    }
+    if (r.u > localU) {
+      lsSet(k, r.v);
+      m.kv[k] = m.sent[k] = r.u;
+    } else if (r.u >= (m.sent[k] || 0)) m.sent[k] = r.u;
+  }
+  saveMeta(m);
+}
+
+function loadHist() { try { return JSON.parse(lsGet(opts.histKey)) || []; } catch { return []; } }
+
+function packItem(it) {
+  let s = JSON.stringify(it);
+  const logo = lsGet("rph_logo");
+  if (logo && logo.length > 200 && s.includes(logo)) s = s.split(logo).join(LOGO_TOKEN);
+  return s;
+}
+function unpackItem(s) {
+  const logo = lsGet("rph_logo") || "";
+  return JSON.parse(s.split(LOGO_TOKEN).join(logo));
+}
+
+function applyRph(snap) {
+  const m = meta();
+  let h = loadHist(), changed = false;
+  for (const ch of snap.docChanges()) {
+    if (ch.type === "removed") continue;
+    const id = ch.doc.id, r = ch.doc.data(), path = "rph/" + id;
+    if (inflight.get(path) === r.u) continue; // our own write echoing back
+    if (r.u <= (m.ru[id] || 0)) continue;
+    m.ru[id] = r.u;
+    const i = h.findIndex((x) => x.id === id);
+    if (r.del) {
+      if (i >= 0) { h.splice(i, 1); changed = true; }
+      delete m.h[id];
+      continue;
+    }
+    let it; try { it = unpackItem(r.j); } catch { continue; }
+    if (i >= 0) h[i] = it; else h.push(it);
+    m.h[id] = hash(JSON.stringify(it));
+    changed = true;
+  }
+  if (changed) {
+    h.sort((a, b) => (a.at < b.at ? 1 : -1));
+    if (!lsSet(opts.histKey, JSON.stringify(h))) setStatus("error", "Storan peranti penuh. Padam beberapa RPH lama.");
+  }
+  saveMeta(m);
+}
+
+async function shrinkImage(dataUrl) {
+  // Keep the logo/avatar under the Firestore document limit.
+  const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = dataUrl; });
+  for (const [max, type, q] of [[1200, "image/png"], [800, "image/png"], [1000, "image/jpeg", 0.85], [700, "image/jpeg", 0.75]]) {
+    const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const g = c.getContext("2d");
+    if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+    g.drawImage(im, 0, 0, c.width, c.height);
+    const out = c.toDataURL(type, q);
+    if (out.length < MAX_DOC) return out;
+  }
+  return null;
+}
+
+async function push() {
+  if (!user || !ready) return;
+  clearTimeout(timer);
+  const m = meta(), base = `users/${user.uid}`, writes = [], skipped = [];
+  // Key/value items
+  const now = Date.now();
+  for (const k of opts.kvKeys) {
+    if (!m.kv[k] || m.kv[k] <= (m.sent[k] || 0) || inflight.has("kv/" + k)) continue;
+    const u = m.kv[k] === 1 ? now : m.kv[k]; // value kept from before the first sign-in
+    let v = lsGet(k);
+    if (v != null && v.length > MAX_DOC) {
+      if (/^rph_(logo|avatar)$/.test(k) && v.startsWith("data:image")) {
+        const small = await shrinkImage(v).catch(() => null);
+        if (small) { lsSet(k, small); v = small; } else { skipped.push(k); continue; }
+      } else { skipped.push(k); continue; }
+    }
+    writes.push({ path: "kv/" + k, data: { v, u }, done: (mm) => { mm.sent[k] = Math.max(mm.sent[k] || 0, u); if (mm.kv[k] === 1) mm.kv[k] = u; } });
+  }
+  // RPH history: one document per RPH
+  const h = loadHist(), ids = new Set();
+  for (const it of h) {
+    if (!it?.id) continue;
+    ids.add(it.id);
+    const hs = hash(JSON.stringify(it)), path = "rph/" + it.id;
+    if (m.h[it.id] === hs || inflight.has(path)) continue;
+    const j = packItem(it);
+    if (j.length > MAX_DOC) { skipped.push("RPH " + (it.f?.topik || it.id)); continue; }
+    writes.push({ path, data: { j, u: now }, done: (mm) => { mm.h[it.id] = hs; mm.ru[it.id] = now; } });
+  }
+  for (const id of Object.keys(m.h)) {
+    const path = "rph/" + id;
+    if (ids.has(id) || inflight.has(path)) continue;
+    writes.push({ path, data: { del: true, u: now }, done: (mm) => { delete mm.h[id]; mm.ru[id] = now; } });
+  }
+  if (!writes.length) return setStatus(skipped.length ? "warn" : "ok", skipped.length ? `Terlalu besar untuk awan: ${skipped.join(", ")}` : "");
+  setStatus("syncing");
+  // Firestore batches hold up to 500 writes and 10 MiB; keep them small.
+  const groups = [];
+  let g = [], size = 0;
+  for (const w of writes) {
+    const sz = (w.data.j || w.data.v || "").length;
+    if (g.length && (g.length >= 400 || size + sz > 8e6)) { groups.push(g); g = []; size = 0; }
+    g.push(w); size += sz;
+  }
+  if (g.length) groups.push(g);
+  try {
+    for (const grp of groups) {
+      const b = writeBatch(db);
+      for (const w of grp) { b.set(doc(db, base, w.path), w.data); inflight.set(w.path, w.data.u); }
+      await b.commit();
+      const mm = meta();
+      if (mm.uid !== user?.uid) return;
+      for (const w of grp) { w.done(mm); inflight.delete(w.path); }
+      saveMeta(mm);
+    }
+    setStatus(skipped.length ? "warn" : "ok", skipped.length ? `Terlalu besar untuk awan: ${skipped.join(", ")}` : "");
+    // Changes made while we were writing
+    schedule(300);
+  } catch (e) {
+    console.error(e);
+    inflight.clear();
+    setStatus("error", errMsg(e));
+    timer = setTimeout(push, 30000);
+  }
+}
+
+export function syncNow() { if (user && ready) push(); }
+
+function errMsg(e) {
+  const c = e?.code || "";
+  const M = {
+    "auth/invalid-email": "Format emel tidak betul.",
+    "app/bad-username": "Nama pengguna mesti 3 hingga 30 aksara: huruf kecil, nombor, titik, sengkang atau garis bawah, tanpa jarak.",
+    "auth/missing-password": "Sila isi kata laluan.",
+    "auth/weak-password": "Kata laluan terlalu pendek (sekurang-kurangnya 6 aksara).",
+    "auth/email-already-in-use": "Emel atau nama pengguna ini sudah didaftarkan. Sila log masuk, atau pilih nama lain.",
+    "auth/invalid-credential": "Emel/nama pengguna atau kata laluan salah.",
+    "auth/wrong-password": "Emel atau kata laluan salah.",
+    "auth/user-not-found": "Akaun dengan emel ini tidak dijumpai.",
+    "auth/too-many-requests": "Terlalu banyak cubaan. Cuba lagi selepas beberapa minit.",
+    "auth/network-request-failed": "Tiada sambungan internet.",
+    "auth/popup-blocked": "Tetingkap Google disekat oleh pelayar. Benarkan pop-up atau guna emel.",
+    "auth/popup-closed-by-user": "Log masuk Google dibatalkan.",
+    "auth/cancelled-popup-request": "Log masuk Google dibatalkan.",
+    "auth/unauthorized-domain": "Domain apps ini belum dibenarkan dalam Firebase (Authentication → Settings → Authorized domains).",
+    "auth/operation-not-allowed": "Kaedah log masuk ini belum dihidupkan dalam Firebase.",
+    "permission-denied": "Akses awan ditolak. Semak peraturan Firestore.",
+    "unavailable": "Tiada sambungan internet. Data akan disegerak bila talian kembali.",
+    "resource-exhausted": "Had percuma Firebase hari ini telah dicapai. Cuba esok.",
+  };
+  return M[c] || M[c.replace(/^firestore\//, "")] || (e?.message || String(e));
+}
+
+// A plain username (no "@") is stored as a made-up address so Firebase can use it.
+export const USER_DOMAIN = "pengguna.apps-praktikum.example.com";
+function toEmail(id) {
+  id = id.trim().toLowerCase();
+  if (id.includes("@")) return id;
+  if (!/^[a-z0-9._-]{3,30}$/.test(id)) throw { code: "app/bad-username" };
+  return `${id}@${USER_DOMAIN}`;
+}
+export const displayId = (u) => (u?.email || "").endsWith("@" + USER_DOMAIN) ? u.email.split("@")[0] : u?.email || u?.displayName || "";
+
+const wrap = (p) => p.then(() => ({ ok: true })).catch((e) => ({ ok: false, msg: errMsg(e) }));
+const tryWrap = (f) => { try { return wrap(f()); } catch (e) { return Promise.resolve({ ok: false, msg: errMsg(e) }); } };
+export const loginEmail = (id, pass) => tryWrap(() => signInWithEmailAndPassword(auth, toEmail(id), pass));
+export const registerEmail = (id, pass) => tryWrap(() => createUserWithEmailAndPassword(auth, toEmail(id), pass));
+export const loginGoogle = () => wrap(signInWithPopup(auth, new GoogleAuthProvider()));
+export const resetPassword = (id) => id.includes("@") ? wrap(sendPasswordResetEmail(auth, id.trim())) : Promise.resolve({ ok: false, msg: "Akaun nama pengguna tidak boleh tukar kata laluan melalui emel. Jika terlupa, daftar akaun baharu (atau guna emel lain kali)." });
+export async function logout() {
+  if (user && ready) { try { await push(); } catch {} }
+  return wrap(signOut(auth));
+}

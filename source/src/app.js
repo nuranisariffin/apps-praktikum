@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
 import { htmlToDocx } from "./word.js";
+import * as cloud from "./cloud.js";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -1041,6 +1042,60 @@ function init() {
   initAttend();
   initWeekly();
   initViews();
+  initCloudUi();
+}
+
+// ---------- Cloud account & sync ----------
+function onCloudRemote() {
+  logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
+  const v = location.hash.slice(1) || "home";
+  const a = document.activeElement;
+  if (a && a.matches?.("input,textarea,select,[contenteditable]") && a.closest("#v-" + v)) return; // don't disturb typing
+  if (v === "home" || v === "list") renderLists();
+  if (v === "home") renderHomeTop();
+  if (v === "journal") fillJournal();
+  if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
+  if (v === "weekly") { wLoad(); renderWeeklyList(); }
+  if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; $("#kod").value = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)"; $("#model").value = localStorage.getItem(LS.model) || "claude-opus-5-5"; }
+}
+function onCloudStatus({ state, msg, user }) {
+  const chip = $("#cloudChip"), on = !!user;
+  chip.hidden = state === "off";
+  $("#cloudPanel").hidden = state === "off";
+  $("#acctOut").hidden = on; $("#acctIn").hidden = !on;
+  if (user) $("#cWho").textContent = cloud.displayId(user) || "akaun anda";
+  const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk segerak telefon & laptop", syncing: "☁ Menyegerak…", ok: "☁ Disegerak ✓", warn: "☁ Disegerak (ada item terlalu besar)", error: "⚠ Segerak gagal" };
+  chip.textContent = T[state] || "";
+  chip.className = "cloudChip" + (state === "ok" ? " ok" : state === "error" ? " err" : "");
+  const m = $("#cloudMsg");
+  m.className = "note" + (state === "error" ? " err" : "");
+  m.textContent = state === "error" || state === "warn" ? msg : on ? (state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "") : "";
+}
+function initCloudUi() {
+  const msg = (t, err) => { $("#cloudMsg").textContent = t; $("#cloudMsg").className = "note" + (err ? " err" : ""); };
+  const busy = async (btn, fn) => { btn.disabled = true; try { const r = await fn(); if (r && !r.ok) msg(r.msg, true); return r; } finally { btn.disabled = false; } };
+  const creds = () => [$("#cEmail").value, $("#cPass").value];
+  $("#cLogin").onclick = (e) => busy(e.currentTarget, () => cloud.loginEmail(...creds()));
+  $("#cRegister").onclick = (e) => busy(e.currentTarget, async () => {
+    const r = await cloud.registerEmail(...creds());
+    if (r.ok) msg("Akaun didaftarkan. Data peranti ini sedang dimuat naik ke awan.");
+    return r;
+  });
+  $("#cGoogle").onclick = (e) => busy(e.currentTarget, () => cloud.loginGoogle());
+  $("#cReset").onclick = (e) => {
+    if (!$("#cEmail").value.trim()) { msg("Isi emel anda dahulu, kemudian tekan Lupa kata laluan.", true); return; }
+    busy(e.currentTarget, async () => { const r = await cloud.resetPassword($("#cEmail").value); if (r.ok) msg("Pautan tukar kata laluan telah dihantar ke emel anda. Semak juga folder Spam."); return r; });
+  };
+  $("#cSync").onclick = () => cloud.syncNow();
+  $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => { const r = await cloud.logout(); if (r.ok) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
+  $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
+  cloud.initCloud({
+    histKey: HKEY,
+    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY],
+    mergeBy: { [AKEY]: "id", [WKEY]: "week" },
+    onRemote: onCloudRemote,
+    onStatus: onCloudStatus,
+  });
 }
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
