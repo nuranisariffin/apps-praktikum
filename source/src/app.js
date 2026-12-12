@@ -21,6 +21,19 @@ const STEPS = [
   { key: "penutup", label: "Penutup", langkah: "Langkah 6:", minit: 5 },
 ];
 
+// OUM Lesson Plan V2 (2026), English template (PGDT HPGD4606_APPENDIX 1_V2(2026))
+const STEPS_EN = ["Set Induction", "Step 1:|Recap of Previous Learning (Recall)", "Step 2:|Learning Outcomes", "Step 3:|Learning Activity", "Step 4:|Collaborative/ Cooperative Activity", "Step 5:|Assessment", "Step 6:|Conclusion"];
+// "Generic Skills According to Subject" attachment of the V2 (2026) template
+const GS_EN = `Early Childhood: communication, social interaction, fine motor skills, creativity and imagination, emotional regulation, problem-solving, listening and attention.
+Language (English/BM/Mother Tongue): communication, critical thinking, reading comprehension, writing, listening and speaking, creativity, collaboration.
+Mathematics: problem-solving, logical thinking, critical thinking, decision-making, accuracy and precision, collaboration, persistence/resilience.
+Science: critical thinking, inquiry skills, problem-solving, observation skills, data interpretation, collaboration, communication of ideas.
+Social Studies/History/Geography: critical thinking, communication, decision-making, ethical reasoning, collaboration, information literacy, civic awareness.
+ICT/Technology: digital literacy, problem-solving, critical thinking, creativity, collaboration, communication, self-directed learning.
+Art/Music/Creative: creativity and innovation, self-expression, fine motor skills, communication, collaboration, emotional intelligence, aesthetic appreciation.
+Higher Education: critical thinking, reflective thinking, communication, collaboration, problem-solving, digital literacy, professional ethics, lifelong learning.`;
+const isV3 = (f) => f?.format === "v3";
+
 const strArr = { type: "array", items: { type: "string" } };
 const stepSchema = {
   type: "object",
@@ -105,7 +118,8 @@ function userPrompt(f) {
     `Peruntukan masa: ` + STEPS.map((s, i) => `${s.label} ${f.minit[i]} minit`).join("; "),
     f.nota && `Maklumat tambahan daripada guru: ${f.nota}`,
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
-    `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
+    `Bahasa penulisan RPH: ${f.bahasa === "en" || isV3(f) ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
+    isV3(f) && `Format: OUM Practicum Lesson Plan V2 (2026). Write ALL content in English. Learning outcomes start with "By the end of the lesson, pupils will be able to ...". Put all measurable learning outcomes in hasil_kognitif/hasil_psikomotor/hasil_afektif (they are shown together as one "Learning Outcomes" list). Organisation values: Whole class, Groups, Pairs, Individual. kemahiran_generik: choose 2-4 skills that fit the subject from this OUM list:\n${GS_EN}`,
   ].filter(Boolean);
   const gaya = f.gaya
     ? `\n\nHasilkan mengikut gaya saya. Ikut nada, pilihan perkataan dan struktur ayat dalam contoh tulisan saya berikut (kekalkan format dan kandungan RPH yang diminta):\n"""\n${f.gaya}\n"""`
@@ -194,9 +208,9 @@ function logoHtml(format) {
   const logo = localStorage.getItem(LS.logo);
   if (!logo) return "";
   const ar = logoAR || 3;
-  let w = format === "v2" ? 200 : 300; // px at 96 dpi
+  let w = format === "v1" ? 300 : format === "v3" ? 150 : 200; // px at 96 dpi
   let h = Math.round(w / ar);
-  const maxH = format === "v2" ? 80 : 100;
+  const maxH = format === "v1" ? 100 : format === "v3" ? 60 : 80;
   if (h > maxH) { h = maxH; w = Math.round(h * ar); }
   return `<div class="r-logo" align="center" style="text-align:center"><img src="${logo}" alt="logo" width="${w}" height="${h}" style="width:${w}px;height:${h}px"></div>`;
 }
@@ -271,8 +285,46 @@ function renderFormat2(d, f) {
   ${stepsTable(d, f, true)}`;
 }
 
+function renderFormat3(d, f) {
+  const kod = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)";
+  const lo = [...(d.hasil_kognitif || []), ...(d.hasil_psikomotor || []), ...(d.hasil_afektif || [])];
+  const rows = STEPS.map((s, i) => {
+    const st = d.langkah?.[s.key] || {};
+    const [a, b] = STEPS_EN[i].includes("|") ? STEPS_EN[i].split("|") : ["", STEPS_EN[i]];
+    return `<tr>
+      <td class="r-peringkat"><b>${a ? a + "<br>" : ""}${esc(b)}</b><br>(${f.minit[i]} minutes)</td>
+      <td>${list(st.aktiviti_guru)}</td>
+      <td>${list(st.aktiviti_murid)}</td>
+      <td>${ulist(st.bahan)}</td>
+      <td>${esc(st.organisasi)}</td></tr>`;
+  }).join("");
+  const j = d.jurnal || {};
+  const subj = [f.mp, [f.topik, f.tajuk].filter(Boolean).join(" / ")].filter(Boolean).map(esc).join("<br>");
+  return `${kod ? `<div class="r-kod">${esc(kod)}</div>` : ""}${logoHtml("v3")}
+  <div class="r-title plain">LESSON PLAN FORMAT</div>
+  <div class="r-title">Practicum Lesson Plan (To be filled by student-teacher)</div>
+  <table class="r-head line">
+    <tr><td class="lbl">Level/Grade/Year</td><td class="c">:</td><td class="v">${esc(f.tahun)}</td>
+        <td class="lbl">Subject/Course/ Subtopics</td><td class="c">:</td><td class="v">${subj}</td></tr>
+    <tr><td class="lbl">Date and Time</td><td class="c">:</td><td class="v">${esc([f.hari, f.tarikh, f.masa].filter(Boolean).join(", "))}</td>
+        <td class="lbl">Generic Skills</td><td class="c">:</td><td class="v">${esc(d.kemahiran_generik)}</td></tr>
+    <tr><td class="lbl">Duration</td><td class="c">:</td><td class="v">${esc((f.tempoh || "60 minutes").replace(/minit/i, "minutes"))}</td>
+        <td class="lbl">Number of Students</td><td class="c">:</td><td class="v">${esc(f.murid)}</td></tr>
+  </table>
+  <table class="r-lo">
+    ${d.standard_kandungan ? `<tr><td class="lbl">Content Standard</td><td class="c">:</td><td>${esc(d.standard_kandungan)}</td></tr>` : ""}
+    ${d.standard_pembelajaran ? `<tr><td class="lbl">Learning Standard</td><td class="c">:</td><td>${esc(d.standard_pembelajaran)}</td></tr>` : ""}
+    <tr><td class="lbl">Learning Outcomes</td><td class="c">:</td><td>${list(lo)}</td></tr>
+    <tr><td class="lbl">Previous/ Prior Knowledge</td><td class="c">:</td><td>${esc(d.pengetahuan_sedia_ada)}</td></tr>
+  </table>
+  <table class="r-steps">
+    <thead><tr><th>Stage</th><th>Teacher Activities</th><th>Student Activities</th><th>Teaching &amp; Learning Materials</th><th>Class Organisation</th></tr></thead>
+    <tbody>${rows}
+    <tr><td class="r-peringkat"><b>Step 7:<br>Daily Reflective Journal:</b></td><td colspan="4">${jurnalCell(j, f)}</td></tr></tbody></table>`;
+}
+
 function render(d, f, scroll = true) {
-  const html = f.format === "v2" ? renderFormat2(d, f) : renderFormat1(d, f);
+  const html = isV3(f) ? renderFormat3(d, f) : f.format === "v2" ? renderFormat2(d, f) : renderFormat1(d, f);
   $("#doc").innerHTML = html;
   show("result");
 }
@@ -283,7 +335,7 @@ function docCss() {
 }
 function fileName(ext) {
   const f = getForm();
-  return `RPH_${(f.mp || "subjek").replace(/\W+/g, "_")}_${(f.tarikh || "").replace(/\W+/g, "-")}.${ext}`.replace(/_\./, ".");
+  return `${isV3(f) ? "LessonPlan" : "RPH"}_${(f.mp || "subjek").replace(/\W+/g, "_")}_${(f.tarikh || "").replace(/\W+/g, "-")}.${ext}`.replace(/_\./, ".");
 }
 function fixImgSizes(root) {
   // Word ignores CSS sizes: copy each image's on-screen size into width/height attributes.
@@ -514,7 +566,7 @@ function itemHtml(it) {
   return `<div class="ritem" data-id="${it.id}" role="button" tabindex="0">
     <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
     <div class="rtext"><b>${title}</b><span>${sub}</span></div>
-    <span class="chip">✓ ${it.f.format === "v2" ? "Format 2" : "Format 1"}</span>
+    <span class="chip">✓ ${isV3(it.f) ? "V2 (2026)" : it.f.format === "v2" ? "Format 2" : "Format 1"}</span>
     <button type="button" class="dots" data-del="${it.id}" title="Padam" aria-label="Padam">🗑</button></div>`;
 }
 function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
@@ -537,7 +589,8 @@ function renderLists() {
   $("#all").innerHTML = all.length ? all.map(itemHtml).join("") : `<div class="empty">Tiada RPH dijumpai.</div>`;
 }
 const JK = ["pemerhatian", "penilaian", "jangka_pendek", "jangka_panjang"];
-function jurnalCell(j) {
+function jurnalCell(j, f) {
+  if (isV3(f)) return `<p><b>Observation:</b> ${esc(j.pemerhatian)}</p><p><b>Evaluation:</b> ${esc(j.penilaian)}</p><p><b>Short-term action:</b> ${esc(j.jangka_pendek)}</p><p><b>Long-term action:</b> ${esc(j.jangka_panjang)}</p>`;
   return `<p><b>Pemerhatian:</b> ${esc(j.pemerhatian)}</p><p><b>Penilaian:</b> ${esc(j.penilaian)}</p><p><b>Tindakan Jangka Pendek:</b> ${esc(j.jangka_pendek)}</p><p><b>Tindakan Jangka Panjang:</b> ${esc(j.jangka_panjang)}</p>`;
 }
 function fillJournal() {
@@ -562,7 +615,7 @@ function saveJournal() {
     tmp.innerHTML = it.html;
     const rows = tmp.querySelectorAll(".r-steps tr");
     const cell = rows[rows.length - 1]?.cells[1];
-    if (cell) cell.innerHTML = jurnalCell(it.d.jurnal);
+    if (cell) cell.innerHTML = jurnalCell(it.d.jurnal, it.f);
     it.html = tmp.innerHTML;
   }
   saveH(h);
@@ -726,6 +779,9 @@ function init() {
     $("#apiBox").hidden = free; $("#freeBox").hidden = !free;
   };
   $("#mode").onchange = setMode; setMode();
+  // V2 (2026) template is in English
+  const syncLang = () => { if ($("#format").value === "v3") $("#bahasa").value = "en"; };
+  $("#format").addEventListener("change", syncLang); syncLang();
   $("#word").onclick = exportWord;
   $("#pdf").onclick = exportPdf;
   $("#print").onclick = () => {
