@@ -2,6 +2,7 @@ import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
 import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
+import { initI18n } from "./i18n.js";
 import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
 
@@ -991,6 +992,7 @@ function init() {
   initAttend();
   initWeekly();
   initViews();
+  initI18n();
   initCloudUi();
 }
 

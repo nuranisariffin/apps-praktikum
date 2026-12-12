@@ -1,0 +1,189 @@
+// BM / EN switch for the app's interface (the RPH documents keep the language of their format).
+// Works on the rendered page: text nodes, placeholders/titles and [data-en] blocks are swapped,
+// and a MutationObserver translates content that the app adds later.
+const D = {
+  "Apps Praktikum": "Practicum App", "Teman Digital Guru Pelatih": "Student Teacher's Digital Companion",
+  "Hi, saya": "Hi, I'm", "Guru Pelatih!": "Student Teacher!", "Praktikum lebih teratur": "A more organised practicum",
+  "Rancang, laksana dan refleksi PdP anda.": "Plan, teach and reflect on your lessons.", "Cipta RPH ›": "Create lesson plan ›",
+  "Cipta RPH": "Create lesson plan", "Aktiviti Minggu Ini": "This Week's Activity", "RPH minggu ini (sasaran 5)": "Lesson plans this week (target 5)",
+  "Lihat semua RPH →": "See all lesson plans →", "← Utama": "← Home", "← Profil": "← Profile", "Maklumat RPH": "Lesson plan details",
+  "📘 Pilih SK & SP terus dari DSKP": "📘 Pick Content & Learning Standards from the DSKP",
+  "Sains, Matematik, Bahasa Melayu · Tahun 1–6 & Tingkatan 1–5": "Science, Mathematics, Bahasa Melayu · Year 1–6 & Form 1–5",
+  "Subjek": "Subject", "— pilih —": "— choose —", "Tahun / Tingkatan": "Year / Form", "Tajuk": "Topic",
+  "Standard Kandungan": "Content Standard", "Masukkan ke borang": "Add to form", "Pilih format dokumen": "Choose document format",
+  "Kod dokumen dan bahasa ditetapkan mengikut format.": "The document code and language follow the format.",
+  "Format RPH": "Lesson plan format", "Bahasa RPH": "Lesson plan language", "Bahasa Melayu": "Bahasa Melayu", "English": "English",
+  "Mata Pelajaran *": "Subject *", "Tahun / Tingkatan / Kelas *": "Year / Form / Class *", "Topik *": "Topic *",
+  "Tajuk / Subtopik": "Title / Subtopic", "Tarikh": "Date", "Hari": "Day", "Masa": "Time", "Tempoh Masa": "Duration",
+  "Bilangan Murid": "Number of students", "Kemahiran Generik": "Generic skills",
+  "Pilih dari DSKP di atas, atau tampal sendiri. Jika kosong, AI akan mencadangkan (perlu disemak).": "Pick from the DSKP above or paste your own. If left empty, the AI will suggest one (please check it).",
+  "Standard Pembelajaran": "Learning Standard", "Maklumat tambahan (pilihan)": "Additional information (optional)",
+  "Tahap murid, BBM yang ada, strategi pilihan, nilai murni, dll.": "Pupils' level, available materials, preferred strategies, values, etc.",
+  "Contoh gaya penulisan saya (pilihan)": "Sample of my writing style (optional)",
+  "Tampal satu atau dua perenggan RPH atau tulisan anda sendiri. AI akan hasilkan RPH mengikut gaya anda. Contoh ini disimpan untuk RPH seterusnya.": "Paste one or two paragraphs of your own lesson plan or writing. The AI will follow your style. The sample is kept for your next lesson plans.",
+  "Peruntukan masa (minit)": "Time allocation (minutes)",
+  "Cadangkan draf Jurnal Harian / refleksi (biasanya diisi selepas mengajar)": "Suggest a draft daily journal / reflection (usually filled in after teaching)",
+  "Jana RPH": "Generate lesson plan", "Susun RPH": "Arrange lesson plan", "Tampal jawapan AI di sini": "Paste the AI's answer here",
+  "Salin prompt": "Copy prompt", "Muat turun Word": "Download Word", "Muat turun PDF": "Download PDF", "Cetak": "Print", "Ubah maklumat": "Edit details",
+  "Klik pada mana-mana teks dalam RPH untuk menyuntingnya. Perubahan disimpan secara automatik. Kandungan AI ialah draf: semak SK/SP dengan DSKP.": "Click any text in the lesson plan to edit it. Changes are saved automatically. AI content is a draft: check the standards against the DSKP.",
+  "Senarai RPH": "Lesson plan list", "RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.": "Lesson plans are stored in this device's browser. Download Word/PDF to keep a permanent copy.",
+  "Kemahiran umum yang diterapkan dalam PdP bersama isi pelajaran. Pilih 2 hingga 3 yang benar-benar berlaku dalam aktiviti anda. Klik untuk tambah ke borang.": "General skills built into the lesson alongside the content. Choose 2 to 3 that really happen in your activities. Click to add to the form.",
+  "Jurnal Refleksi": "Reflective Journal",
+  "Pilih RPH yang sudah diajar, kemudian isi Langkah 7: Pemerhatian, Penilaian dan Tindakan. Refleksi disimpan bersama RPH dan dimasukkan dalam Word/PDF.": "Choose a lesson plan you have taught, then fill in Step 7: Observation, Evaluation and Actions. The reflection is saved with the lesson plan and included in Word/PDF.",
+  "Pemerhatian": "Observation", "Penilaian": "Evaluation", "Tindakan Jangka Pendek": "Short-term action", "Tindakan Jangka Panjang": "Long-term action",
+  "Simpan refleksi": "Save reflection", "Lihat RPH": "View lesson plan", "Muat turun Jurnal Harian (Word)": "Download Daily Journal (Word)",
+  "Kehadiran & Jam Praktikum": "Practicum Attendance & Hours", "Jumlah jam": "Total hours", "Jam mengajar": "Teaching hours", "Jam aktiviti": "Activity hours",
+  "Rekod hari ini": "Today's record", "Masa masuk": "Time in", "Masa keluar": "Time out", "Jam mengajar hari ini": "Teaching hours today",
+  "Aktiviti (pilihan)": "Activities (optional)", "Simpan rekod": "Save record", "Rekod saya": "My records",
+  "Maklumat borang (nama, ID pelajar, sekolah)": "Form details (name, student ID, school)", "Nama pelajar": "Student name",
+  "ID pelajar (No. Matrik)": "Student ID (Matric No.)", "Sekolah": "School", "Tarikh mula praktikum": "Practicum start date",
+  "Disimpan dalam pelayar peranti ini sahaja. Tarikh mula digunakan untuk mengira Minggu 1, 2, 3 dan seterusnya.": "Stored in this device's browser only. The start date is used to count Week 1, 2, 3 and so on.",
+  "Jurnal Mingguan": "Weekly Journal",
+  "Satu jurnal setiap minggu (Weekly Reflective Journal OUM). Pilih minggu, kemudian tulis sendiri atau minta AI merumus draf daripada jurnal harian (Langkah 7) minggu itu.": "One journal per week (OUM Weekly Reflective Journal). Choose the week, then write it yourself or ask the AI to draft it from that week's daily journals (Step 7).",
+  "Minggu bermula (Isnin)": "Week starting (Monday)", "Bahasa jurnal": "Journal language", "Salin prompt untuk AI": "Copy prompt for AI",
+  "Masukkan ke jurnal": "Put into journal", "Simpan jurnal": "Save journal", "Jurnal mingguan saya": "My weekly journals",
+  "Akaun Pelajar": "Student Accounts", "Sekat": "Block", "Nama pengguna": "Username", "Kata laluan": "Password", "Cipta akaun": "Create account",
+  "Jana kata laluan": "Generate password", "Muat turun senarai (Excel)": "Download list (Excel)", "Memuatkan…": "Loading…",
+  "Akaun & Segerak": "Account & Sync",
+  "Log masuk supaya RPH, refleksi, kehadiran, jurnal mingguan, profil dan gambar anda disimpan di awan dan muncul sendiri di telefon dan laptop. Tanpa log masuk, data kekal dalam peranti ini sahaja.": "Sign in so your lesson plans, reflections, attendance, weekly journals, profile and photo are saved in the cloud and appear on your phone and laptop. Without signing in, data stays on this device only.",
+  "Emel atau nama pengguna": "Email or username", "Log masuk": "Sign in", "Daftar akaun baharu": "Register a new account",
+  "Log masuk dengan Google": "Sign in with Google", "Lupa kata laluan?": "Forgot password?", "Log masuk sebagai": "Signed in as",
+  "Segerak sekarang": "Sync now", "Log keluar": "Sign out", "Urus akaun pelajar": "Manage student accounts", "Tukar kata laluan": "Change password",
+  "Kata laluan sekarang": "Current password", "Kata laluan baharu": "New password", "Simpan kata laluan baharu": "Save new password",
+  "Tetapan & Logo": "Settings & Logo", "Nama anda (untuk ucapan di Utama)": "Your name (for the greeting on Home)",
+  "Logo institusi / sekolah (pilihan)": "Institution / school logo (optional)", "Simpan tetapan": "Save settings", "Buang logo": "Remove logo",
+  "Buang gambar profil": "Remove profile photo", "Sandaran RPH": "Lesson plan backup",
+  "Simpan semua RPH, refleksi dan tetapan dalam satu fail. Buat sandaran sebelum membuang ikon apps, menukar telefon atau mengosongkan pelayar.": "Save all lesson plans, reflections and settings in one file. Back up before removing the app icon, changing phones or clearing the browser.",
+  "Muat turun sandaran": "Download backup", "Pulihkan dari fail": "Restore from file",
+  "Kandungan AI ialah draf. Sila semak dengan DSKP dan sesuaikan dengan murid anda.": "AI content is a draft. Please check it against the DSKP and adapt it to your pupils.",
+  "Utama": "Home", "Panduan": "Guide", "Profil": "Profile", "RPH": "Plans", "Senarai": "List", "Cara Guna": "How to use",
+  "Log masuk dengan nama pengguna dan kata laluan yang diberikan oleh pensyarah anda.": "Sign in with the username and password given by your lecturer.",
+  "V2 (2026) · Bahasa Melayu": "V2 (2026) · Bahasa Melayu", "Format OUM 1": "OUM Format 1",
+  "Lesson Plan Format. Kod: PGDT HPGD4606_APPENDIX 1_V2(2026)": "Lesson Plan Format. Code: PGDT HPGD4606_APPENDIX 1_V2(2026)",
+  "Rancangan Pengajaran Harian. Tiada kod dokumen": "Daily Lesson Plan (BM). No document code",
+  "HP Kognitif/Psikomotor/Afektif. Kod: PGDT HPGD4606_APPENDIX 1_V2(2026)": "Cognitive/Psychomotor/Affective outcomes. Code: PGDT HPGD4606_APPENDIX 1_V2(2026)",
+  "+ Logo institusi": "+ Institution logo", "(Tetapan)": "(Settings)", "Tukar gambar profil": "Change profile photo",
+  "✓ Dipilih": "✓ Selected", "Tarikh mula": "Start date", "Masuk": "In", "Keluar": "Out", "Jam": "Hours", "Mengajar": "Teaching", "Aktiviti": "Activities",
+  "Belum ada rekod kehadiran.": "No attendance records yet.", "Belum ada jurnal mingguan.": "No weekly journals yet.", "Tiada RPH dijumpai.": "No lesson plans found.",
+  "Belum ada akaun pelajar.": "No student accounts yet.", "Belum ada RPH": "No lesson plans yet",
+  "Refleksi belum diisi": "Reflection not filled in", "✓ Refleksi siap": "✓ Reflection done",
+  "Refleksi disimpan ✓": "Reflection saved ✓", "Jurnal mingguan disimpan ✓": "Weekly journal saved ✓", "Logo disimpan.": "Logo saved.", "Logo dibuang.": "Logo removed.",
+  "Gambar profil dibuang.": "Profile photo removed.", "Tetapan disimpan dalam pelayar ini.": "Settings saved in this browser.",
+  "Siap!": "Done!", "Isi tarikh, masa masuk dan masa keluar.": "Fill in the date, time in and time out.",
+  "Masa keluar mesti selepas masa masuk.": "Time out must be after time in.", "Jam mengajar melebihi jumlah jam hari itu.": "Teaching hours exceed that day's total hours.",
+  "Draf dimasukkan. Semak dan simpan.": "Draft added. Check and save.", "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja.": "The AI answer could not be read. Ask the AI to repeat it as JSON only.",
+  "Prompt disalin. Tampal ke Claude.ai/ChatGPT, kemudian tampal jawapannya di bawah.": "Prompt copied. Paste it into Claude.ai/ChatGPT, then paste the answer below.",
+  "Prompt disalin. Tampal ke Claude.ai atau ChatGPT, kemudian tampal jawapannya di bawah.": "Prompt copied. Paste it into Claude.ai or ChatGPT, then paste the answer below.",
+  "Salin teks prompt dalam kotak (Ctrl+C).": "Copy the prompt text in the box (Ctrl+C).",
+  "Salin teks prompt dalam kotak di bawah (Ctrl+C), kemudian tampal ke AI.": "Copy the prompt text in the box below (Ctrl+C), then paste it into the AI.",
+  "Fail ini bukan sandaran Apps Praktikum.": "This file is not a Practicum App backup.", "Storan pelayar penuh. Padam beberapa RPH lama.": "Browser storage is full. Delete some old lesson plans.",
+  "Tandakan sekurang-kurangnya satu SP.": "Tick at least one Learning Standard.", "Padam?": "Delete?", "Tandakan semua SP": "Tick all standards",
+  "Tiada jurnal harian diisi untuk minggu ini. AI akan menulis draf umum; lebih baik isi Jurnal Refleksi dahulu.": "No daily journals filled in for this week. The AI will write a general draft; it is better to fill in the Reflective Journal first.",
+  "Mencipta…": "Creating…", "⏳ Menjana PDF…": "⏳ Creating PDF…", "Tidak dapat memuatkan senarai. Semak sambungan internet.": "Could not load the list. Check your internet connection.",
+};
+const RX = [
+  [/^Minggu (\d+) · ([\d.]+) jam$/, "Week $1 · $2 hours"], [/^Minggu (\d+)$/, "Week $1"], [/^Disimpan: ([\d.]+) jam ✓$/, "Saved: $1 hours ✓"],
+  [/^Jumlah: (\d+) minit$/, "Total: $1 minutes"], [/^(\d+) jurnal harian \(Langkah 7\) dijumpai untuk minggu ini dan akan digunakan oleh AI\.$/, "$1 daily journals (Step 7) found for this week; the AI will use them."],
+  [/^Sandaran (\d+) RPH dimuat turun\.$/, "Backup of $1 lesson plans downloaded."], [/^SK (.+) dan (\d+) SP dimasukkan dari DSKP\.$/, "Content Standard $1 and $2 Learning Standards added from the DSKP."],
+  [/^Ralat: (.*)$/, "Error: $1"], [/^Sumber: (.*)$/, "Source: $1"], [/^\((\d+) minit\)$/, "($1 minutes)"],
+];
+// Mixed text + markup blocks, translated as a whole.
+const HTML_EN = {
+  steps: `<li>Click <b>Copy prompt</b>.</li><li>Open <b>claude.ai</b> or <b>chatgpt.com</b> (free version), paste (Ctrl+V) and send.</li><li>Copy the whole AI answer, paste it in the box below, then click <b>Arrange lesson plan</b>.</li>`,
+  attendIntro: `Record your time in and time out every day. Total hours are counted automatically towards <b>240 hours</b> (50 teaching hours + 190 activity hours) over 12 weeks, and can be printed on the OUM Attendance Form.`,
+  guide: `<li>Click <b>Create lesson plan</b> and fill in the subject, year, topic and title. Use <b>Pick Content &amp; Learning Standards from the DSKP</b> for Science, Mathematics and Bahasa Melayu, or paste your own standards.</li><li>Click <b>Copy prompt</b>, open <b>claude.ai</b>, <b>chatgpt.com</b> or <b>gemini.google.com</b> (free), paste and send.</li><li>Copy the whole AI answer, paste it in the answer box, then click <b>Arrange lesson plan</b>.</li><li>Edit if needed, then click <b>Download Word</b> or <b>Download PDF</b>.</li>`,
+  guideAtt: `<b>Attendance &amp; Hours:</b> record time in/out every day. The app counts total hours towards 240 hours (50 teaching + 190 activities) and prints the OUM Attendance Form by week. Sign it after printing.`,
+  guideWk: `<b>Weekly Journal:</b> one journal per week. Fill in the daily Reflective Journal first, then ask the AI to draft the weekly one and check it before saving.`,
+  t_create: "Create<br>lesson plan", t_list: "Lesson plan<br>list", t_last: "Latest<br>plan", t_journal: "Reflective<br>Journal", t_attend: "Attendance<br>&amp; Hours",
+  t_weekly: "Weekly<br>Journal", t_kg: "Generic<br>Skills", t_guide: "How to use",
+};
+const ATTRS = ["placeholder", "title", "aria-label", "alt"];
+const PH = {
+  "cth. Sains": "e.g. Science", "cth. Tahun 4 Bestari": "e.g. Year 4 Bestari", "cth. Manusia": "e.g. Humans", "cth. Sistem Pernafasan": "e.g. Respiratory System",
+  "cth. 15 Januari 2027": "e.g. 15 January 2027", "cth. Isnin": "e.g. Monday", "cth. 8.00 - 9.00 pagi": "e.g. 8.00 - 9.00 am", "cth. 30 orang": "e.g. 30 pupils",
+  "kosongkan untuk cadangan AI": "leave empty for an AI suggestion", "Cari subjek, tahun atau topik…": "Search subject, year or topic…",
+  "Apa yang berlaku semasa PdP? Respons murid?": "What happened during the lesson? How did pupils respond?", "cth. 25/30 murid mencapai objektif.": "e.g. 25/30 pupils achieved the objective.",
+  "cth. Bimbingan semula 5 murid esok.": "e.g. Re-teach 5 pupils tomorrow.", "cth. Sediakan lebih banyak BBM konkrit.": "e.g. Prepare more concrete teaching aids.",
+  "cth. Mengajar 4T Sains, mesyuarat panitia, kokurikulum": "e.g. Taught 4T Science, panel meeting, co-curriculum", "Tampal keseluruhan jawapan AI": "Paste the whole AI answer",
+  "sekurang-kurangnya 6 aksara": "at least 6 characters", "nama@contoh.com atau cikgu_anis": "name@example.com or cikgu_anis", "cth. Cikgu Anis": "e.g. Cikgu Anis",
+  "Utama": "Home", "RPH saya": "My lesson plans", "Tukar gambar profil": "Change profile photo", "Padam": "Delete",
+  "cth. Murid kelas sederhana. Ada TV pintar dan model paru-paru. Mahu guna Gallery Walk.": "e.g. Average class. Smart TV and a lung model available. Want to use Gallery Walk.",
+  "cth. Guru menayangkan video pendek tentang... Murid diminta memerhati dan menyatakan...": "e.g. The teacher shows a short video about... Pupils observe and state...",
+};
+
+let lang = "ms";
+try { lang = localStorage.getItem("rph_ui_lang") || "ms"; } catch {}
+const SKIP = "#doc, textarea, script, style, svg, #promptBox, .no-i18n";
+const orig = new WeakMap();
+
+function trText(node) {
+  if (node.parentElement?.closest(SKIP)) return;
+  const raw = orig.has(node) ? orig.get(node) : node.nodeValue;
+  const t = raw.trim();
+  if (!t) return;
+  let en = D[t];
+  if (en === undefined) for (const [re, rep] of RX) if (re.test(t)) { en = t.replace(re, rep); break; }
+  if (en === undefined) return;
+  if (!orig.has(node)) orig.set(node, raw);
+  const next = lang === "en" ? raw.replace(t, en) : raw;
+  if (node.nodeValue !== next) node.nodeValue = next;
+}
+function trEl(el) {
+  if (el.closest?.(SKIP)) return;
+  if (el.dataset?.en) {
+    if (!("ms" in el.dataset)) el.dataset.ms = el.innerHTML;
+    const html = lang === "en" ? HTML_EN[el.dataset.en] : el.dataset.ms;
+    if (html != null && el.innerHTML !== html) el.innerHTML = html;
+    return;
+  }
+  for (const a of ATTRS) {
+    if (!el.hasAttribute?.(a)) continue;
+    const key = "ms_" + a.replace("-", "_");
+    const ms = el.dataset[key] ?? el.getAttribute(a);
+    const en = PH[ms] ?? D[ms];
+    if (en === undefined) continue;
+    el.dataset[key] = ms;
+    const v = lang === "en" ? en : ms;
+    if (el.getAttribute(a) !== v) el.setAttribute(a, v);
+  }
+}
+function walk(root) {
+  if (root.nodeType === 3) return trText(root);
+  if (root.nodeType !== 1) return;
+  trEl(root);
+  if (root.dataset?.en) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (n) => {
+      if (n.nodeType !== 1) return NodeFilter.FILTER_ACCEPT;
+      if (n.matches(SKIP)) return NodeFilter.FILTER_REJECT;
+      if (n.dataset.en) { trEl(n); return NodeFilter.FILTER_REJECT; }
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  let n;
+  while ((n = tw.nextNode())) n.nodeType === 3 ? trText(n) : trEl(n);
+}
+let busy = false;
+const mo = new MutationObserver((list) => {
+  if (busy || lang !== "en") return;
+  busy = true;
+  for (const m of list) {
+    if (m.type === "characterData") trText(m.target);
+    else for (const n of m.addedNodes) walk(n);
+  }
+  busy = false;
+});
+
+export function setUiLang(l) {
+  lang = l === "en" ? "en" : "ms";
+  try { localStorage.setItem("rph_ui_lang", lang); } catch {}
+  document.documentElement.lang = lang === "en" ? "en" : "ms";
+  busy = true; walk(document.body); busy = false;
+  for (const b of document.querySelectorAll(".langBtn")) { b.textContent = lang === "en" ? "BM" : "EN"; b.title = lang === "en" ? "Tukar ke Bahasa Melayu" : "Switch to English"; }
+}
+export function initI18n() {
+  for (const b of document.querySelectorAll(".langBtn")) b.onclick = () => setUiLang(lang === "en" ? "ms" : "en");
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  setUiLang(lang);
+}
+export const uiLang = () => lang;
