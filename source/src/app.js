@@ -267,7 +267,7 @@ function renderFormat2(d, f) {
   return `${logoHtml("v2")}
   <div class="r-title plain">RANCANGAN PENGAJARAN HARIAN</div>
   <div class="r-title">RANCANGAN PENGAJARAN PRAKTIKUM</div>
-  <table class="r-head">
+  <table class="r-head bare">
     <tr><td class="lbl">Tahap/Gred/Tahun</td><td class="c">:</td><td>${esc(f.tahun)}</td>
         <td class="lbl">Mata Pelajaran/Kursus/Subtopik</td><td class="c">:</td><td>${esc(f.mp)}<br>${esc(f.topik)}${f.tajuk ? " / " + esc(f.tajuk) : ""}</td></tr>
     <tr><td class="lbl">Tarikh dan Masa</td><td class="c">:</td><td>${esc([f.hari, f.tarikh, f.masa].filter(Boolean).join(", "))}</td>
@@ -275,7 +275,7 @@ function renderFormat2(d, f) {
     <tr><td class="lbl">Tempoh Masa</td><td class="c">:</td><td>${esc(f.tempoh || "60 minit")}</td>
         <td class="lbl">Bilangan Murid</td><td class="c">:</td><td>${esc(f.murid)}</td></tr>
   </table>
-  <table class="r-head">
+  <table class="r-head bare">
     ${row("Standard Kandungan", esc(d.standard_kandungan))}
     ${row("Standard Pengajaran", esc(d.standard_pembelajaran))}
     ${row("Objektif Pembelajaran", list(d.objektif_pembelajaran))}
@@ -566,7 +566,7 @@ function itemHtml(it) {
   return `<div class="ritem" data-id="${it.id}" role="button" tabindex="0">
     <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
     <div class="rtext"><b>${title}</b><span>${sub}</span></div>
-    <span class="chip">✓ ${isV3(it.f) ? "V2 (2026)" : it.f.format === "v2" ? "Format 2" : "Format 1"}</span>
+    <span class="chip">✓ ${isV3(it.f) ? "V2 English" : it.f.format === "v2" ? "V2 BM" : "Format 1"}</span>
     <button type="button" class="dots" data-del="${it.id}" title="Padam" aria-label="Padam">🗑</button></div>`;
 }
 function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
@@ -806,8 +806,8 @@ function init() {
     $("#apiBox").hidden = free; $("#freeBox").hidden = !free;
   };
   $("#mode").onchange = setMode; setMode();
-  // V2 (2026) template is in English
-  const syncLang = () => { if ($("#format").value === "v3") $("#bahasa").value = "en"; };
+  // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version
+  const syncLang = () => { const v = $("#format").value; if (v === "v3") $("#bahasa").value = "en"; else if (v === "v2") $("#bahasa").value = "ms"; };
   $("#format").addEventListener("change", syncLang); syncLang();
   $("#word").onclick = exportWord;
   $("#pdf").onclick = exportPdf;
