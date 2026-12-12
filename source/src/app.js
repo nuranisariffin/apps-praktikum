@@ -81,7 +81,7 @@ Tulis kandungan RPH yang realistik, praktikal dan boleh terus digunakan di bilik
 - Jurnal harian (refleksi) diisi selepas mengajar. Jika pengguna minta draf refleksi, tulis draf ringkas sebagai contoh; jika tidak, kembalikan string kosong untuk keempat-empat medan jurnal.
 - Jangan masukkan nombor langkah atau tanda bullet dalam teks setiap item senarai; aplikasi akan menomborkannya.`;
 
-const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota"];
+const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota", "gaya"];
 
 function getForm() {
   const f = {};
@@ -107,7 +107,10 @@ function userPrompt(f) {
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
     `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
   ].filter(Boolean);
-  return "Sediakan kandungan RPH berdasarkan maklumat berikut:\n\n" + lines.join("\n");
+  const gaya = f.gaya
+    ? `\n\nHasilkan mengikut gaya saya. Ikut nada, pilihan perkataan dan struktur ayat dalam contoh tulisan saya berikut (kekalkan format dan kandungan RPH yang diminta):\n"""\n${f.gaya}\n"""`
+    : "";
+  return "Sediakan kandungan RPH berdasarkan maklumat berikut:\n\n" + lines.join("\n") + gaya;
 }
 
 async function generate(f) {
@@ -636,7 +639,7 @@ function initViews() {
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya"];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -673,6 +676,8 @@ function backupIn(file) {
 
 function init() {
   initFx();
+  try { $("#gaya").value = localStorage.getItem("rph_gaya") || ""; } catch {}
+  $("#gaya").addEventListener("input", () => { try { localStorage.setItem("rph_gaya", $("#gaya").value); } catch {} });
   { const l = localStorage.getItem(LS.logo); if (l) measureLogo(l); }
   initSteps();
   initSettings();
