@@ -296,6 +296,16 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
 .gbtn{display:inline-flex;align-items:center;gap:8px;background:#fff}
 .gbtn svg{width:18px;height:18px}
 #cloudMsg.err{color:#b03a36}
+#gate{position:fixed;inset:0;z-index:50;background:var(--cream);overflow:auto;padding:24px 16px 40px}
+#gate .box{max-width:460px;margin:6vh auto 0;background:#fff;border:3px solid var(--line);border-radius:26px;padding:22px 20px;box-shadow:0 6px 0 rgba(42,36,99,.15)}
+#gate h1{margin:0 0 4px;font-size:30px;text-align:center}
+#gate .tagg{display:block;text-align:center;margin-bottom:14px}
+#gate .acct{margin-top:8px}
+body.locked .nav,body.locked .wrap{visibility:hidden}
+.stu{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.stu th,.stu td{border-bottom:1px solid #d9e3d2;padding:6px 4px;text-align:left}
+.stu .off td{color:#9aa79f;text-decoration:line-through}
+.stu .off td:last-child{text-decoration:none}
 </style>
 </head>
 <body>
@@ -557,12 +567,31 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
     </div>
   </section>
 
+  <!-- ADMIN -->
+  <section class="view" id="v-admin" hidden>
+    <button type="button" class="back" data-go="settings">← Profil</button>
+    <div class="panel"><h2><span class="num">👩‍🏫</span> Akaun Pelajar</h2>
+      <p class="note">Cipta nama pengguna dan kata laluan untuk setiap pelajar. Hanya akaun dalam senarai ini boleh log masuk. Tekan <b>Sekat</b> untuk menghalang akaun daripada digunakan lagi.</p>
+      <div class="grid">
+        <label>Nama pelajar<input id="sName" placeholder="cth. Aina binti Ali"></label>
+        <label>Nama pengguna<input id="sUser" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="cth. aina_04"></label>
+        <label>Kata laluan<input id="sPass" type="text" autocomplete="off" placeholder="sekurang-kurangnya 6 aksara"></label>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="sAdd">Cipta akaun</button>
+        <button type="button" id="sGen">Jana kata laluan</button>
+        <span class="note" id="sMsg" aria-live="polite"></span>
+      </div>
+      <div id="sList"><div class="empty">Memuatkan…</div></div>
+    </div>
+  </section>
+
   <!-- SETTINGS -->
   <section class="view" id="v-settings" hidden>
     <button type="button" class="back" data-go="home">← Utama</button>
     <div class="panel" id="cloudPanel" hidden><h2><span class="num">☁</span> Akaun &amp; Segerak</h2>
       <p class="note">Log masuk supaya RPH, refleksi, kehadiran, jurnal mingguan, profil dan gambar anda disimpan di awan dan muncul sendiri di telefon dan laptop. Tanpa log masuk, data kekal dalam peranti ini sahaja.</p>
-      <p class="note">Boleh guna <b>emel</b> atau <b>nama pengguna</b> (cth. <i>cikgu_anis</i>). Dengan emel, anda boleh tukar kata laluan jika terlupa. Dengan nama pengguna, kata laluan yang terlupa tidak boleh dipulihkan.</p>
+      <p class="note" id="cHintOpen">Boleh guna <b>emel</b> atau <b>nama pengguna</b> (cth. <i>cikgu_anis</i>). Dengan emel, anda boleh tukar kata laluan jika terlupa. Dengan nama pengguna, kata laluan yang terlupa tidak boleh dipulihkan.</p>
       <div class="acct" id="acctOut">
         <div class="grid">
           <label>Emel atau nama pengguna<input id="cEmail" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="nama@contoh.com atau cikgu_anis"></label>
@@ -570,8 +599,8 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
         </div>
         <div class="row">
           <button type="button" class="primary" id="cLogin">Log masuk</button>
-          <button type="button" id="cRegister">Daftar akaun baharu</button>
-          <button type="button" class="gbtn" id="cGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Log masuk dengan Google</button>
+          <button type="button" id="cRegister" class="openOnly">Daftar akaun baharu</button>
+          <button type="button" class="gbtn openOnly" id="cGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Log masuk dengan Google</button>
           <button type="button" class="back" id="cReset" style="margin:0">Lupa kata laluan?</button>
         </div>
       </div>
@@ -580,7 +609,15 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
         <div class="row">
           <button type="button" class="primary" id="cSync">Segerak sekarang</button>
           <button type="button" id="cLogout">Log keluar</button>
+          <button type="button" class="sun" id="cAdmin" data-go="admin" hidden>Urus akaun pelajar</button>
         </div>
+        <details style="margin-top:10px"><summary>Tukar kata laluan</summary>
+          <div class="grid" style="margin-top:8px">
+            <label>Kata laluan sekarang<input id="pOld" type="password" autocomplete="current-password"></label>
+            <label>Kata laluan baharu<input id="pNew" type="password" autocomplete="new-password" placeholder="sekurang-kurangnya 6 aksara"></label>
+          </div>
+          <div class="row"><button type="button" id="pSave">Simpan kata laluan baharu</button></div>
+        </details>
       </div>
       <p class="note" id="cloudMsg" aria-live="polite"></p>
     </div>
@@ -619,6 +656,12 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
   <a href="#guide" data-go="guide"><svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 6-1.5 8 1 2-2.5 5-2.5 8-1v14c-3-1.5-6-1.5-8 1-2-2.5-5-2.5-8-1z"/><path d="M12 6v14"/></svg>Panduan</a>
   <a href="#settings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
 </div></nav>
+<div id="gate" hidden><div class="box">
+  <h1>Apps Praktikum</h1><span class="tagg">Teman Digital Guru Pelatih</span>
+  <p class="note" style="text-align:center">Log masuk dengan nama pengguna dan kata laluan yang diberikan oleh pensyarah anda.</p>
+  <div id="gateSlot"></div>
+  <p class="note" id="gateMsg" aria-live="polite"></p>
+</div></div>
 <script>/*APP*/</script>
 </body>
 </html>

@@ -660,13 +660,14 @@ function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" ? "settings" : ["kg", "journal", "attend", "weekly"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
   if (v === "journal") fillJournal();
   if (v === "attend") renderAttend();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
+  if (v === "admin") renderAdmin();
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   scrollTo({ top: 0 });
 }
@@ -709,7 +710,7 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin"].includes(start) ? start : "home");
 }
 
 // ---------- Attendance (Kehadiran) ----------
@@ -985,21 +986,45 @@ function onCloudRemote() {
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; }
 }
+function cloudMsg(t, err) {
+  for (const id of ["#cloudMsg", "#gateMsg"]) { $(id).textContent = t || ""; $(id).className = "note" + (err ? " err" : ""); }
+}
 function onCloudStatus({ state, msg, user }) {
-  const chip = $("#cloudChip"), on = !!user;
-  chip.hidden = state === "off";
+  const chip = $("#cloudChip"), on = !!user, lock = cloud.restricted() && !on;
+  chip.hidden = state === "off" || cloud.restricted();
   $("#cloudPanel").hidden = state === "off";
-  $("#acctOut").hidden = on; $("#acctIn").hidden = !on;
+  // Login gate when only admin-created accounts may use the app
+  document.body.classList.toggle("locked", lock);
+  $("#gate").hidden = !lock;
+  if (lock && $("#acctOut").parentNode !== $("#gateSlot")) $("#gateSlot").appendChild($("#acctOut"));
+  if (!lock && $("#acctOut").parentNode === $("#gateSlot")) $("#acctIn").before($("#acctOut"));
+  document.querySelectorAll(".openOnly").forEach((el) => (el.hidden = cloud.restricted()));
+  $("#cHintOpen").hidden = cloud.restricted();
+  $("#acctOut").hidden = on || state === "loading"; $("#acctIn").hidden = !on;
+  $("#cAdmin").hidden = !cloud.isAdmin();
   if (user) $("#cWho").textContent = cloud.displayId(user) || "akaun anda";
-  const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk segerak telefon & laptop", syncing: "☁ Menyegerak…", ok: "☁ Disegerak ✓", warn: "☁ Disegerak (ada item terlalu besar)", error: "⚠ Segerak gagal" };
+  const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk segerak telefon & laptop", denied: "☁ Log masuk untuk segerak telefon & laptop", syncing: "☁ Menyegerak…", ok: "☁ Disegerak ✓", warn: "☁ Disegerak (ada item terlalu besar)", error: "⚠ Segerak gagal" };
   chip.textContent = T[state] || "";
   chip.className = "cloudChip" + (state === "ok" ? " ok" : state === "error" ? " err" : "");
-  const m = $("#cloudMsg");
-  m.className = "note" + (state === "error" ? " err" : "");
-  m.textContent = state === "error" || state === "warn" ? msg : on ? (state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "") : "";
+  if (state === "loading") cloudMsg(lock ? "Memuatkan…" : "");
+  else if (state === "out" && $("#gateMsg").textContent === "Memuatkan…") cloudMsg("");
+  else if (state === "error" || state === "warn" || state === "denied") cloudMsg(msg, state !== "warn");
+  else if (on) cloudMsg(state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "");
+  if (!on && location.hash === "#admin") show("home");
+  if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
+}
+async function renderAdmin() {
+  if (!cloud.isAdmin()) return;
+  const box = $("#sList");
+  try {
+    const list = await cloud.listStudents();
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Nama pengguna</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+      : `<div class="empty">Belum ada akaun pelajar.</div>`;
+  } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
 function initCloudUi() {
-  const msg = (t, err) => { $("#cloudMsg").textContent = t; $("#cloudMsg").className = "note" + (err ? " err" : ""); };
+  const msg = cloudMsg;
   const busy = async (btn, fn) => { btn.disabled = true; try { const r = await fn(); if (r && !r.ok) msg(r.msg, true); return r; } finally { btn.disabled = false; } };
   const creds = () => [$("#cEmail").value, $("#cPass").value];
   $("#cLogin").onclick = (e) => busy(e.currentTarget, () => cloud.loginEmail(...creds()));
@@ -1015,6 +1040,29 @@ function initCloudUi() {
   };
   $("#cSync").onclick = () => cloud.syncNow();
   $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => { const r = await cloud.logout(); if (r.ok) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
+  $("#pSave").onclick = (e) => busy(e.currentTarget, async () => {
+    const r = await cloud.changePassword($("#pOld").value, $("#pNew").value);
+    if (r.ok) { $("#pOld").value = $("#pNew").value = ""; msg("Kata laluan ditukar ✓"); }
+    return r;
+  });
+  $("#sGen").onclick = () => { const c = "abcdefghjkmnpqrstuvwxyz23456789"; $("#sPass").value = Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => c[n % c.length]).join(""); };
+  $("#sAdd").onclick = (e) => busy(e.currentTarget, async () => {
+    const u = $("#sUser").value.trim().toLowerCase(), p = $("#sPass").value;
+    if (!u || p.length < 6) { $("#sMsg").textContent = "Isi nama pengguna dan kata laluan (sekurang-kurangnya 6 aksara)."; return; }
+    $("#sMsg").textContent = "Mencipta…";
+    const r = await cloud.createStudent(u, p, $("#sName").value);
+    if (!r.ok) { $("#sMsg").textContent = r.msg; return; }
+    $("#sMsg").textContent = r.existed ? `Akaun ${u} sudah wujud dan kini diaktifkan. Kata laluannya kekal yang lama.` : `Akaun dicipta ✓ Beri pelajar: nama pengguna ${u}, kata laluan ${p}`;
+    $("#sName").value = $("#sUser").value = $("#sPass").value = "";
+    renderAdmin();
+  });
+  $("#sList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-stu]"); if (!b) return;
+    b.disabled = true;
+    const r = await cloud.setStudentActive(b.dataset.stu, b.dataset.on === "1");
+    if (!r.ok) $("#sMsg").textContent = r.msg;
+    renderAdmin();
+  });
   $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
   cloud.initCloud({
     histKey: HKEY,

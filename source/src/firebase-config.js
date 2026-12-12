@@ -8,4 +8,7 @@ export default {
   storageBucket: "apps-praktikum.firebasestorage.app",
   messagingSenderId: "722841493880",
   appId: "1:722841493880:web:ccfe0b75ac64af4987688d",
+  // Admin account (lecturer). When set, only student accounts the admin creates can log in,
+  // and firestore.rules must use the same email in place of ADMIN_EMAIL.
+  adminEmail: "",
 };

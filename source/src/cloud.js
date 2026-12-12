@@ -11,7 +11,7 @@ import {
   createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
 } from "firebase/auth";
 import {
-  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc,
 } from "firebase/firestore";
 import CONFIG from "./firebase-config.js";
 
@@ -30,6 +30,11 @@ const saveMeta = (m) => lsSet(META, JSON.stringify(m));
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + s.length; };
 
 export const cloudEnabled = () => !!(CONFIG && CONFIG.apiKey);
+// With an admin email set, only accounts the admin created (allowed/{email}) may use the app.
+const ADMIN = (CONFIG?.adminEmail || "").trim().toLowerCase();
+export const restricted = () => cloudEnabled() && !!ADMIN;
+export const isAdmin = () => !!user && !!ADMIN && (user.email || "").toLowerCase() === ADMIN;
+let fbApp, emu = false;
 export const cloudUser = () => user;
 
 function setStatus(state, msg = "") { statusCb({ state, msg, user }); }
@@ -39,10 +44,11 @@ export function initCloud(o) {
   opts = o;
   statusCb = o.onStatus || statusCb;
   if (!cloudEnabled()) return setStatus("off");
-  const app = initializeApp(CONFIG);
+  const { adminEmail, ...fbConfig } = CONFIG;
+  const app = fbApp = initializeApp(fbConfig);
   auth = getAuth(app);
   db = initializeFirestore(app, {});
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu")) {
+  if ((emu = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu"))) {
     connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
   }
@@ -51,8 +57,31 @@ export function initCloud(o) {
   S.setItem = function (k, v) { rawSet.call(this, k, v); if (this === localStorage && watched.has(k)) touched(k); };
   S.removeItem = function (k) { rawRemove.call(this, k); if (this === localStorage && watched.has(k)) touched(k); };
   setStatus("loading");
-  onAuthStateChanged(auth, (u) => { stop(); user = u; u ? start(u) : setStatus("out"); });
+  onAuthStateChanged(auth, async (u) => {
+    stop(); user = u;
+    if (!u) return setStatus("out");
+    if (restricted() && !isAdmin()) {
+      const ok = await checkAccess(u);
+      if (user !== u) return;
+      if (ok === false) { const msg = "Akaun ini tidak aktif. Sila hubungi pensyarah / pentadbir apps."; await signOut(auth); return setStatus("denied", msg); }
+    }
+    start(u);
+  });
   addEventListener("online", () => schedule(10));
+}
+
+// true / false, or null when it cannot be checked (offline): then trust the last answer on this device.
+async function checkAccess(u) {
+  const key = "rph_access";
+  try {
+    const d = await getDoc(doc(db, "allowed", (u.email || "").toLowerCase()));
+    const ok = d.exists() && d.data().active !== false;
+    lsSet(key, ok ? u.uid : null);
+    return ok;
+  } catch (e) {
+    if (e?.code === "permission-denied") { lsSet(key, null); return false; }
+    return lsGet(key) === u.uid ? true : null;
+  }
 }
 
 function touched(k) {
@@ -69,7 +98,7 @@ function start(u) {
   let m = meta();
   if (m.uid !== u.uid) {
     // First sign-in on this device for this account.
-    if (m.uid && hasLocalData() && !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja.")) {
+    if (m.uid && hasLocalData() && (restricted() || !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja."))) {
       [opts.histKey, ...opts.kvKeys].forEach((k) => lsSet(k, null));
     }
     m = { uid: u.uid, first: true, kv: {}, sent: {}, h: {}, ru: {} };
@@ -80,7 +109,14 @@ function start(u) {
   setStatus("syncing");
   let got = 0;
   const base = `users/${u.uid}`;
-  const onErr = (e) => { console.error(e); setStatus("error", errMsg(e)); };
+  const onErr = async (e) => {
+    console.error(e);
+    if (e?.code === "permission-denied" && restricted() && !isAdmin() && (await checkAccess(u)) === false) {
+      await signOut(auth);
+      return setStatus("denied", "Akaun ini tidak aktif. Sila hubungi pensyarah / pentadbir apps.");
+    }
+    setStatus("error", errMsg(e));
+  };
   unsubs.push(onSnapshot(collection(db, base, "kv"), (s) => { applyKv(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
   unsubs.push(onSnapshot(collection(db, base, "rph"), (s) => { applyRph(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
 }
@@ -260,6 +296,7 @@ function errMsg(e) {
     "auth/cancelled-popup-request": "Log masuk Google dibatalkan.",
     "auth/unauthorized-domain": "Domain apps ini belum dibenarkan dalam Firebase (Authentication → Settings → Authorized domains).",
     "auth/operation-not-allowed": "Kaedah log masuk ini belum dihidupkan dalam Firebase.",
+    "auth/requires-recent-login": "Sila log keluar dan log masuk semula, kemudian cuba lagi.",
     "permission-denied": "Akses awan ditolak. Semak peraturan Firestore.",
     "unavailable": "Tiada sambungan internet. Data akan disegerak bila talian kembali.",
     "resource-exhausted": "Had percuma Firebase hari ini telah dicapai. Cuba esok.",
@@ -285,5 +322,56 @@ export const loginGoogle = () => wrap(signInWithPopup(auth, new GoogleAuthProvid
 export const resetPassword = (id) => id.includes("@") ? wrap(sendPasswordResetEmail(auth, id.trim())) : Promise.resolve({ ok: false, msg: "Akaun nama pengguna tidak boleh tukar kata laluan melalui emel. Jika terlupa, daftar akaun baharu (atau guna emel lain kali)." });
 export async function logout() {
   if (user && ready) { try { await push(); } catch {} }
-  return wrap(signOut(auth));
+  const r = await wrap(signOut(auth));
+  if (r.ok && restricted()) {
+    // Shared devices: the data is in the cloud, so leave nothing behind for the next person.
+    [opts.histKey, ...opts.kvKeys, "rph_access"].forEach((k) => lsSet(k, null));
+    const m = meta(); saveMeta({ uid: m.uid });
+    opts.onRemote?.();
+  }
+  return r;
+}
+
+export async function changePassword(oldPass, newPass) {
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, oldPass));
+    await updatePassword(user, newPass);
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+
+// ---------- Admin: student accounts ----------
+let adminAuth = null;
+function secondaryAuth() {
+  // A second Firebase app so creating a student does not sign the admin out.
+  if (!adminAuth) {
+    const { adminEmail, ...fbConfig } = CONFIG;
+    adminAuth = getAuth(initializeApp(fbConfig, "pentadbir"));
+    if (emu) connectAuthEmulator(adminAuth, "http://127.0.0.1:9099", { disableWarnings: true });
+  }
+  return adminAuth;
+}
+export async function listStudents() {
+  const s = await getDocs(collection(db, "allowed"));
+  return s.docs.map((d) => ({ email: d.id, ...d.data() })).sort((a, b) => (a.username || a.email).localeCompare(b.username || b.email));
+}
+export async function createStudent(id, pass, name) {
+  if (!isAdmin()) return { ok: false, msg: "Hanya pentadbir boleh mencipta akaun." };
+  let email;
+  try { email = toEmail(id); } catch (e) { return { ok: false, msg: errMsg(e) }; }
+  const a = secondaryAuth();
+  let existed = false;
+  try { await createUserWithEmailAndPassword(a, email, pass); }
+  catch (e) {
+    if (e?.code !== "auth/email-already-in-use") return { ok: false, msg: errMsg(e) };
+    existed = true;
+  } finally { try { await signOut(a); } catch {} }
+  try {
+    await setDoc(doc(db, "allowed", email), { username: displayId({ email }), name: (name || "").trim(), active: true, at: Date.now() });
+  } catch (e) { return { ok: false, msg: errMsg(e) }; }
+  return { ok: true, existed };
+}
+export async function setStudentActive(email, active) {
+  try { await updateDoc(doc(db, "allowed", email), { active }); return { ok: true }; }
+  catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
