@@ -1002,6 +1002,8 @@ function onCloudStatus({ state, msg, user }) {
   $("#cHintOpen").hidden = cloud.restricted();
   $("#acctOut").hidden = on || state === "loading"; $("#acctIn").hidden = !on;
   $("#cAdmin").hidden = !cloud.isAdmin();
+  // Students keep the password the lecturer gave them (the lecturer's list stays correct).
+  $("#acctIn details").hidden = cloud.restricted() && !cloud.isAdmin();
   if (user) $("#cWho").textContent = cloud.displayId(user) || "akaun anda";
   const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk segerak telefon & laptop", denied: "☁ Log masuk untuk segerak telefon & laptop", syncing: "☁ Menyegerak…", ok: "☁ Disegerak ✓", warn: "☁ Disegerak (ada item terlalu besar)", error: "⚠ Segerak gagal" };
   chip.textContent = T[state] || "";
@@ -1010,7 +1012,7 @@ function onCloudStatus({ state, msg, user }) {
   else if (state === "out" && $("#gateMsg").textContent === "Memuatkan…") cloudMsg("");
   else if (state === "error" || state === "warn" || state === "denied") cloudMsg(msg, state !== "warn");
   else if (on) cloudMsg(state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "");
-  if (!on && location.hash === "#admin") show("home");
+  if (!on && state !== "loading" && location.hash === "#admin") show("home");
   if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
 }
 async function renderAdmin() {
@@ -1018,8 +1020,8 @@ async function renderAdmin() {
   const box = $("#sList");
   try {
     const list = await cloud.listStudents();
-    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Nama pengguna</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Nama pengguna</th><th>Kata laluan</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button>` : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
@@ -1057,6 +1059,8 @@ function initCloudUi() {
     renderAdmin();
   });
   $("#sList").addEventListener("click", async (e) => {
+    const pw = e.target.closest("[data-pw]");
+    if (pw) { const on = pw.textContent === pw.dataset.pw; pw.textContent = on ? "••••••" : pw.dataset.pw; return; }
     const b = e.target.closest("[data-stu]"); if (!b) return;
     b.disabled = true;
     const r = await cloud.setStudentActive(b.dataset.stu, b.dataset.on === "1");

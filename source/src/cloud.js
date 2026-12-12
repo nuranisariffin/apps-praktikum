@@ -367,7 +367,7 @@ export async function createStudent(id, pass, name) {
     existed = true;
   } finally { try { await signOut(a); } catch {} }
   try {
-    await setDoc(doc(db, "allowed", email), { username: displayId({ email }), name: (name || "").trim(), active: true, at: Date.now() });
+    await setDoc(doc(db, "allowed", email), existed ? { username: displayId({ email }), name: (name || "").trim(), active: true, at: Date.now() } : { username: displayId({ email }), name: (name || "").trim(), active: true, at: Date.now(), pw: pass });
   } catch (e) { return { ok: false, msg: errMsg(e) }; }
   return { ok: true, existed };
 }
