@@ -5,6 +5,7 @@ import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import { ITEMS as PF_ITEMS, portfolioDocx, skeletonHtml } from "./portfolio.js";
 import { PDFDocument } from "pdf-lib";
+import { initEvidence, evList, evAdd, evUpdate, evRemove, evClear, flush as evFlush, applyRemote as evApplyRemote } from "./evidence.js";
 import { initI18n, uiLang } from "./i18n.js";
 import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
@@ -713,7 +714,7 @@ function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
@@ -722,6 +723,7 @@ function show(v) {
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
   if (v === "portfolio") renderPortfolio();
+  if (v === "evidence") renderEvidence();
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   scrollTo({ top: 0 });
 }
@@ -769,7 +771,7 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence"].includes(start) ? start : "home");
 }
 
 // ---------- Attendance (Kehadiran) ----------
@@ -942,6 +944,92 @@ function initWeekly() {
   wLoad();
 }
 
+// ---------- Evidence gallery (Galeri Evidens) ----------
+let EV = [];
+const EV_ITEMS = [11, 8, 4, 3, 9, 10, 12, 13];
+async function loadEv() { try { EV = await evList(); } catch (e) { console.error(e); EV = []; } }
+const evWeek = (r) => { if (!r.date) return null; const n = weekNo(iso(monday(pd(r.date)))); return n > 0 ? n : null; };
+function evDetails(r, ms) {
+  const it = PF_ITEMS.find((x) => x.n === r.item);
+  const rph = r.rph && loadH().find((x) => x.id === r.rph);
+  return [r.item === 4 && r.sub ? it.subs[r.sub - 1][ms ? 1 : 0] : "", evWeek(r) ? `${ms ? "Minggu" : "Week"} ${evWeek(r)}` : "", r.date ? dmy(r.date) : "", rph ? `${ms ? "RPH" : "Lesson plan"} ${rph.f.mp} ${rph.f.tahun}: ${rph.f.topik}` : ""].filter(Boolean).join(" · ");
+}
+function evCaption(r, ms, no) {
+  const it = PF_ITEMS.find((x) => x.n === r.item);
+  const sub = r.item === 4 && r.sub ? `${it.subs[r.sub - 1][ms ? 1 : 0]}: ` : "";
+  const rph = r.rph && loadH().find((x) => x.id === r.rph);
+  const bits = [evWeek(r) ? `${ms ? "Minggu" : "Week"} ${evWeek(r)}` : "", r.date ? dmy(r.date) : "", rph ? `${ms ? "RPH" : "Lesson plan"} ${rph.f.mp} ${rph.f.tahun}: ${rph.f.topik}` : ""].filter(Boolean).join(" · ");
+  return `${ms ? "Rajah" : "Figure"} ${no}: ${sub}${r.cap || ""}${bits ? ` (${bits})` : ""}`.replace(":  (", ": (");
+}
+const evGroups = () => { const g = {}; for (const r of EV) (g[r.item] ||= []).push(r); return g; };
+function evItemName(n) { const it = PF_ITEMS.find((x) => x.n === n); return uiLang() === "en" ? it.en : it.ms; }
+function renderEvidence() {
+  const en = uiLang() === "en";
+  const sel = $("#ev_item"), cur = sel.value;
+  sel.innerHTML = EV_ITEMS.map((n) => `<option value="${n}">${n}. ${esc(evItemName(n))}</option>`).join("");
+  sel.value = cur || "11";
+  $("#ev_subBox").hidden = sel.value !== "4";
+  const rsel = $("#ev_rph"), rcur = rsel.value;
+  rsel.innerHTML = `<option value="">${en ? "— none —" : "— tiada —"}</option>` + loadH().map((it) => `<option value="${it.id}">${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)} (${dmy(rphDay(it))})</option>`).join("");
+  rsel.value = rcur;
+  evWeekNote();
+  const g = evGroups();
+  $("#evCount").textContent = en ? `${EV.length} photos` : `${EV.length} gambar`;
+  $("#evList").innerHTML = EV.length ? EV_ITEMS.filter((n) => g[n]).map((n) => `<h3>${n}. ${esc(evItemName(n))} <small class="note">(${g[n].length})</small></h3><div class="evgrid">${g[n].map((r, i) => `
+    <figure class="evcard" data-ev="${r.id}"><img src="${r.img}" alt="" loading="lazy">
+      <figcaption><input class="evcap" data-evcap="${r.id}" value="${esc(r.cap || "")}" placeholder="${en ? "Caption" : "Kapsyen"}">
+      <small class="note">${esc(evDetails(r, !en))}</small>
+      <button type="button" class="evdel" data-evdel="${r.id}" title="Padam">🗑</button></figcaption></figure>`).join("")}</div>`).join("")
+    : `<div class="empty">${en ? "No photos yet." : "Belum ada gambar."}</div>`;
+}
+function evWeekNote() {
+  const d = $("#ev_date").value, en = uiLang() === "en";
+  const n = d ? evWeek({ date: d }) : null;
+  $("#ev_week").textContent = n ? (en ? `Practicum week ${n}` : `Minggu praktikum ke-${n}`) : (en ? "Set the practicum start date in Attendance to show the week." : "Tetapkan tarikh mula praktikum dalam Kehadiran untuk melihat minggu.");
+}
+function initEvidenceUi() {
+  initEvidence(async () => { await loadEv(); if (location.hash === "#evidence") renderEvidence(); if (location.hash === "#portfolio") renderPortfolio(); });
+  $("#ev_date").value = iso(new Date());
+  $("#ev_date").onchange = evWeekNote;
+  $("#ev_item").onchange = () => ($("#ev_subBox").hidden = $("#ev_item").value !== "4");
+  $("#evAdd").onclick = async () => {
+    const files = [...$("#ev_file").files];
+    if (!files.length) { $("#evMsg").textContent = uiLang() === "en" ? "Choose at least one photo." : "Pilih sekurang-kurangnya satu gambar."; return; }
+    const btn = $("#evAdd"); btn.disabled = true;
+    const fields = { item: Number($("#ev_item").value), sub: $("#ev_item").value === "4" ? Number($("#ev_sub").value) : null, date: $("#ev_date").value, rph: $("#ev_rph").value || null, cap: $("#ev_cap").value.trim() };
+    let ok = 0;
+    for (const f of files) {
+      $("#evMsg").textContent = `⏳ ${ok + 1}/${files.length}…`;
+      try { await evAdd(fields, f); ok++; } catch (e) { console.error(e); }
+    }
+    btn.disabled = false;
+    $("#ev_file").value = ""; $("#ev_cap").value = "";
+    $("#evMsg").textContent = uiLang() === "en" ? `${ok} photo(s) saved ✓` : `${ok} gambar disimpan ✓`;
+    await loadEv(); renderEvidence();
+  };
+  $("#evList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-evdel]"); if (!b) return;
+    if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Padam?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; b.textContent = "🗑"; } }, 3000); return; }
+    await evRemove(b.dataset.evdel); await loadEv(); renderEvidence();
+  });
+  $("#evList").addEventListener("change", async (e) => {
+    const c = e.target.closest("[data-evcap]"); if (!c) return;
+    await evUpdate(c.dataset.evcap, { cap: c.value.trim() }); await loadEv(); renderEvidence();
+  });
+  loadEv().then(() => { if (location.hash === "#evidence") renderEvidence(); if (location.hash === "#portfolio") renderPortfolio(); });
+}
+const b64ToBytes = (d) => { const bin = atob(d.split(",")[1]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+function evForPortfolio(ms) {
+  const g = evGroups(), out = {};
+  for (const [n, list] of Object.entries(g)) out[n] = list.map((r, i) => ({ r, caption: evCaption(r, ms, `${n}.${i + 1}`) }));
+  return out;
+}
+const evFigHtml = (list) => list.map(({ r, caption }) => {
+  let w = 150, h = (150 * r.h) / r.w;
+  if (h > 105) { h = 105; w = (105 * r.w) / r.h; }
+  return `<div class="pf-fig" style="text-align:center;margin:12pt 0 0;page-break-inside:avoid"><img src="${r.img}" style="width:${w}mm;height:${h}mm"><p style="margin:3pt 0 12pt;font:italic 10pt Arial,Helvetica,sans-serif;text-align:center">${esc(caption)}</p></div>`;
+}).join("");
+
 // ---------- e-Portfolio ----------
 const PKEY = "rph_portfolio";
 const rphHtml = (it) => it.html || (isV3(it.f) ? renderFormat3(it.d, it.f) : it.f.format === "v2" ? renderFormat2(it.d, it.f) : renderFormat1(it.d, it.f));
@@ -957,9 +1045,11 @@ function pfData() {
   const att = loadJ(AKEY, []);
   const count = { 2: att.length, 5: h.length, 6: daily.length, 7: weekly.length };
   const auto = { 1: true, 2: att.length > 0, 5: h.length > 0, 6: daily.length > 0, 7: weekly.length > 0 };
+  const evc = {};
+  for (const r of EV) evc[r.item] = (evc[r.item] || 0) + 1;
   const ticks = {};
-  for (const it of PF_ITEMS) ticks[it.n] = !!(auto[it.n] || p.done?.[it.n]);
-  return { p, info, h, daily, weekly, att, count, auto, ticks };
+  for (const it of PF_ITEMS) ticks[it.n] = !!(auto[it.n] || evc[it.n] || p.done?.[it.n]);
+  return { p, info, h, daily, weekly, att, count, auto, ticks, evc };
 }
 const rphTitle = (it, ms) => `${it.f.mp || ""} ${it.f.tahun || ""}: ${it.f.topik || ""} (${dmy(rphDay(it))})`.replace(/\s+/g, " ");
 const weekTitle = (w, ms) => { const no = weekNo(w.week); return `${ms ? "Minggu" : "Week"} ${no > 0 ? no : ""} (${dmy(w.week)})`.replace("  ", " "); };
@@ -977,10 +1067,11 @@ function renderPortfolio() {
     if (it.n === 1) note = "Dijana automatik";
     else if (it.auto) note = D.count[it.n] ? `${D.count[it.n]} ${unit[it.n]} · ${en ? "added automatically" : "dimasukkan automatik"}` : `${en ? "No" : "Belum ada"} ${unit[it.n]}`;
     else if (it.link) note = "Dihantar melalui pautan dalam e-mel (tidak dimasukkan dalam fail)";
-    else note = "Lampirkan sendiri selepas halaman pemisah";
+    else if (D.evc[it.n]) note = en ? `${D.evc[it.n]} photo(s) from the evidence gallery` : `${D.evc[it.n]} gambar daripada galeri evidens`;
+    else note = en ? "Add photos in the evidence gallery, or attach it yourself after the divider page" : "Tambah gambar dalam galeri evidens, atau lampirkan sendiri selepas halaman pemisah";
     const subs = it.subs ? `<small>${it.subs.map(([e, m], i) => `${it.n}.${i + 1} ${esc(en ? e : m)}`).join(" · ")}</small>` : "";
-    return `<label class="pfi ${D.ticks[it.n] ? "on" : ""}"><input type="checkbox" data-pf="${it.n}" ${D.ticks[it.n] ? "checked" : ""} ${a ? "disabled" : ""}>
-      <span class="no">${it.n}.</span><span class="tx"><b>${esc(en ? it.en : it.ms)}</b>${subs}<small class="note">${note}${it.auto && it.n > 1 && !a ? ` · <a href="#${go[it.n]}" data-go="${go[it.n]}">Isi sekarang</a>` : ""}</small></span></label>`;
+    return `<label class="pfi ${D.ticks[it.n] ? "on" : ""}"><input type="checkbox" data-pf="${it.n}" ${D.ticks[it.n] ? "checked" : ""} ${a || D.evc[it.n] ? "disabled" : ""}>
+      <span class="no">${it.n}.</span><span class="tx"><b>${esc(en ? it.en : it.ms)}</b>${subs}<small class="note">${note}${it.auto && it.n > 1 && !a ? ` · <a href="#${go[it.n]}" data-go="${go[it.n]}">Isi sekarang</a>` : ""}${!it.auto && !it.link ? ` · <a href="#evidence" data-go="evidence">${en ? "Gallery" : "Galeri"}</a>` : ""}</small></span></label>`;
   }).join("");
   for (const k of ["name", "matric", "phone", "email", "centre", "semester"]) if (document.activeElement !== $("#pf_" + k)) $("#pf_" + k).value = D.info[k] || "";
   $("#pf_lang").value = D.p.lang || (localStorage.getItem("rph_ui_lang") === "en" ? "en" : "ms");
@@ -1016,7 +1107,9 @@ async function pfWord(e) {
     for (const it of D.daily) content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
     for (const w of D.weekly) content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
     btn.textContent = "⏳ Menggabungkan…";
-    const blob = await portfolioDocx({ lang: ms ? "ms" : "en", info: D.info, ticks: D.ticks }, content);
+    const ev = evForPortfolio(ms), evidence = {};
+    for (const [n, list] of Object.entries(ev)) evidence[n] = list.map(({ r, caption }) => ({ bytes: b64ToBytes(r.img), w: r.w, h: r.h, caption }));
+    const blob = await portfolioDocx({ lang: ms ? "ms" : "en", info: D.info, ticks: D.ticks, evidence }, content);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.docx`;
@@ -1039,7 +1132,7 @@ async function htmlPdfBytes(html, { doc = true, margin = [12, 10, 12, 10], width
       margin, image: { type: "jpeg", quality: 0.95 },
       html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".r-title"] },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".r-title", ".pf-fig"] },
     }).from(holder.firstChild).outputPdf("arraybuffer");
   } finally { holder.remove(); }
 }
@@ -1070,6 +1163,7 @@ async function pfPdf(e) {
     pfSaveInfo();
     const D = pfData(), ms = $("#pf_lang").value === "ms";
     const S = skeletonHtml({ lang: ms ? "ms" : "en", info: D.info, ticks: D.ticks });
+    const evs = evForPortfolio(ms);
     // parts in order; the table of content (part 1) is drawn last, once page numbers are known
     const parts = [{ html: S.front, o: SKEL }, { toc: true }];
     const toc = [];
@@ -1085,7 +1179,7 @@ async function pfPdf(e) {
       toc.push(sec);
       t.subs.forEach((s, j) => toc.push({ lvl: 1, no: `${n}.${j + 1}`, title: s, part: sec.part }));
       if (n === 1) return;
-      parts.push({ html: S.heads[i], o: SKEL });
+      parts.push({ html: S.heads[i] + evFigHtml(evs[n] || []), o: SKEL });
       for (const d of docsFor[n] || []) {
         if (d.title) toc.push({ lvl: 2, title: d.title, part: parts.length });
         parts.push({ html: d.html, o: {} });
@@ -1227,6 +1321,7 @@ function init() {
   initAttend();
   initWeekly();
   initPortfolio();
+  initEvidenceUi();
   initViews();
   initI18n();
   initCloudUi();
@@ -1244,6 +1339,7 @@ function onCloudRemote() {
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "portfolio") renderPortfolio();
+  if (v === "evidence") renderEvidence();
   if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; }
 }
 function cloudMsg(t, err) {
@@ -1359,6 +1455,9 @@ function initCloudUi() {
     mergeBy: { [AKEY]: "id", [WKEY]: "week" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,
+    onEvidence: (ch) => evApplyRemote(ch),
+    onReady: () => evFlush(),
+    onWipe: () => { evClear().then(loadEv); },
   });
 }
 

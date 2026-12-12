@@ -32,6 +32,11 @@ const D = {
   "Pilih RPH yang sudah diajar, kemudian isi Langkah 7: Pemerhatian, Penilaian dan Tindakan. Refleksi disimpan bersama RPH dan dimasukkan dalam Word/PDF.": "Choose a lesson plan you have taught, then fill in Step 7: Observation, Evaluation and Actions. The reflection is saved with the lesson plan and included in Word/PDF.",
   "Pemerhatian": "Observation", "Penilaian": "Evaluation", "Tindakan Jangka Pendek": "Short-term action", "Tindakan Jangka Panjang": "Long-term action",
   "Simpan refleksi": "Save reflection", "Lihat RPH": "View lesson plan", "Muat turun Jurnal Harian (Word)": "Download Daily Journal (Word)",
+  "Galeri Evidens": "Evidence Gallery", "📷 Galeri evidens": "📷 Evidence gallery", "← e-Portfolio": "← e-Portfolio",
+  "Muat naik gambar PdP, BBM, hasil kerja murid atau borang yang telah ditandatangani. Gambar dikecilkan secara automatik, disimpan dalam akaun awan anda, dan dimasukkan ke dalam e-Portfolio di bawah item yang dipilih, bersama kapsyen.":
+    "Upload photos of lessons, teaching materials, pupils' work or signed forms. Photos are shrunk automatically, stored in your cloud account and placed in the e-Portfolio under the chosen item, with a caption.",
+  "Gambar": "Photos", "Item portfolio": "Portfolio item", "Bahagian SOP": "SOP section", "4.1 Pengurusan": "4.1 Management", "4.2 Kurikulum": "4.2 Curriculum", "4.3 Infrastruktur": "4.3 Infrastructure",
+  "RPH berkaitan (pilihan)": "Related lesson plan (optional)", "Kapsyen": "Caption", "Simpan gambar": "Save photos", "Gambar saya": "My photos",
   "e-Portfolio Praktikum": "Practicum e-Portfolio",
   "Senarai semak portfolio HPGD4606 ikut templat e-Portfolio OUM. Item bertanda ": "HPGD4606 portfolio checklist following the OUM e-Portfolio template. Items marked ",
   "automatik": "automatic", " diambil terus daripada apps (RPH, jurnal, kehadiran). Tandakan item lain apabila anda sudah menyediakannya.": " are taken straight from the app (lesson plans, journals, attendance). Tick the other items once you have prepared them.",
@@ -117,7 +122,7 @@ const HTML_EN = {
   guideAtt: `<b>Attendance &amp; Hours:</b> record time in/out every day. The app counts total hours towards 240 hours (50 teaching + 190 activities) and prints the OUM Attendance Form by week. Sign it after printing.`,
   guideWk: `<b>Weekly Journal:</b> one journal per week. Fill in the daily Reflective Journal first, then ask the AI to draft the weekly one and check it before saving.`,
   t_create: "Create<br>lesson plan", t_list: "Lesson plan<br>list", t_last: "Latest<br>plan", t_journal: "Reflective<br>Journal", t_attend: "Attendance<br>&amp; Hours",
-  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_kg: "Generic<br>Skills", t_guide: "How to use",
+  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_evidence: "Evidence<br>Gallery", t_kg: "Generic<br>Skills", t_guide: "How to use",
 };
 const ATTRS = ["placeholder", "title", "aria-label", "alt"];
 const PH = {

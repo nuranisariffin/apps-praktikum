@@ -5,6 +5,8 @@
 // Firestore layout (one user can only touch their own tree, see firestore.rules):
 //   users/{uid}/kv/{key}  -> { v: string|null, u: millis }
 //   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
+//   users/{uid}/evm/{id}  -> evidence photo details { item, sub, date, rph, cap, w, h, u, del? }
+//   users/{uid}/evi/{id}  -> the photo itself { d: JPEG data URL } (read only when a device lacks it)
 import { initializeApp } from "firebase/app";
 import {
   getAuth, connectAuthEmulator, deleteUser, onAuthStateChanged, signInWithEmailAndPassword,
@@ -100,6 +102,7 @@ function start(u) {
     // First sign-in on this device for this account.
     if (m.uid && hasLocalData() && (restricted() || !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja."))) {
       [opts.histKey, ...opts.kvKeys].forEach((k) => lsSet(k, null));
+      opts.onWipe?.();
     }
     m = { uid: u.uid, first: true, kv: {}, sent: {}, h: {}, ru: {} };
     // Existing local values count as old (u = 1) so values already in the cloud win, and lists get merged.
@@ -119,12 +122,14 @@ function start(u) {
   };
   unsubs.push(onSnapshot(collection(db, base, "kv"), (s) => { applyKv(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
   unsubs.push(onSnapshot(collection(db, base, "rph"), (s) => { applyRph(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
+  if (opts.onEvidence) unsubs.push(onSnapshot(collection(db, base, "evm"), (s) => opts.onEvidence(s.docChanges().filter((c) => !s.metadata.hasPendingWrites || c.type === "removed").map((c) => ({ type: c.type, id: c.doc.id, data: c.doc.data() }))), onErr));
 }
 
 function firstDone() {
   const m = meta(); delete m.first; saveMeta(m);
   ready = true;
   opts.onRemote?.();
+  opts.onReady?.();
   push();
 }
 
@@ -326,6 +331,7 @@ export async function logout() {
   if (r.ok && restricted()) {
     // Shared devices: the data is in the cloud, so leave nothing behind for the next person.
     [opts.histKey, ...opts.kvKeys, "rph_access"].forEach((k) => lsSet(k, null));
+    opts.onWipe?.();
     const m = meta(); saveMeta({ uid: m.uid });
     opts.onRemote?.();
   }
@@ -338,6 +344,29 @@ export async function changePassword(oldPass, newPass) {
     await updatePassword(user, newPass);
     return { ok: true };
   } catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+
+// ---------- Evidence photos ----------
+const evReady = () => !!user && !!db;
+export const evOnline = evReady;
+export async function evPut(id, meta, dataUrl) {
+  if (!evReady()) return false;
+  const base = `users/${user.uid}`;
+  if (dataUrl) await setDoc(doc(db, base, "evi", id), { d: dataUrl });
+  await setDoc(doc(db, base, "evm", id), meta);
+  return true;
+}
+export async function evDelete(id, u) {
+  if (!evReady()) return false;
+  const base = `users/${user.uid}`;
+  await setDoc(doc(db, base, "evm", id), { del: true, u });
+  await deleteDoc(doc(db, base, "evi", id));
+  return true;
+}
+export async function evImage(id) {
+  if (!evReady()) return null;
+  const d = await getDoc(doc(db, `users/${user.uid}`, "evi", id));
+  return d.exists() ? d.data().d : null;
 }
 
 // ---------- Admin: student accounts ----------

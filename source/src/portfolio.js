@@ -423,6 +423,7 @@ export async function portfolioDocx(opts, content) {
     toc.push({ lvl: 0, no: `${n}.`, title: text(g.head).trim(), bm: `_PfSec${n}` });
     g.subs.forEach((s, i) => toc.push({ lvl: 1, no: `${n}.${i + 1}`, title: text(s).trim(), bm: `_PfSec${n}` }));
     prevSection = false;
+    for (const node of figures(M, opts.evidence?.[n] || [])) body.insertBefore(node, sect);
     if (n === 1) { S.tocAt = g.head; return; }
     const docs = content[n] || [];
     if (!docs.length) return;
@@ -482,6 +483,30 @@ export async function portfolioDocx(opts, content) {
   }
   M.files["word/settings.xml"] = ser(st);
   return M.save();
+}
+
+
+// Evidence photos under a divider heading: picture centred (at most 15 x 10.5 cm), caption below.
+const PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+function figures(M, list) {
+  const doc = M.doc, out = [];
+  list.forEach((f) => {
+    const k = M.uid();
+    const name = `media/pf_ev${k}.jpg`;
+    M.files["word/" + name] = f.bytes;
+    M.ensureDefault("jpg", "image/jpeg");
+    const rid = M.addRel(M.rels, IMG_T, name);
+    let wcm = 15, hcm = (15 * f.h) / f.w;
+    if (hcm > 10.5) { hcm = 10.5; wcm = (10.5 * f.w) / f.h; }
+    const cx = Math.round(wcm * 360000), cy = Math.round(hcm * 360000);
+    const xml = `<w:p xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}" xmlns:a="${A}" xmlns:pic="${PIC}"><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="60" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:hanging="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Evidens ${k}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="${PIC}"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="evidens${k}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    out.push(doc.importNode(new DOMParser().parseFromString(xml, "application/xml").documentElement, true));
+    const rPr = mk(doc, "rPr", {}, mk(doc, "rFonts", { ascii: "Arial", hAnsi: "Arial", eastAsia: "Arial", cs: "Arial" }), mk(doc, "i"), mk(doc, "sz", { val: 20 }), mk(doc, "szCs", { val: 20 }));
+    const cap = mk(doc, "p", {}, mk(doc, "pPr", {}, mk(doc, "spacing", { before: 0, after: 240, line: 240, lineRule: "auto" }), mk(doc, "ind", { left: 0, hanging: 0 }), mk(doc, "jc", { val: "center" }), rPr.cloneNode(true)));
+    addRun(cap, rPr, f.caption);
+    out.push(cap);
+  });
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
