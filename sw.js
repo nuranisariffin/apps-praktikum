@@ -1,5 +1,5 @@
 // Apps Praktikum service worker: network first, fall back to cache when offline.
-const CACHE = "apps-praktikum-v9";
+const CACHE = "apps-praktikum-v10";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

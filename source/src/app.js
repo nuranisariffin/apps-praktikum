@@ -1023,7 +1023,7 @@ async function renderAdmin() {
   try {
     const list = await cloud.listStudents();
     box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Nama pengguna</th><th>Kata laluan</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button>` : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button>` : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
@@ -1076,6 +1076,16 @@ function initCloudUi() {
   $("#sList").addEventListener("click", async (e) => {
     const pw = e.target.closest("[data-pw]");
     if (pw) { const on = pw.textContent === pw.dataset.pw; pw.textContent = on ? "••••••" : pw.dataset.pw; return; }
+    const del = e.target.closest("[data-sdel]");
+    if (del) {
+      if (!del.dataset.confirm) { del.dataset.confirm = "1"; del.textContent = "Padam?"; setTimeout(() => { if (del.isConnected) { delete del.dataset.confirm; del.textContent = "🗑"; } }, 3000); return; }
+      del.disabled = true;
+      const r = await cloud.deleteStudent(del.dataset.sdel);
+      const u = del.dataset.sdel.split("@")[0];
+      $("#sMsg").textContent = !r.ok ? r.msg : r.full ? `Akaun ${u} dipadam. Nama pengguna ini boleh dicipta semula.` : `Akaun ${u} dibuang dari senarai dan tidak boleh log masuk lagi.`;
+      renderAdmin();
+      return;
+    }
     const b = e.target.closest("[data-stu]"); if (!b) return;
     b.disabled = true;
     const r = await cloud.setStudentActive(b.dataset.stu, b.dataset.on === "1");

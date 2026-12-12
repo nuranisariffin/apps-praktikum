@@ -7,11 +7,11 @@
 //   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
 import { initializeApp } from "firebase/app";
 import {
-  getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword,
+  getAuth, connectAuthEmulator, deleteUser, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
 } from "firebase/auth";
 import {
-  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc,
 } from "firebase/firestore";
 import CONFIG from "./firebase-config.js";
 
@@ -374,4 +374,23 @@ export async function createStudent(id, pass, name) {
 export async function setStudentActive(email, active) {
   try { await updateDoc(doc(db, "allowed", email), { active }); return { ok: true }; }
   catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+
+// Remove a student. With the saved password the login itself is deleted too,
+// so the same username can be created again with a new password.
+export async function deleteStudent(email) {
+  if (!isAdmin()) return { ok: false, msg: "Hanya pentadbir boleh memadam akaun." };
+  let full = false;
+  try {
+    const d = await getDoc(doc(db, "allowed", email));
+    const pw = d.exists() ? d.data().pw : null;
+    if (pw) {
+      const a = secondaryAuth();
+      try { const c = await signInWithEmailAndPassword(a, email, pw); await deleteUser(c.user); full = true; }
+      catch (e) { if (e?.code === "auth/user-not-found" || e?.code === "auth/invalid-credential") full = true; }
+      finally { try { await signOut(a); } catch {} }
+    }
+    await deleteDoc(doc(db, "allowed", email));
+    return { ok: true, full };
+  } catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
