@@ -345,9 +345,10 @@ function fixImgSizes(root) {
     if (w && h) { img.setAttribute("width", w); img.setAttribute("height", h); img.style.width = w + "px"; img.style.height = h + "px"; img.style.maxHeight = ""; }
   });
 }
-function exportWord() {
+function exportWord(srcHtml, name) {
+  if (typeof srcHtml !== "string") srcHtml = null;
   const tmp = document.createElement("div");
-  tmp.innerHTML = $("#doc").innerHTML;
+  tmp.innerHTML = srcHtml ?? $("#doc").innerHTML;
   fixImgSizes(tmp);
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>RPH</title>
@@ -357,26 +358,27 @@ function exportWord() {
   const blob = new Blob(["﻿", html], { type: "application/msword" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = fileName("doc");
+  a.download = name || fileName("doc");
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-async function exportPdf() {
-  const btn = $("#pdf");
+async function exportPdf(e, srcHtml, name) {
+  const btn = e?.currentTarget || $("#pdf");
+  if (typeof srcHtml !== "string") srcHtml = null;
   btn.disabled = true;
   const old = btn.textContent;
   btn.textContent = "⏳ Menjana PDF…";
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;left:-10000px;top:0;width:190mm;background:#fff";
-  holder.innerHTML = `<div id="doc">${$("#doc").innerHTML}</div>`;
+  holder.innerHTML = `<div id="doc">${srcHtml ?? $("#doc").innerHTML}</div>`;
   fixImgSizes(holder.firstChild);
   document.body.appendChild(holder);
   try {
     await html2pdf()
       .set({
         margin: [12, 10, 12, 10],
-        filename: fileName("pdf"),
+        filename: name || fileName("pdf"),
         image: { type: "jpeg", quality: 0.96 },
         html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
@@ -392,6 +394,20 @@ async function exportPdf() {
     btn.disabled = false;
     btn.textContent = old;
   }
+}
+
+function printHtml(html) {
+  const fr = document.createElement("iframe");
+  fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  document.body.appendChild(fr);
+  const d = fr.contentDocument;
+  d.open();
+  d.write(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{margin:0}${docCss()}#doc tr{page-break-inside:avoid}</style></head><body><div id="doc">${html}</div></body></html>`);
+  d.close();
+  setTimeout(() => {
+    try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch { alert("Cetakan disekat di sini. Guna butang Muat turun PDF."); }
+    setTimeout(() => fr.remove(), 1500);
+  }, 300);
 }
 
 // ---------- UI ----------
@@ -668,11 +684,13 @@ function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" ? "settings" : ["kg", "journal"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" ? "settings" : ["kg", "journal", "attend", "weekly"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
   if (v === "journal") fillJournal();
+  if (v === "attend") renderAttend();
+  if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   scrollTo({ top: 0 });
 }
@@ -715,11 +733,194 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly"].includes(start) ? start : "home");
+}
+
+// ---------- Attendance (Kehadiran) ----------
+const AKEY = "rph_attend", AIKEY = "rph_att_info", WKEY = "rph_weekly";
+const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { alert("Storan pelayar penuh."); return false; } };
+const HARI_P = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+const DAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const pd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const monday = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const dmy = (s) => { const d = pd(s); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
+const hrs = (a, b) => { if (!a || !b) return 0; const [h1, m1] = a.split(":").map(Number), [h2, m2] = b.split(":").map(Number); return Math.max(0, (h2 * 60 + m2 - h1 * 60 - m1) / 60); };
+const fmtH = (n) => (Math.round(n * 100) / 100).toString();
+const wkIdx = (d, start) => Math.round((monday(d) - start) / 6048e5) + 1;
+function attInfo() { const i = loadJ(AIKEY, {}); if (!i.name) { try { i.name = localStorage.getItem("rph_uname") || ""; } catch {} } return i; }
+function attWeeks() {
+  const list = loadJ(AKEY, []).slice().sort((a, b) => (a.date + a.tin < b.date + b.tin ? -1 : 1));
+  const info = attInfo();
+  const start = monday(info.start ? pd(info.start) : list.length ? pd(list[0].date) : new Date());
+  const weeks = new Map();
+  for (const r of list) {
+    const w = wkIdx(pd(r.date), start);
+    if (!weeks.has(w)) weeks.set(w, []);
+    weeks.get(w).push(r);
+  }
+  return { list, weeks: [...weeks.entries()].sort((a, b) => a[0] - b[0]) };
+}
+function renderAttend() {
+  const { list, weeks } = attWeeks();
+  const tot = list.reduce((a, r) => a + hrs(r.tin, r.tout), 0);
+  const teach = list.reduce((a, r) => a + (Number(r.teach) || 0), 0);
+  const act = Math.max(0, tot - teach);
+  const bar = (id, n, max) => { $("#h" + id).style.width = Math.min(100, (n / max) * 100) + "%"; $("#n" + id).textContent = `${fmtH(n)} / ${max}`; };
+  bar("All", tot, 240); bar("Teach", teach, 50); bar("Act", act, 190);
+  $("#aList").innerHTML = list.length ? `<table class="atbl"><thead><tr><th>Tarikh</th><th>Hari</th><th>Masuk</th><th>Keluar</th><th>Jam</th><th>Mengajar</th><th>Aktiviti</th><th></th></tr></thead><tbody>${
+    weeks.map(([w, rs]) => `<tr class="wkrow"><td colspan="8">Minggu ${w} · ${fmtH(rs.reduce((a, r) => a + hrs(r.tin, r.tout), 0))} jam</td></tr>` + rs.map((r) =>
+      `<tr><td>${dmy(r.date)}</td><td>${HARI_P[pd(r.date).getDay()]}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td>${fmtH(Number(r.teach) || 0)}</td><td>${esc(r.note || "")}</td><td><button type="button" data-adel="${r.id}" title="Padam">🗑</button></td></tr>`).join("")).join("")
+  }</tbody></table>` : `<div class="empty">Belum ada rekod kehadiran.</div>`;
+}
+function attendDoc() {
+  const { list, weeks } = attWeeks();
+  const info = attInfo();
+  let n = 0, rows = "";
+  for (const [w, rs] of weeks) {
+    for (const r of rs) rows += `<tr><td>${++n}</td><td>${dmy(r.date)}</td><td>${DAY_EN[pd(r.date).getDay()]}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td></td></tr>`;
+    rows += `<tr><td colspan="7" class="wk">WEEK ${w}</td></tr>`;
+  }
+  if (!list.length) for (let i = 0; i < 5; i++) rows += `<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  const tot = list.reduce((a, r) => a + hrs(r.tin, r.tout), 0);
+  const u = (v, w) => `<u>${esc(v) || "&nbsp;".repeat(w)}</u>`;
+  return `<div class="r-kodbox">PGDT_HPGD 4606</div>${logoHtml("v3")}
+  <div class="r-ftitle">Attendance Form (PGDT)</div>
+  <p class="r-info">Stud name: ${u(info.name, 50)} &nbsp;&nbsp;&nbsp; Stud ID: ${u(info.id, 30)}</p>
+  <p class="r-info">School: ${u(info.school, 60)}</p>
+  <table class="r-att"><thead><tr><th>No.</th><th>Date</th><th>Day</th><th>Time in</th><th>Time out</th><th>Total Hours</th><th>Student signature</th></tr></thead>
+  <tbody>${rows}<tr><td colspan="5"></td><td><b>Total hours</b><br>${list.length ? fmtH(tot) : ""}</td><td></td></tr></tbody></table>`;
+}
+function initAttend() {
+  $("#a_date").value = iso(new Date());
+  const info = attInfo();
+  for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || "";
+  $("#v-attend .adet").addEventListener("input", () => {
+    saveJ(AIKEY, Object.fromEntries(["name", "id", "school", "start"].map((k) => [k, $("#ai_" + k).value.trim()])));
+    renderAttend();
+  });
+  $("#aAdd").onclick = () => {
+    const r = { id: Date.now().toString(36), date: $("#a_date").value, tin: $("#a_in").value, tout: $("#a_out").value, teach: Number($("#a_teach").value) || 0, note: $("#a_note").value.trim() };
+    if (!r.date || !r.tin || !r.tout) { $("#aMsg").textContent = "Isi tarikh, masa masuk dan masa keluar."; return; }
+    if (hrs(r.tin, r.tout) <= 0) { $("#aMsg").textContent = "Masa keluar mesti selepas masa masuk."; return; }
+    if (r.teach > hrs(r.tin, r.tout)) { $("#aMsg").textContent = "Jam mengajar melebihi jumlah jam hari itu."; return; }
+    const list = loadJ(AKEY, []);
+    list.push(r);
+    if (saveJ(AKEY, list)) { $("#aMsg").textContent = `Disimpan: ${fmtH(hrs(r.tin, r.tout))} jam ✓`; $("#a_note").value = ""; $("#a_teach").value = 0; renderAttend(); }
+  };
+  $("#aList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-adel]"); if (!b) return;
+    if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.confirm; b.textContent = "🗑"; }, 3000); return; }
+    saveJ(AKEY, loadJ(AKEY, []).filter((x) => x.id !== b.dataset.adel)); renderAttend();
+  });
+  $("#aWord").onclick = () => exportWord(attendDoc(), "Kehadiran_Praktikum.doc");
+  $("#aPdf").onclick = (e) => exportPdf(e, attendDoc(), "Kehadiran_Praktikum.pdf");
+  $("#aPrint").onclick = () => printHtml(attendDoc());
+}
+
+// ---------- Weekly journal (Jurnal Mingguan) ----------
+const WL = { en: ["Observation", "Evaluation", "Short-term action", "Long-term action"], ms: ["Pemerhatian", "Penilaian", "Tindakan Jangka Pendek", "Tindakan Jangka Panjang"] };
+const WF = ["obs", "eva", "st", "lt"];
+function weekItems(mon) {
+  const a = pd(mon), b = new Date(a); b.setDate(b.getDate() + 7);
+  return loadH().filter((it) => { const t = new Date(it.at); return t >= a && t < b && it.d?.jurnal && JK.some((k) => it.d.jurnal[k]); });
+}
+function weekNo(mon) {
+  const info = attInfo(), list = loadJ(AKEY, []);
+  const first = info.start ? pd(info.start) : list.length ? pd(list.map((r) => r.date).sort()[0]) : null;
+  return first ? wkIdx(pd(mon), monday(first)) : null;
+}
+function wLabels() { const L = WL[$("#w_lang").value] || WL.en; WF.forEach((k, i) => ($("#wl_" + k).textContent = L[i])); }
+function wSrc() {
+  const its = weekItems($("#w_week").value);
+  $("#w_src").textContent = its.length ? `${its.length} jurnal harian (Langkah 7) dijumpai untuk minggu ini dan akan digunakan oleh AI.` : "Tiada jurnal harian diisi untuk minggu ini. AI akan menulis draf umum; lebih baik isi Jurnal Refleksi dahulu.";
+}
+function wLoad() {
+  const it = loadJ(WKEY, []).find((x) => x.week === $("#w_week").value);
+  if (it?.lang) $("#w_lang").value = it.lang;
+  WF.forEach((k) => ($("#w_" + k).value = it?.[k] || ""));
+  wLabels(); wSrc(); $("#wMsg").textContent = "";
+}
+function wPrompt() {
+  const en = $("#w_lang").value === "en";
+  const its = weekItems($("#w_week").value);
+  const daily = its.map((it, i) => `${i + 1}. ${it.f.mp} ${it.f.tahun}, ${it.f.topik} (${it.f.tarikh || new Date(it.at).toLocaleDateString("ms-MY")})\n` +
+    JK.map((k, j) => `   ${WL.ms[j]}: ${it.d.jurnal[k] || "-"}`).join("\n")).join("\n");
+  return `Anda membimbing guru pelatih praktikum OUM (HPGD4606) menulis Weekly Reflective Journal (satu entri untuk seminggu).
+Rumuskan jurnal harian di bawah menjadi satu refleksi mingguan yang kritis: kenal pasti corak/isu utama minggu ini (PdP, pengurusan bilik darjah, tingkah laku murid), nilai keberkesanan dengan bukti, dan nyatakan keputusan penambahbaikan yang jelas. Tulis dalam orang pertama, ringkas tetapi bernas (3-6 ayat setiap medan).
+Bahasa: ${en ? "English" : "Bahasa Melayu"}.
+
+Jurnal harian minggu ini:
+${daily || "(Tiada jurnal harian. Tulis draf umum yang realistik untuk minggu praktikum, dan tandakan bahagian yang perlu diubah oleh guru.)"}
+
+PENTING: Balas dengan SATU blok JSON sahaja:
+{"observation":"...","evaluation":"...","short_term_action":"...","long_term_action":"..."}`;
+}
+function wFill(d) {
+  const m = { obs: d.observation, eva: d.evaluation, st: d.short_term_action, lt: d.long_term_action };
+  WF.forEach((k) => { if (m[k] != null) $("#w_" + k).value = m[k]; });
+  $("#wMsg").textContent = "Draf dimasukkan. Semak dan simpan.";
+}
+async function wGenerate() {
+  const apiKey = localStorage.getItem(LS.key);
+  if (!apiKey) { $("#wMsg").textContent = "Tiada kunci API. Guna 'Salin prompt untuk AI'."; return; }
+  const btn = $("#wGen"); btn.disabled = true; $("#wMsg").textContent = "AI sedang menulis…";
+  try {
+    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    const msg = await client.messages.create({
+      model: localStorage.getItem(LS.model) || "claude-opus-5-5", max_tokens: 4000,
+      messages: [{ role: "user", content: wPrompt() }],
+      output_config: { format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["observation", "evaluation", "short_term_action", "long_term_action"], properties: { observation: { type: "string" }, evaluation: { type: "string" }, short_term_action: { type: "string" }, long_term_action: { type: "string" } } } } },
+    });
+    wFill(JSON.parse(msg.content.filter((b) => b.type === "text").map((b) => b.text).join("")));
+  } catch (e) { $("#wMsg").textContent = "Ralat: " + (e?.message || e); }
+  finally { btn.disabled = false; }
+}
+function weeklyDoc() {
+  const L = WL[$("#w_lang").value] || WL.en, mon = $("#w_week").value;
+  const end = pd(mon); end.setDate(end.getDate() + 4);
+  const no = weekNo(mon);
+  const cell = (k) => esc($("#w_" + k).value).replace(/\n/g, "<br>");
+  return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
+  <div class="r-ftitle" style="margin-bottom:2px">Weekly Reflective Journal</div>
+  <p class="r-info" style="text-align:center">${no ? `Week ${no}: ` : ""}${dmy(mon)} – ${dmy(iso(end))}</p>
+  <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
+  <tbody><tr>${WF.map((k) => `<td>${cell(k)}</td>`).join("")}</tr></tbody></table>`;
+}
+function renderWeeklyList() {
+  const list = loadJ(WKEY, []).slice().sort((a, b) => (a.week < b.week ? 1 : -1));
+  $("#wList").innerHTML = list.length ? list.map((w) => { const no = weekNo(w.week); return `<div class="wli" data-wk="${w.week}"><span><b>${no ? "Minggu " + no : "Minggu"}</b> · ${dmy(w.week)}</span><span class="note">${esc((w.obs || "").slice(0, 60))}…</span></div>`; }).join("") : `<div class="empty">Belum ada jurnal mingguan.</div>`;
+}
+function initWeekly() {
+  $("#w_week").value = iso(monday(new Date()));
+  $("#w_week").onchange = () => { const v = $("#w_week").value; if (v) $("#w_week").value = iso(monday(pd(v))); wLoad(); };
+  $("#w_lang").onchange = wLabels;
+  $("#wCopy").onclick = async () => {
+    const p = wPrompt(); $("#w_prompt").value = p; $("#w_prompt").hidden = false; $("#w_pasteBox").hidden = false;
+    try { await navigator.clipboard.writeText(p); $("#wMsg").textContent = "Prompt disalin. Tampal ke Claude.ai/ChatGPT, kemudian tampal jawapannya di bawah."; }
+    catch { $("#w_prompt").select(); $("#wMsg").textContent = "Salin teks prompt dalam kotak (Ctrl+C)."; }
+  };
+  $("#wArrange").onclick = () => {
+    const t = $("#w_paste").value, a = t.indexOf("{"), b = t.lastIndexOf("}");
+    try { wFill(JSON.parse(t.slice(a, b + 1))); } catch { $("#wMsg").textContent = "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja."; }
+  };
+  $("#wGen").onclick = wGenerate;
+  $("#wSave").onclick = () => {
+    const list = loadJ(WKEY, []).filter((x) => x.week !== $("#w_week").value);
+    list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])) });
+    if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
+  };
+  const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
+  $("#wWord").onclick = () => exportWord(weeklyDoc(), nm("doc"));
+  $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
+  $("#wPrint").onclick = () => printHtml(weeklyDoc());
+  $("#wList").addEventListener("click", (e) => { const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); scrollTo({ top: 0, behavior: "smooth" }); } });
+  wLoad();
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar"];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -743,7 +944,13 @@ function backupIn(file) {
       const have = loadH(), ids = new Set(have.map((x) => x.id));
       const merged = [...have, ...incoming.filter((x) => !ids.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : -1));
       saveH(merged);
-      for (const k of BKEYS) if (k !== HKEY && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
+      // merge attendance (by id) and weekly journals (by week)
+      for (const [k, key] of [[AKEY, "id"], [WKEY, "week"]]) {
+        if (data.items[k] == null) continue;
+        const have2 = loadJ(k, []), seen = new Set(have2.map((x) => x[key]));
+        saveJ(k, [...have2, ...JSON.parse(data.items[k]).filter((x) => !seen.has(x[key]))]);
+      }
+      for (const k of BKEYS) if (![HKEY, AKEY, WKEY].includes(k) && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
       logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
       $("#backupMsg").textContent = `${merged.length - have.length} RPH dipulihkan (jumlah ${merged.length}).`;
       initSettings();
@@ -815,6 +1022,8 @@ function init() {
     try { window.print(); } catch { alert("Cetakan disekat di sini. Guna butang Muat turun PDF."); }
   };
 
+  initAttend();
+  initWeekly();
   initViews();
 }
 
@@ -823,5 +1032,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 }
 
 // exposed for testing
-window.__rph = { render, getForm, STEPS, parsePasted };
+window.__rph = { render, getForm, STEPS, parsePasted, attendDoc, weeklyDoc };
 init();
