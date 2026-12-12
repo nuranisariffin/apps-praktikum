@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
+import { htmlToDocx } from "./word.js";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -345,22 +346,23 @@ function fixImgSizes(root) {
     if (w && h) { img.setAttribute("width", w); img.setAttribute("height", h); img.style.width = w + "px"; img.style.height = h + "px"; img.style.maxHeight = ""; }
   });
 }
-function exportWord(srcHtml, name) {
+async function exportWord(srcHtml, name, specKey) {
   if (typeof srcHtml !== "string") srcHtml = null;
-  const tmp = document.createElement("div");
-  tmp.innerHTML = srcHtml ?? $("#doc").innerHTML;
-  fixImgSizes(tmp);
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>RPH</title>
-<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
-<style>@page{size:21cm 29.7cm;margin:2cm 1.8cm}${docCss()}</style></head>
-<body><div id="doc">${tmp.innerHTML}</div></body></html>`;
-  const blob = new Blob(["﻿", html], { type: "application/msword" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name || fileName("doc");
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  if (!specKey) {
+    const it = loadH().find((x) => x.id === current);
+    specKey = (it?.f || getForm()).format || "v1";
+  }
+  try {
+    const blob = await htmlToDocx(srcHtml ?? $("#doc").innerHTML, specKey);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (name || fileName("doc")).replace(/\.doc$/, ".docx");
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) {
+    console.error(e);
+    alert("Fail Word gagal dijana: " + (e?.message || e));
+  }
 }
 
 async function exportPdf(e, srcHtml, name) {
@@ -814,13 +816,13 @@ function initAttend() {
     if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.confirm; b.textContent = "🗑"; }, 3000); return; }
     saveJ(AKEY, loadJ(AKEY, []).filter((x) => x.id !== b.dataset.adel)); renderAttend();
   });
-  $("#aWord").onclick = () => exportWord(attendDoc(), "Kehadiran_Praktikum.doc");
+  $("#aWord").onclick = () => exportWord(attendDoc(), "Kehadiran_Praktikum.docx", "att");
   $("#aPdf").onclick = (e) => exportPdf(e, attendDoc(), "Kehadiran_Praktikum.pdf");
   $("#aPrint").onclick = () => printHtml(attendDoc());
 }
 
 // ---------- Weekly journal (Jurnal Mingguan) ----------
-const WL = { en: ["Observation", "Evaluation", "Short-term action", "Long-term action"], ms: ["Pemerhatian", "Penilaian", "Tindakan Jangka Pendek", "Tindakan Jangka Panjang"] };
+const WL = { en: ["Observation", "Evaluation", "Short-term action", "Long term action"], ms: ["Pemerhatian", "Penilaian", "Tindakan Jangka Pendek", "Tindakan Jangka Panjang"] };
 const WF = ["obs", "eva", "st", "lt"];
 function weekItems(mon) {
   const a = pd(mon), b = new Date(a); b.setDate(b.getDate() + 7);
@@ -884,13 +886,13 @@ function weeklyDoc() {
   const cell = (k) => esc($("#w_" + k).value).replace(/\n/g, "<br>");
   return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
   <div class="r-ftitle" style="margin-bottom:2px">Weekly Reflective Journal</div>
-  <p class="r-info" style="text-align:center">${no ? `Week ${no}: ` : ""}${dmy(mon)} – ${dmy(iso(end))}</p>
+  <p class="r-info" style="text-align:center">${no > 0 ? `Week ${no}: ` : ""}${dmy(mon)} – ${dmy(iso(end))}</p>
   <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
   <tbody><tr>${WF.map((k) => `<td>${cell(k)}</td>`).join("")}</tr></tbody></table>`;
 }
 function renderWeeklyList() {
   const list = loadJ(WKEY, []).slice().sort((a, b) => (a.week < b.week ? 1 : -1));
-  $("#wList").innerHTML = list.length ? list.map((w) => { const no = weekNo(w.week); return `<div class="wli" data-wk="${w.week}"><span><b>${no ? "Minggu " + no : "Minggu"}</b> · ${dmy(w.week)}</span><span class="note">${esc((w.obs || "").slice(0, 60))}…</span></div>`; }).join("") : `<div class="empty">Belum ada jurnal mingguan.</div>`;
+  $("#wList").innerHTML = list.length ? list.map((w) => { const no = weekNo(w.week); return `<div class="wli" data-wk="${w.week}"><span><b>${no > 0 ? "Minggu " + no : "Minggu"}</b> · ${dmy(w.week)}</span><span class="note">${esc((w.obs || "").slice(0, 60))}…</span></div>`; }).join("") : `<div class="empty">Belum ada jurnal mingguan.</div>`;
 }
 function initWeekly() {
   $("#w_week").value = iso(monday(new Date()));
@@ -912,7 +914,7 @@ function initWeekly() {
     if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
   };
   const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
-  $("#wWord").onclick = () => exportWord(weeklyDoc(), nm("doc"));
+  $("#wWord").onclick = () => exportWord(weeklyDoc(), nm("docx"), "wj");
   $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
   $("#wPrint").onclick = () => printHtml(weeklyDoc());
   $("#wList").addEventListener("click", (e) => { const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); scrollTo({ top: 0, behavior: "smooth" }); } });
@@ -1032,5 +1034,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 }
 
 // exposed for testing
-window.__rph = { render, getForm, STEPS, parsePasted, attendDoc, weeklyDoc };
+window.__rph = { render, getForm, STEPS, parsePasted, attendDoc, weeklyDoc, htmlToDocx };
 init();
