@@ -989,6 +989,7 @@ function onCloudRemote() {
 function cloudMsg(t, err) {
   for (const id of ["#cloudMsg", "#gateMsg"]) { $(id).textContent = t || ""; $(id).className = "note" + (err ? " err" : ""); }
 }
+let wantAdmin = false; // opened the admin link before logging in
 function onCloudStatus({ state, msg, user }) {
   const chip = $("#cloudChip"), on = !!user, lock = cloud.restricted() && !on;
   chip.hidden = state === "off" || cloud.restricted();
@@ -1012,7 +1013,8 @@ function onCloudStatus({ state, msg, user }) {
   else if (state === "out" && $("#gateMsg").textContent === "Memuatkan…") cloudMsg("");
   else if (state === "error" || state === "warn" || state === "denied") cloudMsg(msg, state !== "warn");
   else if (on) cloudMsg(state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "");
-  if (!on && state !== "loading" && location.hash === "#admin") show("home");
+  if (!on && state !== "loading" && location.hash === "#admin") { wantAdmin = true; show("home"); }
+  if (wantAdmin && cloud.isAdmin()) { wantAdmin = false; show("admin"); }
   if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
 }
 async function renderAdmin() {
@@ -1057,6 +1059,19 @@ function initCloudUi() {
     $("#sMsg").textContent = r.existed ? `Akaun ${u} sudah wujud dan kini diaktifkan. Kata laluannya kekal yang lama.` : `Akaun dicipta ✓ Beri pelajar: nama pengguna ${u}, kata laluan ${p}`;
     $("#sName").value = $("#sUser").value = $("#sPass").value = "";
     renderAdmin();
+  });
+  $("#sCsv").onclick = (e) => busy(e.currentTarget, async () => {
+    let list;
+    try { list = await cloud.listStudents(); } catch { $("#sMsg").textContent = "Tidak dapat memuatkan senarai. Semak sambungan internet."; return; }
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const d2 = (t) => { if (!t) return ""; const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
+    const rows = [["Bil", "Nama", "Nama pengguna", "Kata laluan", "Status", "Tarikh dicipta"], ...list.map((x, i) => [i + 1, x.name || "", x.username || x.email, x.pw || "", x.active === false ? "Disekat" : "Aktif", d2(x.at)])];
+    const csv = "\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `senarai-akaun-pelajar-${iso(new Date())}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $("#sMsg").textContent = `Senarai ${list.length} pelajar dimuat turun. Simpan fail ini di tempat selamat kerana ada kata laluan.`;
   });
   $("#sList").addEventListener("click", async (e) => {
     const pw = e.target.closest("[data-pw]");
