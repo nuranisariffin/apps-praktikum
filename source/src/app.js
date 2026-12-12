@@ -1,6 +1,7 @@
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
 import { htmlToDocx } from "./word.js";
+import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
 
@@ -382,6 +383,18 @@ async function exportPdf(e, srcHtml, name) {
   }
 }
 
+async function downloadBlob(make, name) {
+  try {
+    const blob = await make();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) { console.error(e); alert("Fail Word gagal dijana: " + (e?.message || e)); }
+}
+const myLogo = () => { try { return localStorage.getItem(LS.logo) || null; } catch { return null; } };
+
 function printHtml(html) {
   const fr = document.createElement("iframe");
   fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
@@ -693,6 +706,11 @@ function initViews() {
   $("#backupIn").onchange = (e) => { if (e.target.files[0]) backupIn(e.target.files[0]); e.target.value = ""; };
   $("#jSel").onchange = loadJournal;
   $("#jSave").onclick = saveJournal;
+  $("#jWord").onclick = () => {
+    const it = loadH().find((x) => x.id === $("#jSel").value);
+    const nm = it ? `Jurnal_Harian_${(it.f.mp || "").replace(/\W+/g, "_")}_${(it.f.tarikh || "").replace(/\W+/g, "-")}.docx`.replace(/_+\./, ".") : "Jurnal_Harian.docx";
+    downloadBlob(() => dailyDocx(JK.map((k) => $("#j_" + k).value.trim()), myLogo()), nm);
+  };
   $("#jOpen").onclick = () => $("#jSel").value && openItem($("#jSel").value);
   let t; $("#doc").addEventListener("input", () => { clearTimeout(t); t = setTimeout(saveEdits, 600); });
   $("#edit").onclick = () => show("create");
@@ -767,7 +785,7 @@ function attendDoc() {
   <p class="r-info">Stud name: ${u(info.name, 50)} &nbsp;&nbsp;&nbsp; Stud ID: ${u(info.id, 30)}</p>
   <p class="r-info">School: ${u(info.school, 60)}</p>
   <table class="r-att"><thead><tr><th>No.</th><th>Date</th><th>Day</th><th>Time in</th><th>Time out</th><th>Total Hours</th><th>Student signature</th></tr></thead>
-  <tbody>${rows}<tr><td colspan="5"></td><td><b>Total hours</b><br>${list.length ? fmtH(tot) : ""}</td><td></td></tr></tbody></table>`;
+  <tbody>${rows}<tr><td colspan="5"></td><td style="text-align:left"><b>Total hours</b></td><td><b>${list.length ? fmtH(tot) : ""}</b></td></tr></tbody></table>`;
 }
 function initAttend() {
   $("#a_date").value = iso(new Date());
@@ -791,7 +809,11 @@ function initAttend() {
     if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.confirm; b.textContent = "🗑"; }, 3000); return; }
     saveJ(AKEY, loadJ(AKEY, []).filter((x) => x.id !== b.dataset.adel)); renderAttend();
   });
-  $("#aWord").onclick = () => exportWord(attendDoc(), "Kehadiran_Praktikum.docx", "att");
+  $("#aWord").onclick = () => downloadBlob(() => {
+    const { weeks } = attWeeks();
+    const ws = weeks.filter(([w]) => w >= 1).map(([w, rs]) => [w, rs.map((r) => ({ date: dmy(r.date), day: DAY_EN[pd(r.date).getDay()], tin: r.tin, tout: r.tout, hours: fmtH(hrs(r.tin, r.tout)) }))]);
+    return attendanceDocx(ws, attInfo(), myLogo());
+  }, "Kehadiran_Praktikum.docx");
   $("#aPdf").onclick = (e) => exportPdf(e, attendDoc(), "Kehadiran_Praktikum.pdf");
   $("#aPrint").onclick = () => printHtml(attendDoc());
 }
@@ -846,7 +868,6 @@ function weeklyDoc() {
   const cell = (k) => esc($("#w_" + k).value).replace(/\n/g, "<br>");
   return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
   <div class="r-ftitle" style="margin-bottom:2px">Weekly Reflective Journal</div>
-  <p class="r-info" style="text-align:center">${no > 0 ? `Week ${no}: ` : ""}${dmy(mon)} – ${dmy(iso(end))}</p>
   <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
   <tbody><tr>${WF.map((k) => `<td>${cell(k)}</td>`).join("")}</tr></tbody></table>`;
 }
@@ -873,7 +894,7 @@ function initWeekly() {
     if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
   };
   const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
-  $("#wWord").onclick = () => exportWord(weeklyDoc(), nm("docx"), "wj");
+  $("#wWord").onclick = () => downloadBlob(() => weeklyDocx(WF.map((k) => $("#w_" + k).value.trim()), myLogo()), nm("docx"));
   $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
   $("#wPrint").onclick = () => printHtml(weeklyDoc());
   $("#wList").addEventListener("click", (e) => { const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); scrollTo({ top: 0, behavior: "smooth" }); } });

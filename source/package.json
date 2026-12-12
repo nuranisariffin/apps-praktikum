@@ -12,6 +12,7 @@
   "dependencies": {
     "docx": "^9.16.2",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "firebase": "^13.5.0",
     "html2pdf.js": "^0.14.0"
   },
