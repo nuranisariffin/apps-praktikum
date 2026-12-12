@@ -100,6 +100,9 @@ const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "
 function getForm() {
   const f = {};
   for (const id of FIELDS) f[id] = ($("#" + id)?.value || "").trim();
+  // The V2 (2026) formats fix the language: English version (v3) or Bahasa Melayu version (v2)
+  if (f.format === "v3") f.bahasa = "en";
+  else if (f.format === "v2") f.bahasa = "ms";
   f.refleksi = $("#refleksi").checked;
   f.minit = STEPS.map((s) => Number($("#min_" + s.key).value) || s.minit);
   return f;
@@ -119,13 +122,16 @@ function userPrompt(f) {
     `Peruntukan masa: ` + STEPS.map((s, i) => `${s.label} ${f.minit[i]} minit`).join("; "),
     f.nota && `Maklumat tambahan daripada guru: ${f.nota}`,
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
-    `Bahasa penulisan RPH: ${f.bahasa === "en" || isV3(f) ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
+    `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
     isV3(f) && `Format: OUM Practicum Lesson Plan V2 (2026). Write ALL content in English. Learning outcomes start with "By the end of the lesson, pupils will be able to ...". Put all measurable learning outcomes in hasil_kognitif/hasil_psikomotor/hasil_afektif (they are shown together as one "Learning Outcomes" list). Organisation values: Whole class, Groups, Pairs, Individual. kemahiran_generik: choose 2-4 skills that fit the subject from this OUM list:\n${GS_EN}`,
   ].filter(Boolean);
   const gaya = f.gaya
     ? `\n\nHasilkan mengikut gaya saya. Ikut nada, pilihan perkataan dan struktur ayat dalam contoh tulisan saya berikut (kekalkan format dan kandungan RPH yang diminta):\n"""\n${f.gaya}\n"""`
     : "";
-  return "Sediakan kandungan RPH berdasarkan maklumat berikut:\n\n" + lines.join("\n") + gaya;
+  const bahasa = f.bahasa === "en"
+    ? "\n\nLANGUAGE: Write ALL content (every value in the JSON) in English only. Keep the JSON keys exactly as given."
+    : "\n\nBAHASA: Tulis SEMUA kandungan (setiap nilai dalam JSON) dalam Bahasa Melayu sahaja, walaupun contoh gaya, SK/SP atau maklumat lain diberi dalam bahasa Inggeris. Jangan tulis dalam bahasa Inggeris. Kunci JSON kekal seperti contoh.";
+  return "Sediakan kandungan RPH berdasarkan maklumat berikut:\n\n" + lines.join("\n") + gaya + bahasa;
 }
 
 async function generate(f) {
@@ -179,7 +185,9 @@ ${userPrompt(f)}
 
 PENTING: Balas dengan SATU blok JSON sahaja (tiada penerangan lain), ikut struktur dan nama medan tepat seperti contoh di bawah. Setiap senarai ("[...]") boleh ada beberapa item. Kunci dalam "langkah": set_induksi, ulangkaji, hasil_pembelajaran, aktiviti_pembelajaran, kolaboratif, pentaksiran, penutup.
 
-${exampleJson()}`;
+${exampleJson()}
+
+${f.bahasa === "en" ? "Reminder: all values in English." : "Peringatan: semua nilai dalam JSON mesti dalam Bahasa Melayu."}`;
 }
 function parsePasted(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
@@ -573,6 +581,7 @@ function fillForm(f) {
   for (const id of FIELDS) if ($("#" + id) && f[id] !== undefined) $("#" + id).value = f[id];
   if (f.minit) STEPS.forEach((s, i) => ($("#min_" + s.key).value = f.minit[i]));
   $("#refleksi").checked = !!f.refleksi;
+  $("#format").dispatchEvent(new Event("change"));
   $("#minit").dispatchEvent(new Event("input"));
 }
 const HARI = ["AHD", "ISN", "SEL", "RAB", "KHA", "JUM", "SAB"], BLN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
@@ -1016,7 +1025,12 @@ function init() {
   };
   $("#mode").onchange = setMode; setMode();
   // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version
-  const syncLang = () => { const v = $("#format").value; if (v === "v3") $("#bahasa").value = "en"; else if (v === "v2") $("#bahasa").value = "ms"; };
+  const syncLang = () => {
+    const v = $("#format").value;
+    if (v === "v3") $("#bahasa").value = "en"; else if (v === "v2") $("#bahasa").value = "ms";
+    $("#bahasa").disabled = v === "v3" || v === "v2";
+    $("#bahasa").title = $("#bahasa").disabled ? "Bahasa ditetapkan oleh format yang dipilih" : "";
+  };
   $("#format").addEventListener("change", syncLang); syncLang();
   $("#word").onclick = exportWord;
   $("#pdf").onclick = exportPdf;
