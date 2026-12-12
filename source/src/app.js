@@ -3,7 +3,9 @@ import DSKP from "./dskp.json";
 import DSKP_EN from "./dskp_en.json";
 import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
-import { initI18n } from "./i18n.js";
+import { ITEMS as PF_ITEMS, portfolioDocx, skeletonHtml } from "./portfolio.js";
+import { PDFDocument } from "pdf-lib";
+import { initI18n, uiLang } from "./i18n.js";
 import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
 import THUMBS from "./thumbs.json";
@@ -711,7 +713,7 @@ function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
@@ -719,6 +721,7 @@ function show(v) {
   if (v === "attend") renderAttend();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
+  if (v === "portfolio") renderPortfolio();
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   scrollTo({ top: 0 });
 }
@@ -766,7 +769,7 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio"].includes(start) ? start : "home");
 }
 
 // ---------- Attendance (Kehadiran) ----------
@@ -939,8 +942,203 @@ function initWeekly() {
   wLoad();
 }
 
+// ---------- e-Portfolio ----------
+const PKEY = "rph_portfolio";
+const rphHtml = (it) => it.html || (isV3(it.f) ? renderFormat3(it.d, it.f) : it.f.format === "v2" ? renderFormat2(it.d, it.f) : renderFormat1(it.d, it.f));
+const rphDay = (it) => (/^\d{4}-\d\d-\d\d/.test(it.f?.tarikh || "") ? it.f.tarikh : (it.at || "").slice(0, 10));
+const hasJ = (it) => it.d?.jurnal && JK.some((k) => it.d.jurnal[k]);
+function pfData() {
+  const p = loadJ(PKEY, {});
+  const ai = attInfo();
+  const info = { name: ai.name || "", matric: ai.id || "", phone: p.phone || "", email: p.email || "", centre: p.centre || "", semester: p.semester || "" };
+  const h = loadH().slice().sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? -1 : 1));
+  const daily = h.filter(hasJ);
+  const weekly = loadJ(WKEY, []).filter((w) => WF.some((k) => w[k])).sort((a, b) => (a.week < b.week ? -1 : 1));
+  const att = loadJ(AKEY, []);
+  const count = { 2: att.length, 5: h.length, 6: daily.length, 7: weekly.length };
+  const auto = { 1: true, 2: att.length > 0, 5: h.length > 0, 6: daily.length > 0, 7: weekly.length > 0 };
+  const ticks = {};
+  for (const it of PF_ITEMS) ticks[it.n] = !!(auto[it.n] || p.done?.[it.n]);
+  return { p, info, h, daily, weekly, att, count, auto, ticks };
+}
+const rphTitle = (it, ms) => `${it.f.mp || ""} ${it.f.tahun || ""}: ${it.f.topik || ""} (${dmy(rphDay(it))})`.replace(/\s+/g, " ");
+const weekTitle = (w, ms) => { const no = weekNo(w.week); return `${ms ? "Minggu" : "Week"} ${no > 0 ? no : ""} (${dmy(w.week)})`.replace("  ", " "); };
+function renderPortfolio() {
+  const D = pfData();
+  const done = PF_ITEMS.filter((it) => D.ticks[it.n]).length;
+  $("#pfBar").style.width = (done / PF_ITEMS.length) * 100 + "%";
+  $("#pfNum").textContent = `${done} / ${PF_ITEMS.length}`;
+  const go = { 2: "attend", 5: "list", 6: "journal", 7: "weekly" };
+  const en = uiLang() === "en";
+  const unit = en ? { 2: "attendance records", 5: "lesson plans", 6: "daily journals", 7: "weekly journals" } : { 2: "rekod kehadiran", 5: "RPH", 6: "jurnal harian", 7: "jurnal mingguan" };
+  $("#pfList").innerHTML = PF_ITEMS.map((it) => {
+    const a = D.auto[it.n];
+    let note = "";
+    if (it.n === 1) note = "Dijana automatik";
+    else if (it.auto) note = D.count[it.n] ? `${D.count[it.n]} ${unit[it.n]} · ${en ? "added automatically" : "dimasukkan automatik"}` : `${en ? "No" : "Belum ada"} ${unit[it.n]}`;
+    else if (it.link) note = "Dihantar melalui pautan dalam e-mel (tidak dimasukkan dalam fail)";
+    else note = "Lampirkan sendiri selepas halaman pemisah";
+    const subs = it.subs ? `<small>${it.subs.map(([e, m], i) => `${it.n}.${i + 1} ${esc(en ? e : m)}`).join(" · ")}</small>` : "";
+    return `<label class="pfi ${D.ticks[it.n] ? "on" : ""}"><input type="checkbox" data-pf="${it.n}" ${D.ticks[it.n] ? "checked" : ""} ${a ? "disabled" : ""}>
+      <span class="no">${it.n}.</span><span class="tx"><b>${esc(en ? it.en : it.ms)}</b>${subs}<small class="note">${note}${it.auto && it.n > 1 && !a ? ` · <a href="#${go[it.n]}" data-go="${go[it.n]}">Isi sekarang</a>` : ""}</small></span></label>`;
+  }).join("");
+  for (const k of ["name", "matric", "phone", "email", "centre", "semester"]) if (document.activeElement !== $("#pf_" + k)) $("#pf_" + k).value = D.info[k] || "";
+  $("#pf_lang").value = D.p.lang || (localStorage.getItem("rph_ui_lang") === "en" ? "en" : "ms");
+}
+function pfSaveInfo() {
+  const p = loadJ(PKEY, {});
+  for (const k of ["phone", "email", "centre", "semester"]) p[k] = $("#pf_" + k).value.trim();
+  p.lang = $("#pf_lang").value;
+  saveJ(PKEY, p);
+  // name and matric number are shared with the attendance form
+  const ai = loadJ(AIKEY, {});
+  ai.name = $("#pf_name").value.trim(); ai.id = $("#pf_matric").value.trim();
+  saveJ(AIKEY, ai);
+}
+const toBytes = async (b) => new Uint8Array(await b.arrayBuffer());
+async function pfWord(e) {
+  const btn = e.currentTarget, old = btn.textContent;
+  btn.disabled = true;
+  try {
+    pfSaveInfo();
+    const D = pfData(), ms = $("#pf_lang").value === "ms", logo = myLogo();
+    const content = { 2: [], 5: [], 6: [], 7: [] };
+    if (D.att.length) {
+      const { weeks } = attWeeks();
+      const ws = weeks.filter(([w]) => w >= 1).map(([w, rs]) => [w, rs.map((r) => ({ date: dmy(r.date), day: DAY_EN[pd(r.date).getDay()], tin: r.tin, tout: r.tout, hours: fmtH(hrs(r.tin, r.tout)) }))]);
+      content[2].push({ bytes: await toBytes(await attendanceDocx(ws, attInfo(), logo)), translate: ms });
+    }
+    let i = 0;
+    for (const it of D.h) {
+      btn.textContent = `⏳ RPH ${++i}/${D.h.length}…`;
+      content[5].push({ bytes: await toBytes(await htmlToDocx(rphHtml(it), it.f.format || "v1")), title: rphTitle(it, ms) });
+    }
+    for (const it of D.daily) content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
+    for (const w of D.weekly) content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
+    btn.textContent = "⏳ Menggabungkan…";
+    const blob = await portfolioDocx({ lang: ms ? "ms" : "en", info: D.info, ticks: D.ticks }, content);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.docx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("#pfMsg").textContent = "Portfolio Word dimuat turun. Bila Word bertanya untuk mengemas kini medan, klik Yes supaya nombor halaman isi kandungan diisi.";
+  } catch (err) { console.error(err); alert("Portfolio gagal dijana: " + (err?.message || err)); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+// one html2pdf render, returned as PDF bytes
+async function htmlPdfBytes(html, { doc = true, margin = [12, 10, 12, 10], width = "190mm" } = {}) {
+  const holder = document.createElement("div");
+  holder.style.cssText = `position:absolute;left:-10000px;top:0;width:${width};background:#fff`;
+  holder.innerHTML = doc ? `<div id="doc">${html}</div>` : `<div class="pfpage" style="color:#000;background:#fff"><style>.pfpage p,.pfpage span,.pfpage table,.pfpage td,.pfpage div{background:transparent;box-shadow:none;border-radius:0}</style>${html}</div>`;
+  if (doc) fixImgSizes(holder.firstChild);
+  document.body.appendChild(holder);
+  try {
+    await Promise.all([...holder.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+    return await html2pdf().set({
+      margin, image: { type: "jpeg", quality: 0.95 },
+      html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".r-title"] },
+    }).from(holder.firstChild).outputPdf("arraybuffer");
+  } finally { holder.remove(); }
+}
+function dailyDoc(j, ms) {
+  const L = ms ? WL.ms : WL.en;
+  return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
+  <div class="r-ftitle" style="margin-bottom:2px">${ms ? "Jurnal Refleksi Harian" : "Daily Reflective Journal"}</div>
+  <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
+  <tbody><tr>${j.map((v) => `<td>${esc(v).replace(/\n/g, "<br>")}</td>`).join("")}</tr></tbody></table>`;
+}
+function weeklyDocOf(w, ms) {
+  const L = ms ? WL.ms : WL.en;
+  return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
+  <div class="r-ftitle" style="margin-bottom:2px">${ms ? "Jurnal Refleksi Mingguan" : "Weekly Reflective Journal"}</div>
+  <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
+  <tbody><tr>${WF.map((k) => `<td>${esc(w[k] || "").replace(/\n/g, "<br>")}</td>`).join("")}</tr></tbody></table>`;
+}
+const SKEL = { margin: [15, 25.4, 17.5, 25.4], width: "159.2mm", doc: false }; // the OUM portfolio template's page margins
+function tocHtml(entries, ms) {
+  const row = (e) => `<div style="display:flex;align-items:baseline;font:${e.lvl === 2 ? "italic " : ""}11pt Arial,Helvetica,sans-serif;margin:0 0 ${e.lvl === 2 ? 2 : 6}pt ${e.lvl ? 28.35 : 0}pt">
+    <span style="width:28.35pt;flex:none">${e.no || ""}</span><span>${esc(e.title)}</span><span style="flex:1;border-bottom:1.2pt dotted #000;margin:0 3pt 3pt"></span><span>${e.page}</span></div>`;
+  return `<div style="height:11pt"></div>${entries.map(row).join("")}`;
+}
+async function pfPdf(e) {
+  const btn = e.currentTarget, old = btn.textContent;
+  btn.disabled = true;
+  try {
+    pfSaveInfo();
+    const D = pfData(), ms = $("#pf_lang").value === "ms";
+    const S = skeletonHtml({ lang: ms ? "ms" : "en", info: D.info, ticks: D.ticks });
+    // parts in order; the table of content (part 1) is drawn last, once page numbers are known
+    const parts = [{ html: S.front, o: SKEL }, { toc: true }];
+    const toc = [];
+    const docsFor = {
+      2: D.att.length ? [{ html: attendDoc() }] : [],
+      5: D.h.map((it) => ({ html: rphHtml(it), title: rphTitle(it, ms) })),
+      6: D.daily.map((it) => ({ html: dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms), title: rphTitle(it, ms) })),
+      7: D.weekly.map((w) => ({ html: weeklyDocOf(w, ms), title: weekTitle(w, ms) })),
+    };
+    S.titles.forEach((t, i) => {
+      const n = i + 1;
+      const sec = { lvl: 0, no: `${n}.`, title: t.title, part: n === 1 ? 1 : parts.length };
+      toc.push(sec);
+      t.subs.forEach((s, j) => toc.push({ lvl: 1, no: `${n}.${j + 1}`, title: s, part: sec.part }));
+      if (n === 1) return;
+      parts.push({ html: S.heads[i], o: SKEL });
+      for (const d of docsFor[n] || []) {
+        if (d.title) toc.push({ lvl: 2, title: d.title, part: parts.length });
+        parts.push({ html: d.html, o: {} });
+      }
+    });
+    const bytes = [];
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].toc) continue;
+      btn.textContent = `⏳ PDF ${i + 1}/${parts.length}…`;
+      bytes[i] = await htmlPdfBytes(parts[i].html, parts[i].o);
+    }
+    const counts = await Promise.all(bytes.map(async (b) => (b ? (await PDFDocument.load(b)).getPageCount() : 0)));
+    let tocPages = 1;
+    for (let round = 0; round < 3; round++) {
+      counts[1] = tocPages;
+      const start = []; let pg = 1;
+      for (let i = 0; i < parts.length; i++) { start[i] = pg; pg += counts[i]; }
+      toc.forEach((t) => (t.page = start[t.part]));
+      bytes[1] = await htmlPdfBytes(S.heads[0] + tocHtml(toc, ms), SKEL);
+      const n = (await PDFDocument.load(bytes[1])).getPageCount();
+      if (n === tocPages) break;
+      tocPages = n;
+    }
+    btn.textContent = "⏳ Menggabungkan…";
+    const out = await PDFDocument.create();
+    for (const b of bytes) {
+      const src = await PDFDocument.load(b);
+      for (const pgx of await out.copyPages(src, src.getPageIndices())) out.addPage(pgx);
+    }
+    const blob = new Blob([await out.save()], { type: "application/pdf" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("#pfMsg").textContent = `Portfolio PDF dimuat turun (${out.getPageCount()} halaman).`;
+  } catch (err) { console.error(err); alert("PDF portfolio gagal dijana: " + (err?.message || err)); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+function initPortfolio() {
+  $("#pfList").addEventListener("change", (e) => {
+    const c = e.target.closest("[data-pf]"); if (!c) return;
+    const p = loadJ(PKEY, {}); p.done = p.done || {}; p.done[c.dataset.pf] = c.checked;
+    saveJ(PKEY, p); renderPortfolio();
+  });
+  $("#v-portfolio .pfinfo").addEventListener("input", pfSaveInfo);
+  $("#pf_lang").onchange = pfSaveInfo;
+  $("#pfWord").onclick = pfWord;
+  $("#pfPdf").onclick = pfPdf;
+}
+
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -1028,6 +1226,7 @@ function init() {
 
   initAttend();
   initWeekly();
+  initPortfolio();
   initViews();
   initI18n();
   initCloudUi();
@@ -1044,6 +1243,7 @@ function onCloudRemote() {
   if (v === "journal") fillJournal();
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
+  if (v === "portfolio") renderPortfolio();
   if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; }
 }
 function cloudMsg(t, err) {
@@ -1155,7 +1355,7 @@ function initCloudUi() {
   $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
   cloud.initCloud({
     histKey: HKEY,
-    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY],
+    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY],
     mergeBy: { [AKEY]: "id", [WKEY]: "week" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,

@@ -14,7 +14,8 @@
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
     "firebase": "^13.5.0",
-    "html2pdf.js": "^0.14.0"
+    "html2pdf.js": "^0.14.0",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"
