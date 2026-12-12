@@ -553,6 +553,8 @@ function initViews() {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ritem")) openItem(e.target.dataset.id); });
   $("#search").addEventListener("input", renderLists);
+  $("#backupOut").onclick = backupOut;
+  $("#backupIn").onchange = (e) => { if (e.target.files[0]) backupIn(e.target.files[0]); e.target.value = ""; };
   $("#jSel").onchange = loadJournal;
   $("#jSave").onclick = saveJournal;
   $("#jOpen").onclick = () => $("#jSel").value && openItem($("#jSel").value);
@@ -573,6 +575,42 @@ function initViews() {
   } catch {}
   const start = location.hash.slice(1);
   show(["create", "list", "guide", "settings", "kg", "journal"].includes(start) ? start : "home");
+}
+
+// ---------- Backup ----------
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model];
+function backupOut() {
+  const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
+  for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
+  const n = loadH().length;
+  const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+  const a = document.createElement("a");
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `sandaran-apps-praktikum-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $("#backupMsg").textContent = `Sandaran ${n} RPH dimuat turun.`;
+}
+function backupIn(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (data.app !== "apps-praktikum" || !data.items) throw new Error();
+      const incoming = JSON.parse(data.items[HKEY] || "[]");
+      const have = loadH(), ids = new Set(have.map((x) => x.id));
+      const merged = [...have, ...incoming.filter((x) => !ids.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : -1));
+      saveH(merged);
+      for (const k of BKEYS) if (k !== HKEY && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
+      logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
+      $("#backupMsg").textContent = `${merged.length - have.length} RPH dipulihkan (jumlah ${merged.length}).`;
+      initSettings();
+    } catch {
+      $("#backupMsg").textContent = "Fail ini bukan sandaran Apps Praktikum.";
+    }
+  };
+  r.readAsText(file);
 }
 
 function init() {
