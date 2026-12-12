@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apps Praktikum</title>
+<meta name="description" content="Apps RPH: jana Rancangan Pengajaran Harian ikut format praktikum OUM dengan bantuan AI, percuma.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2b3a;--muted:#5b6b62;--line:#1f3a2f;--cream:#f8f4ea;--purple:#2f6b4f;--purple2:#3f8a63;--yellow:#f7d45c;--lilac:#e4eedc;--butter:#fbe9d4;--pink:#fbe9d4;--sky:#e4eedc;--mint:#e4eedc;--lav:#e4eedc;--sage:#dfeacf;--peach:#fbe7d0;--g:#2f6b4f;--gd:#234f3b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 "Nunito",system-ui,sans-serif;color:var(--ink);background:var(--cream);
+  background-image:radial-gradient(#f0c97a 1.2px,transparent 1.4px),radial-gradient(#c9bdf5 1.2px,transparent 1.4px);background-size:34px 34px,34px 34px;background-position:0 0,17px 17px;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.fred,button,.tile b,.nav a{font-family:"Fredoka","Nunito",system-ui,sans-serif}
+.icons{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.icons span{position:absolute;bottom:-60px;opacity:.6;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-118vh) rotate(360deg)}}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:14px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{display:flex;gap:4px;background:#fff;border-radius:999px;padding:6px;box-shadow:0 6px 18px rgba(60,40,120,.1)}
+.pill button,.circle{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;background:#fff;border:0;box-shadow:none;cursor:pointer}
+.circle{box-shadow:0 6px 18px rgba(60,40,120,.1)}
+.pill svg,.circle svg{width:24px;height:24px;stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round}
+/* brand */
+.brand{display:flex;align-items:center;gap:14px;margin:16px 0 6px}
+.brand .cal{width:92px;flex:none;animation:wob 4s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(4deg)}}
+.brand h1{margin:0;font-size:clamp(40px,9vw,60px);line-height:1;font-weight:700;letter-spacing:-.5px}
+.brand .tag{display:inline-block;margin-top:6px;background:var(--lav);color:var(--purple);font:600 clamp(15px,3.6vw,20px) "Fredoka",sans-serif;padding:3px 14px;border-radius:12px;transform:rotate(-2deg)}
+.brand .tag::after{content:"";display:block;height:4px;border-radius:4px;background:var(--yellow);margin:3px 10% -2px}
+.sub{color:var(--muted);font-weight:600;margin:6px 0 16px}
+.sub span{color:#c3b6f0;margin:0 6px}
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:10px;background:#fff8e6;border:3px solid var(--line);border-radius:28px;padding:22px 24px;box-shadow:0 8px 0 #e8dcc0;overflow:hidden}
+.hero h2{font-size:clamp(24px,5.4vw,38px);line-height:1.12;margin:0 0 14px}
+.hero h2 mark{background:linear-gradient(transparent 55%,var(--yellow) 55%);color:inherit;padding:0 4px}
+.hero svg{width:100%;max-height:200px;animation:bob 5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;padding:14px 10px;border:3px solid var(--line);border-radius:24px;cursor:pointer;text-align:center;
+  font:inherit;color:var(--ink);box-shadow:0 6px 0 rgba(42,36,99,.18);transition:transform .18s,box-shadow .18s}
+.tile:hover{transform:translateY(-5px) rotate(-1deg);box-shadow:0 11px 0 rgba(42,36,99,.18)}
+.tile:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(42,36,99,.18)}
+.tile b{font-size:clamp(15px,3.6vw,19px);font-weight:600;line-height:1.15}
+.tile .ic{width:64px;height:64px}
+.tile::after{content:"";position:absolute;top:14px;right:18px;width:20px;height:16px;background:conic-gradient(from 200deg,transparent 0 30deg,var(--yellow) 30deg 45deg,transparent 45deg 75deg,var(--yellow) 75deg 90deg,transparent 0);opacity:.0}
+.ic{stroke:var(--line);stroke-width:3.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.t1{background:var(--lilac)}.t2{background:var(--butter)}.t3{background:var(--pink)}.t4{background:var(--sky)}.t5{background:var(--mint)}.t6{background:var(--lav)}
+.spark{position:absolute;top:12px;right:16px;width:22px;height:22px}
+/* section head */
+.sechead{display:flex;justify-content:space-between;align-items:center;margin:8px 0 12px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;font:600 22px "Fredoka",sans-serif;padding:4px 20px 4px 12px;border-radius:12px;border:3px solid var(--line);transform:skewX(-6deg)}
+.badge svg{width:34px;height:34px;margin:-14px 0 -14px -22px;transform:skewX(6deg)}
+.link{color:var(--purple);font-weight:700;background:none;border:0;cursor:pointer;font-size:16px;padding:8px}
+/* list */
+.rlist{display:grid;gap:10px}
+.ritem{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #d9d2f0;border-radius:18px;padding:10px 12px;cursor:pointer;transition:transform .15s,border-color .15s}
+.ritem:hover{transform:translateX(4px);border-color:var(--purple)}
+.date{flex:none;width:62px;text-align:center;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;font-family:"Fredoka",sans-serif;background:#fff}
+.date i{display:block;font-style:normal;background:var(--lav);color:var(--purple);font-weight:600;font-size:13px;padding:1px 0}
+.date b{display:block;font-size:15px;padding:2px 0}
+.rtext{flex:1}
+.rtext b{display:block;font:600 17px/1.2 "Fredoka",sans-serif}
+.rtext span{color:var(--muted);font-size:14px}
+.chip{flex:none;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;background:#d8f6e2;color:#137a43}
+.dots{flex:none;background:none;border:0;font-size:22px;color:var(--ink);cursor:pointer;padding:4px 8px;border-radius:10px}
+.dots:hover{background:var(--lav)}
+.empty{background:#fff;border:2px dashed #cfc5ee;border-radius:18px;padding:18px;text-align:center;color:var(--muted)}
+/* panels */
+.panel{background:#fff;border:3px solid var(--line);border-radius:26px;padding:20px 20px 22px;box-shadow:0 6px 0 rgba(42,36,99,.15);margin:14px 0;animation:pop .35s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel h2{display:flex;align-items:center;gap:10px;font-size:22px;margin:0 0 14px}
+.back{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2.5px solid var(--line);border-radius:999px;padding:6px 14px;font:600 15px "Fredoka",sans-serif;color:var(--ink);cursor:pointer;margin-top:6px}
+.num{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--yellow);border:2.5px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 16px}
+label{display:flex;flex-direction:column;font-size:.9rem;font-weight:700;gap:5px}
+label small{font-weight:500;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:16px;font-weight:500;padding:11px 13px;border:2.5px solid #d6cff0;border-radius:14px;background:#fffdf8;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px rgba(108,77,230,.18)}
+textarea{min-height:70px;resize:vertical}
+.full{grid-column:1/-1}
+.chk{flex-direction:row;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--purple)}
+#minit{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+#minit label{font-weight:600;font-size:.8rem;background:var(--butter);border:2px solid #f0dc94;border-radius:14px;padding:8px 10px}
+#minit input{padding:6px 8px}
+#jumlah{display:inline-block;margin-top:10px;font:600 15px "Fredoka",sans-serif;padding:4px 14px;border-radius:999px;background:var(--mint);border:2px solid var(--line)}
+.steps-free{counter-reset:s;list-style:none;padding:0;margin:6px 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.steps-free li{counter-increment:s;background:var(--sky);border:2px solid #b8daf7;border-radius:16px;padding:12px 12px 12px 52px;position:relative;font-size:.92rem}
+.steps-free li::before{content:counter(s);position:absolute;left:12px;top:11px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 15px "Fredoka",sans-serif;background:var(--yellow);border:2.5px solid var(--line)}
+/* buttons */
+button{position:relative;overflow:hidden;font-size:16px;font-weight:600;min-height:46px;padding:10px 20px;border-radius:16px;border:3px solid var(--line);cursor:pointer;color:var(--ink);background:#fff;box-shadow:0 5px 0 var(--line);transition:transform .12s,box-shadow .12s,filter .15s}
+button:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--line);filter:brightness(1.04)}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+button.primary{background:var(--purple);color:#fff}
+button.sun{background:var(--yellow)}
+button.teal{background:#7fe0b8}
+button.pink{background:#ffb3c7}
+button:disabled{opacity:.6;cursor:wait;transform:none}
+button.primary::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%{left:-80%}55%,100%{left:130%}}
+.ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.6);animation:rip .6s linear;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.status{margin-top:14px;font-weight:700;border-radius:14px}
+.status:not(:empty){padding:10px 14px}
+.status.busy{color:var(--purple);background:var(--lav)}
+.status.busy::before{content:"";display:inline-block;width:14px;height:14px;border:3px solid #cfc4ff;border-top-color:var(--purple);border-radius:50%;margin-right:8px;vertical-align:-2px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status.ok{color:#0f7a43;background:#dcf7e8}.status.err{color:#b42318;background:#ffe9e5}
+.note{font-size:.88rem;color:var(--muted)}
+.paper{background:#fff;border-radius:6px;border:1px solid #e5e0f5;box-shadow:0 10px 26px rgba(40,30,90,.12);padding:26px 28px;max-width:21cm;margin:16px auto 4px;overflow-x:auto}
+#doc[contenteditable]:focus{outline:2px dashed #b9a9ff;outline-offset:6px}
+.guide ol{padding-left:20px}.guide li{margin:6px 0}
+.kgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.kgs div{border:2px solid #d9d2f0;border-radius:16px;padding:10px 12px;background:#fffdf8}
+.kgs b{font-family:"Fredoka",sans-serif;font-weight:600}
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:linear-gradient(135deg,#5b3fd6,#7a5cf0);border-radius:26px 26px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(60,40,140,.25)}
+.nav div{display:flex;gap:4px;width:100%;max-width:720px;justify-content:space-around}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:6px 10px;border-radius:18px;min-width:64px;border:3px solid transparent;transition:background .15s}
+.nav a svg{width:26px;height:26px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nav a.on{background:var(--yellow);color:var(--ink);border-color:var(--line)}
+.nav a.on svg{stroke:var(--ink)}
+.link,.dots,.pill button,.circle{border:0!important;box-shadow:none!important;min-height:0}
+.link:hover,.dots:hover,.pill button:hover,.circle:hover{transform:none;background:var(--lav)}
+.circle{box-shadow:0 6px 18px rgba(60,40,120,.1)!important}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:18px 0 6px}
+@media (max-width:640px){.hero{grid-template-columns:1fr 1fr;padding:16px}.tiles{gap:10px}.tile{min-height:128px;border-radius:20px}.tile .ic{width:52px;height:52px}.nav a{min-width:0;font-size:12px;padding:6px}.chip{display:none}.hero button{padding:10px 14px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Apps Praktikum (green/cream) ===== */
+body{background:var(--cream);background-image:radial-gradient(#cfdcc2 1.3px,transparent 1.5px);background-size:30px 30px}
+.leaf{position:fixed;z-index:0;pointer-events:none;opacity:.55}
+.leaf.l1{left:-30px;top:52%;width:120px;transform:rotate(25deg)}.leaf.l2{right:-30px;top:48%;width:120px;transform:scaleX(-1) rotate(25deg)}
+.blobg{position:fixed;z-index:0;border-radius:50%;background:#e3ecd6;filter:blur(2px);opacity:.8}
+.blobg.a{width:300px;height:220px;right:-90px;top:120px}.blobg.b{width:260px;height:200px;left:-110px;bottom:120px}
+.top{position:relative}
+.bell{position:relative}.bell::after{content:"";position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:#ef4b4b}
+.ttl{text-align:center;margin:-46px 0 0;position:relative}
+.ttl h1{margin:0;font:700 clamp(36px,8.6vw,56px)/1.05 "Fredoka",sans-serif;color:var(--ink);letter-spacing:-.3px}
+.ttl .cap{position:absolute;width:clamp(44px,9vw,66px);left:calc(50% - clamp(120px,23vw,190px));top:-14px;transform:rotate(-14deg);animation:wob 4s ease-in-out infinite}
+.ttl .tagg{display:inline-block;margin-top:4px;background:var(--sage);color:var(--gd);font:600 clamp(15px,3.8vw,21px) "Fredoka",sans-serif;padding:4px 22px;border-radius:999px;position:relative}
+.ttl .tagg::before,.ttl .tagg::after{content:"";position:absolute;top:50%;width:22px;height:14px;background:linear-gradient(var(--yellow),var(--yellow)) 0 0/100% 3px no-repeat,linear-gradient(var(--yellow),var(--yellow)) 0 100%/70% 3px no-repeat}
+.ttl .tagg::before{left:-34px;transform:translateY(-50%) rotate(-12deg)}.ttl .tagg::after{right:-34px;transform:translateY(-50%) scaleX(-1) rotate(-12deg)}
+.welcome{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 14px}
+.avatar{width:clamp(84px,19vw,120px);height:clamp(84px,19vw,120px);border-radius:50%;background:#fbe7d0;border:3px solid #fff;box-shadow:0 6px 16px rgba(47,107,79,.18);flex:none;overflow:hidden}
+.welcome .hi{font:600 clamp(18px,4.4vw,26px)/1.2 "Fredoka",sans-serif}
+.welcome .hi mark{display:inline-block;margin-top:4px;background:#fbe08a;color:var(--ink);padding:2px 16px;border-radius:999px;font-weight:700;font-size:1.08em}
+.welcome .sep{width:2px;align-self:stretch;margin:12px 4px;background:#cfd8cc}
+.logoSlot{display:flex;align-items:center;justify-content:center;min-width:90px;max-width:170px}
+.logoSlot img{max-height:64px;max-width:170px}
+.logoSlot .ph{font:600 13px "Nunito",sans-serif;color:var(--muted);border:2px dashed #c7d3c0;border-radius:14px;padding:8px 10px;text-align:center;cursor:pointer;background:#fff8}
+.hero{background:linear-gradient(135deg,#e6efda,#d8e6cb);border:2px solid #c9d9bb;border-radius:30px;box-shadow:0 8px 22px rgba(47,107,79,.12);padding:22px 22px 18px}
+.hero h2{color:var(--ink);margin:0 0 4px}
+.hero p{margin:0 0 14px;font-style:italic;font-size:clamp(14px,3.4vw,17px);color:#324238}
+.hero button.primary{background:var(--g);border-color:var(--gd);box-shadow:0 5px 0 var(--gd);border-radius:999px;padding:10px 26px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;min-height:108px;padding:12px 16px;border:2px solid #c3d4b6;border-radius:22px;box-shadow:0 5px 14px rgba(47,107,79,.1)}
+.tile:hover{transform:translateY(-4px);box-shadow:0 10px 20px rgba(47,107,79,.18)}
+.tile:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(47,107,79,.15)}
+.tile .ic{width:clamp(54px,12vw,72px);height:clamp(54px,12vw,72px);flex:none}
+.tile b{font-size:clamp(16px,4vw,22px);font-weight:700;color:var(--ink)}
+.tile.g{background:linear-gradient(135deg,#edf3e5,#e1ebd5)}.tile.p{background:linear-gradient(135deg,#fdf1e2,#f9e6cf);border-color:#ecd3b4}
+.tile .ray{position:absolute;top:10px;left:14px;width:22px;height:22px}
+.week{background:#fffdf7;border:2px solid #c9d9bb;border-radius:26px;padding:16px;box-shadow:0 6px 18px rgba(47,107,79,.1);margin:6px 0 10px}
+.whead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.wbadge{display:inline-flex;align-items:center;gap:10px;background:var(--g);color:#fff;font:600 clamp(18px,4.4vw,24px) "Fredoka",sans-serif;padding:6px 22px 6px 10px;border-radius:999px}
+.wbadge svg{width:40px;height:40px;margin:-10px 0}
+.prog{min-width:180px;flex:1;max-width:260px;font-weight:700;font-size:14px}
+.prog .bar{display:flex;align-items:center;gap:10px;margin-top:4px}
+.prog .bar i{flex:1;height:12px;border-radius:999px;background:#e5e5e0;overflow:hidden;display:block}
+.prog .bar i b{display:block;height:100%;background:linear-gradient(90deg,#4caf50,#6cc04a);border-radius:999px;transition:width .6s}
+.witem{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#f1f5ea;margin-top:8px;cursor:pointer}
+.witem.todo{background:#fbf4e6}
+.witem .box{width:26px;height:26px;border-radius:7px;flex:none;display:grid;place-items:center;border:2.5px solid #33423a;background:#fff;color:#fff;font-weight:800}
+.witem .box.on{background:#43a047;border-color:#43a047}
+.witem span.t{flex:1;font-weight:600}
+.st{flex:none;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;background:#d9efd9;color:#226b33}
+.st.w{background:#fbe2b4;color:#8a4b00}
+.ritem{border:2px solid #d5e2c9}.ritem:hover{border-color:var(--g)}
+.date{border-color:var(--g)}.date i{background:var(--sage);color:var(--gd)}
+.panel{border:2px solid #c3d4b6;box-shadow:0 6px 18px rgba(47,107,79,.12)}
+.num{background:var(--yellow);border-color:var(--gd)}
+button{border-color:var(--gd);box-shadow:0 5px 0 var(--gd)}
+button:hover{box-shadow:0 7px 0 var(--gd)}button:active{box-shadow:0 1px 0 var(--gd)}
+button.primary{background:var(--g)}
+button.teal{background:#a8d5a2}button.pink{background:#f6c9a8}button.sun{background:var(--yellow)}
+.back{border-color:var(--gd)}
+input,select,textarea{border-color:#cfdcc4;background:#fffefa}
+#minit label{background:var(--peach);border-color:#ecd3b4}
+#jumlah{background:var(--sage);border-color:var(--gd)}
+.steps-free li{background:#edf3e5;border-color:#c9d9bb}
+.kgs div{border-color:#d5e2c9}
+.nav{background:linear-gradient(135deg,#234f3b,#2f6b4f);box-shadow:0 -6px 20px rgba(35,79,59,.3)}
+.nav a.on{background:#fbefd6;color:var(--gd);border-color:transparent}
+.nav a.on svg{stroke:var(--gd)}
+.witem span.t{font-size:15px;line-height:1.3}
+.welcome .hi mark{white-space:nowrap}
+@media (max-width:640px){.tile{min-height:92px;padding:10px 12px;gap:10px}.ttl{margin-top:-40px}.welcome .hi{font-size:17px}.welcome .hi mark{padding:2px 10px}.st{font-size:11px;padding:3px 8px}.logoSlot{min-width:70px}}
+.copy{display:flex;align-items:center;gap:clamp(12px,3vw,22px);background:linear-gradient(110deg,#234f3b,#2f6b4f 60%,#3f8a63);color:#f3f7ee;border-radius:24px;padding:clamp(12px,2.6vw,18px) clamp(14px,4vw,30px);margin:0 0 8px;box-shadow:0 8px 20px rgba(35,79,59,.25)}
+.copy img{width:clamp(60px,13vw,88px);height:clamp(60px,13vw,88px);border-radius:50%;object-fit:cover;object-position:center top;border:4px solid #f3f7ee;flex:none;background:#fff}
+.copy span{font:600 clamp(15px,3.8vw,22px)/1.25 "Fredoka",sans-serif;letter-spacing:.2px}
+/*DOC*/
+#doc{font-family:"Times New Roman",Times,serif;font-size:11pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#doc table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+#doc td,#doc th{vertical-align:top;padding:4px 6px}
+#doc .r-kod{text-align:right;font-size:8pt;font-weight:bold}
+#doc .r-logo{text-align:center;margin:4px 0}
+#doc .r-title{background:#000;color:#fff;text-align:center;font-weight:bold;padding:3px;margin:6px 0}
+#doc .r-title.plain{background:none;color:#000;margin:2px 0}
+#doc .r-head td{border:1px solid #000}
+#doc .r-head td.lbl{font-weight:bold;width:17%}
+#doc .r-head td.c{width:2%;text-align:center}
+#doc .r-hp th,#doc .r-steps th{background:#000;color:#fff;border:1px solid #000;text-align:center}
+#doc .r-hp td,#doc .r-steps td{border:1px solid #000}
+#doc .r-steps td.r-peringkat{width:15%}
+#doc .r-sub{margin:8px 0 2px}
+#doc ol,#doc ul{margin:0;padding-left:18px}
+#doc p{margin:2px 0}
+/*ENDDOC*/
+@media print{
+  body{background:#fff;padding:0}
+  .no-print,.icons,.nav,footer,.view:not(#v-result){display:none!important}
+  #v-result .panel{border:0;box-shadow:none;padding:0;margin:0}
+  .paper{border:0;box-shadow:none;padding:0;margin:0;max-width:none}
+  @page{size:A4;margin:1.6cm 1.5cm}
+  #doc tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="blobg a"></div><div class="blobg b"></div><svg class="leaf l1" viewBox="0 0 100 100"><path d="M10 90C20 40 60 10 95 5 90 45 60 85 10 90z" fill="#a9c99a"/><path d="M10 90L80 20" stroke="#8ab47a" stroke-width="3"/></svg><svg class="leaf l2" viewBox="0 0 100 100"><path d="M10 90C20 40 60 10 95 5 90 45 60 85 10 90z" fill="#a9c99a"/><path d="M10 90L80 20" stroke="#8ab47a" stroke-width="3"/></svg>
+<div class="icons" id="icons"></div>
+<div class="wrap">
+  <div class="top no-print">
+    <button class="circle" type="button" data-go="home" title="Utama" aria-label="Utama"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="circle bell" type="button" data-go="list" title="RPH saya" aria-label="RPH saya"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></button>
+  </div>
+
+  <!-- HOME -->
+  <section class="view" id="v-home">
+    <div class="ttl">
+      <svg class="cap" viewBox="0 0 80 60" aria-hidden="true"><path d="M40 6L78 22 40 38 2 22z" fill="#1f2d3d"/><path d="M18 30v14c8 8 36 8 44 0V30L40 40z" fill="#2c3e50"/><path d="M70 25v18" stroke="#f2c230" stroke-width="3"/><circle cx="70" cy="46" r="4" fill="#f2c230"/></svg>
+      <h1>Apps Praktikum</h1>
+      <span class="tagg">Teman Digital Guru Pelatih</span>
+    </div>
+    <div class="welcome">
+      <svg class="avatar" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#fbe7d0"/>
+<path d="M14 120c4-26 22-36 46-36s42 10 46 36z" fill="#2f4f45"/>
+<path d="M28 64c0-28 14-44 32-44s32 16 32 44c0 10-2 22-8 30H36c-6-8-8-20-8-30z" fill="#8fbf8a" stroke="#1f3a2f" stroke-width="3"/>
+<ellipse cx="60" cy="62" rx="22" ry="25" fill="#ffe0c2" stroke="#1f3a2f" stroke-width="3"/>
+<path d="M38 50c4-14 14-20 22-20s18 6 22 20c-8-6-16-8-22-8s-14 2-22 8z" fill="#8fbf8a" stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="51" cy="62" r="3" fill="#1f3a2f"/><circle cx="69" cy="62" r="3" fill="#1f3a2f"/>
+<circle cx="46" cy="70" r="4" fill="#f6a7a0" opacity=".7"/><circle cx="74" cy="70" r="4" fill="#f6a7a0" opacity=".7"/>
+<path d="M52 74q8 7 16 0" stroke="#1f3a2f" stroke-width="3" fill="#fff" stroke-linecap="round"/></svg>
+      <div class="hi">Selamat datang,<br><mark id="hiName">Guru Pelatih!</mark></div>
+      <div class="sep"></div>
+      <div class="logoSlot" id="logoSlot"></div>
+    </div>
+
+    <div class="hero">
+      <div>
+        <h2>Praktikum lebih teratur</h2>
+        <p>Rancang, laksana dan refleksi PdP anda.</p>
+        <button type="button" class="primary" data-go="create">Cipta RPH ›</button>
+      </div>
+      <svg viewBox="0 0 260 170" aria-hidden="true"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M30 128c10-12 30-16 50-12" fill="none" stroke="#b9cfa8"/>
+        <path d="M14 112h26l-4 26H18z" fill="#f2c35d"/><path d="M27 112c-4-18-14-26-20-28 8 6 10 16 12 28M27 112c2-22 10-30 20-34-6 10-8 22-10 34" fill="#6fb46a"/>
+        <path d="M64 22h128a8 8 0 0 1 8 8v88H56V30a8 8 0 0 1 8-8z" fill="#e9eef5"/><rect x="68" y="34" width="120" height="74" rx="4" fill="#fff"/>
+        <path d="M44 118h168l-10 18H54z" fill="#c9d3e3"/>
+        <text x="118" y="56" font-family="Fredoka,sans-serif" font-style="italic" font-weight="700" font-size="17" fill="#1f3a2f" stroke="none">RPH</text>
+        <rect x="84" y="66" width="12" height="12" rx="3" fill="#43a047"/><path d="M87 72l3 3 4-6" stroke="#fff" stroke-width="2.4"/><path d="M104 72h56"/>
+        <rect x="84" y="86" width="12" height="12" rx="3" fill="#43a047"/><path d="M87 92l3 3 4-6" stroke="#fff" stroke-width="2.4"/><path d="M104 92h46"/>
+        <rect x="196" y="122" width="60" height="16" rx="3" fill="#7cc07a"/><rect x="200" y="106" width="54" height="16" rx="3" fill="#f6a9b4"/>
+        <path d="M214 74h26l-3 32h-20z" fill="#7a8ee8"/><path d="M220 74l-2-26 6 0 2 26M232 74l4-30 6 2-4 28" fill="#f7d45c"/>
+        <path d="M172 12l4-8M184 18l8-4M160 8V2" stroke="#f2c230"/></g></svg>
+    </div>
+
+    <div class="tiles"><button type="button" class="tile g" data-go="create"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 8h26l8 8v40H12z" fill="#fff"/><path d="M18 22h18M18 30h20M18 38h14"/><path d="M50 20l8 8-20 20-10 2 2-10z" fill="#f7d45c"/><path d="M28 48l2-8 8 8z" fill="#fbe7d0"/></g></svg><b>Cipta RPH</b></button><button type="button" class="tile p" data-go="list"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 16a4 4 0 0 1 4-4h14l6 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#f6c76a"/><path d="M12 22h40v6H12z" fill="#fff"/><path d="M6 28h52l-4 22a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#ffd98a"/></g></svg><b>Senarai<br>RPH</b></button><button type="button" class="tile p" data-go="last"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6" fill="#fff"/><path d="M8 24a12 12 0 0 1 0 0V18a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v6z" fill="#ef6b6b"/><path d="M20 6v12M44 6v12"/><g fill="#6a5ae0" stroke="none"><rect x="16" y="30" width="7" height="7" rx="1.5"/><rect x="29" y="30" width="7" height="7" rx="1.5"/><rect x="42" y="30" width="7" height="7" rx="1.5"/><rect x="16" y="42" width="7" height="7" rx="1.5"/><rect x="29" y="42" width="7" height="7" rx="1.5"/></g></g></svg><b>RPH<br>Terakhir</b></button><button type="button" class="tile g" data-go="journal"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 16c9-4 18-4 26 2v38c-8-6-17-6-26-2z" fill="#fff"/><path d="M30 18c8-6 17-6 26-2v38c-9-4-18-4-26 2z" fill="#fff"/><path d="M4 16v40l26 4 26-4V16" fill="none"/><path d="M10 26h14M10 33h14M10 40h14M36 26h14M36 33h10"/><path d="M58 8l4 4-16 18-6 2 2-6z" fill="#f7d45c"/></g></svg><b>Jurnal<br>Refleksi</b></button><button type="button" class="tile g" data-go="kg"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M32 6a18 18 0 0 1 10 33v7H22v-7A18 18 0 0 1 32 6z" fill="#f7d45c"/><path d="M24 52h16M27 58h10M32 22v10"/></g></svg><b>Kemahiran<br>Generik</b></button><button type="button" class="tile p" data-go="guide"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="12" y="10" width="40" height="48" rx="6" fill="#fff"/><rect x="24" y="5" width="16" height="9" rx="3" fill="#f7d45c"/><path d="M18 24l3 3 5-6M18 36l3 3 5-6M32 25h14M32 37h10"/><circle cx="46" cy="48" r="10" fill="#43a047"/><path d="M41 48l4 4 7-8" stroke="#fff"/></g></svg><b>Cara Guna</b></button></div>
+
+    <div class="week">
+      <div class="whead">
+        <span class="wbadge"><svg viewBox="0 0 40 40"><rect x="4" y="7" width="32" height="29" rx="5" fill="#fff" stroke="#1f3a2f" stroke-width="2.5"/><path d="M4 15h32" stroke="#1f3a2f" stroke-width="2.5"/><path d="M12 3v8M28 3v8" stroke="#1f3a2f" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="24" r="2.5" fill="#6a5ae0"/><circle cx="22" cy="24" r="2.5" fill="#ef6b6b"/></svg>Aktiviti Minggu Ini</span>
+        <div class="prog">RPH minggu ini (sasaran 5)<div class="bar"><i><b id="pbar" style="width:0"></b></i><span id="pnum">0 / 5</span></div></div>
+      </div>
+      <div id="recent"></div>
+      <div class="sechead" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="link" data-go="list">Lihat semua RPH →</button></div>
+    </div>
+  </section>
+
+  <!-- CREATE -->
+  <section class="view" id="v-create" hidden>
+    <button type="button" class="back no-print" data-go="home">← Utama</button>
+    <form class="panel no-print" id="form">
+    <h2><span class="num">1</span> Maklumat RPH</h2>
+    <div class="grid">
+      <label>Format RPH
+        <select id="format">
+          <option value="v1">Format OUM 1 (HPGD4606, HP 3 domain)</option>
+          <option value="v2">Format OUM 2 (RPH Harian + Objektif)</option>
+        </select>
+      </label>
+      <label>Bahasa RPH
+        <select id="bahasa"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select>
+      </label>
+      <label>Mata Pelajaran *<input id="mp" required placeholder="cth. Sains"></label>
+      <label>Tahun / Tingkatan / Kelas *<input id="tahun" required placeholder="cth. Tahun 4 Bestari"></label>
+      <label>Topik *<input id="topik" required placeholder="cth. Manusia"></label>
+      <label>Tajuk / Subtopik<input id="tajuk" placeholder="cth. Sistem Pernafasan"></label>
+      <label>Tarikh<input id="tarikh" placeholder="cth. 15 Januari 2027"></label>
+      <label>Hari<input id="hari" placeholder="cth. Isnin"></label>
+      <label>Masa<input id="masa" placeholder="cth. 8.00 - 9.00 pagi"></label>
+      <label>Tempoh Masa<input id="tempoh" value="60 Minit"></label>
+      <label>Bilangan Murid<input id="murid" placeholder="cth. 30 orang"></label>
+      <label>Kemahiran Generik<input id="kg" placeholder="kosongkan untuk cadangan AI"></label>
+      <label class="full">Standard Kandungan <small>Salin dari DSKP jika ada. Kosongkan untuk cadangan AI (perlu disemak).</small>
+        <textarea id="sk" placeholder="cth. 1.1 Sistem pernafasan manusia"></textarea></label>
+      <label class="full">Standard Pembelajaran
+        <textarea id="sp" placeholder="cth. 1.1.1 Menyatakan organ yang terlibat dalam sistem pernafasan manusia"></textarea></label>
+      <label class="full">Maklumat tambahan (pilihan) <small>Tahap murid, BBM yang ada, strategi pilihan, nilai murni, dll.</small>
+        <textarea id="nota" placeholder="cth. Murid kelas sederhana. Ada TV pintar dan model paru-paru. Mahu guna Gallery Walk."></textarea></label>
+    </div>
+    <h2 style="margin-top:20px"><span class="num">2</span> Peruntukan masa (minit)</h2>
+    <div id="minit"></div>
+    <div id="jumlah"></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="refleksi"> Cadangkan draf Jurnal Harian / refleksi (biasanya diisi selepas mengajar)</label>
+    <h2 style="margin-top:20px"><span class="num">3</span> Jana RPH</h2>
+    <label style="max-width:420px">Cara menjana
+      <select id="mode">
+        <option value="free">Percuma: salin ke Claude.ai / ChatGPT</option>
+        <option value="api">Automatik: guna kunci API (berbayar)</option>
+      </select>
+    </label>
+    <div id="freeBox">
+      <ol class="steps-free">
+        <li>Klik <b>Salin prompt</b>.</li>
+        <li>Buka <b>claude.ai</b> atau <b>chatgpt.com</b> (versi percuma), tampal (Ctrl+V) dan hantar.</li>
+        <li>Salin keseluruhan jawapan AI, tampal dalam kotak di bawah, kemudian klik <b>Susun RPH</b>.</li>
+      </ol>
+      <div class="row"><button type="button" class="primary" id="copyPrompt">Salin prompt</button></div>
+      <textarea id="promptBox" hidden readonly style="width:100%;margin-top:8px;min-height:90px"></textarea>
+      <label style="margin-top:10px">Tampal jawapan AI di sini
+        <textarea id="pasted" style="min-height:120px" placeholder='{ "standard_kandungan": ... }'></textarea></label>
+      <div class="row" style="margin-top:8px"><button type="button" class="teal" id="arrange">Susun RPH</button></div>
+    </div>
+    <div id="apiBox" class="row" style="margin-top:14px">
+      <button class="primary" id="go" type="submit">Jana RPH</button>
+      <span class="note">Perlu kunci API dalam Tetapan. Biasanya 30–90 saat.</span>
+    </div>
+    <div id="status" class="status"></div>
+  </form>
+  </section>
+
+  <!-- RESULT -->
+  <section class="view" id="v-result" hidden>
+    <button type="button" class="back no-print" data-go="home">← Utama</button>
+    <div class="panel" id="result">
+      <div class="row no-print">
+        <button type="button" class="sun" id="word">Muat turun Word</button>
+        <button type="button" class="primary" id="pdf">Muat turun PDF</button>
+        <button type="button" class="teal" id="print">Cetak</button>
+        <button type="button" class="pink" id="edit">Ubah maklumat</button>
+      </div>
+      <p class="note no-print">Klik pada mana-mana teks dalam RPH untuk menyuntingnya. Perubahan disimpan secara automatik. Kandungan AI ialah draf: semak SK/SP dengan DSKP.</p>
+      <div class="paper"><div id="doc" contenteditable="true" spellcheck="false"></div></div>
+    </div>
+  </section>
+
+  <!-- LIST -->
+  <section class="view" id="v-list" hidden>
+    <button type="button" class="back" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">📁</span> Senarai RPH</h2>
+      <input id="search" placeholder="Cari subjek, tahun atau topik…" style="width:100%;margin-bottom:12px">
+      <div class="rlist" id="all"></div>
+      <p class="note">RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.</p>
+    </div>
+  </section>
+
+  <!-- KG -->
+  <section class="view" id="v-kg" hidden>
+    <button type="button" class="back" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">💡</span> Kemahiran Generik</h2>
+      <p>Kemahiran umum yang diterapkan dalam PdP bersama isi pelajaran. Pilih 2 hingga 3 yang benar-benar berlaku dalam aktiviti anda. Klik untuk tambah ke borang.</p>
+      <div class="kgs" id="kgs"></div>
+    </div>
+  </section>
+
+  <!-- JOURNAL -->
+  <section class="view" id="v-journal" hidden>
+    <button type="button" class="back" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">✎</span> Jurnal Refleksi</h2>
+      <p>Pilih RPH yang sudah diajar, kemudian isi Langkah 7: Pemerhatian, Penilaian dan Tindakan. Refleksi disimpan bersama RPH dan dimasukkan dalam Word/PDF.</p>
+      <label>RPH<select id="jSel"></select></label>
+      <div class="grid" style="margin-top:12px">
+        <label class="full">Pemerhatian<textarea id="j_pemerhatian" placeholder="Apa yang berlaku semasa PdP? Respons murid?"></textarea></label>
+        <label class="full">Penilaian<textarea id="j_penilaian" placeholder="cth. 25/30 murid mencapai objektif."></textarea></label>
+        <label>Tindakan Jangka Pendek<textarea id="j_jangka_pendek" placeholder="cth. Bimbingan semula 5 murid esok."></textarea></label>
+        <label>Tindakan Jangka Panjang<textarea id="j_jangka_panjang" placeholder="cth. Sediakan lebih banyak BBM konkrit."></textarea></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button type="button" class="primary" id="jSave">Simpan refleksi</button><button type="button" class="teal" id="jOpen">Lihat RPH</button><span class="note" id="jMsg"></span></div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="view guide" id="v-guide" hidden>
+    <button type="button" class="back" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">?</span> Cara Guna</h2>
+      <ol>
+        <li>Klik <b>Cipta RPH Baharu</b> dan isi subjek, tahun, topik dan tajuk. SK/SP boleh ditampal dari DSKP atau dibiarkan kosong.</li>
+        <li>Klik <b>Salin prompt</b>, buka <b>claude.ai</b>, <b>chatgpt.com</b> atau <b>gemini.google.com</b> (percuma), tampal dan hantar.</li>
+        <li>Salin keseluruhan jawapan AI, tampal dalam kotak jawapan, kemudian klik <b>Susun RPH</b>.</li>
+        <li>Sunting jika perlu, kemudian klik <b>Muat turun Word</b> atau <b>Muat turun PDF</b>.</li>
+      </ol>
+      <p class="note">Mahu jana terus tanpa salin-tampal? Masukkan kunci API Anthropic dalam Tetapan dan pilih mod Automatik (berbayar).</p>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings" hidden>
+    <button type="button" class="back" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">⚙</span> Tetapan &amp; Logo</h2>
+    <div class="grid" style="margin-top:12px">
+      <label class="full">Kunci API Anthropic
+        <input id="apikey" type="password" placeholder="sk-ant-..." autocomplete="off">
+        <small>Dapatkan di console.anthropic.com → API Keys. Kunci disimpan dalam pelayar ini sahaja dan dihantar terus ke Anthropic.</small>
+      </label>
+      <label>Nama anda (untuk ucapan di Utama)<input id="uname" placeholder="cth. Cikgu Anis"></label>
+      <label>Model AI
+        <select id="model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 (kualiti terbaik)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (seimbang, lebih murah)</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 (paling murah, pantas)</option>
+        </select>
+      </label>
+      <label>Kod dokumen (Format OUM 1)
+        <input id="kod" placeholder="cth. PGDT HPGD4606_APPENDIX 1_V2(2026)">
+      </label>
+      <label>Logo institusi / sekolah (pilihan)
+        <input id="logo" type="file" accept="image/*">
+      </label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="primary" id="saveSettings">Simpan tetapan</button>
+      <button type="button" id="clearKey">Padam kunci API</button>
+      <button type="button" id="clearLogo">Buang logo</button>
+      <span class="note" id="settingsMsg"></span>
+    </div>
+  
+    </div>
+  </section>
+
+  <p class="note no-print" style="text-align:center;margin:18px 0 10px">Kandungan AI ialah draf. Sila semak dengan DSKP dan sesuaikan dengan murid anda.</p>
+  <footer class="copy no-print"><img src="data:image/jpeg;base64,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" alt="Nur Anis Ariffin"><span>© 2026 Nur Anis Ariffin · BluePenA+™</span></footer>
+</div>
+
+<nav class="nav no-print"><div>
+  <a href="#home" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Utama</a>
+  <a href="#create" data-go="create"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/></svg>RPH</a>
+  <a href="#list" data-go="list"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Senarai</a>
+  <a href="#guide" data-go="guide"><svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 6-1.5 8 1 2-2.5 5-2.5 8-1v14c-3-1.5-6-1.5-8 1-2-2.5-5-2.5-8-1z"/><path d="M12 6v14"/></svg>Panduan</a>
+  <a href="#settings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
+</div></nav>
+<script>/*APP*/</script>
+</body>
+</html>
