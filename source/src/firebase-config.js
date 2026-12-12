@@ -10,5 +10,5 @@ export default {
   appId: "1:722841493880:web:ccfe0b75ac64af4987688d",
   // Admin account (lecturer). When set, only student accounts the admin creates can log in,
   // and firestore.rules must use the same email in place of ADMIN_EMAIL.
-  adminEmail: "",
+  adminEmail: "nuranis403@gmail.com",
 };
