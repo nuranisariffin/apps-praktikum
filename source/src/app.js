@@ -1,5 +1,6 @@
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
+import DSKP_EN from "./dskp_en.json";
 import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import { initI18n } from "./i18n.js";
@@ -433,36 +434,52 @@ function initSteps() {
 
 // ---------- DSKP picker ----------
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+// Language of the lesson plan decides the DSKP language: V2 English format (v3) or "English" in Format 1.
+const rphLangEn = () => { const f = $("#format")?.value; return f === "v3" || (f !== "v2" && $("#bahasa")?.value === "en"); };
+const SUBJ_EN = { "Sains": "Science", "Matematik": "Mathematics", "Bahasa Melayu": "Bahasa Melayu" };
+const lvlEn = (l) => l.replace("Tahun", "Year").replace("Tingkatan", "Form");
 function initDskp() {
   const mp = $("#dk_mp"), th = $("#dk_th"), tp = $("#dk_tp"), sk = $("#dk_sk"), spBox = $("#dk_sp"), btn = $("#dk_isi"), src = $("#dk_src");
   if (!mp) return;
   const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
-  mp.innerHTML = opt("", "— pilih —") + Object.keys(DSKP).map((s) => opt(s, s)).join("");
-  const doc = () => (DSKP[mp.value] || {})[th.value];
+  let en = rphLangEn();
+  // English: official English DSKP for Sains/Matematik where available; Bahasa Melayu stays in BM.
+  const data = (s, l) => (en && DSKP_EN[s]?.[l]) || DSKP[s]?.[l];
+  const doc = () => data(mp.value, th.value);
   const topic = () => (doc()?.t || [])[tp.value];
   const skObj = () => (topic()?.[2] || [])[sk.value];
   const reset = (...els) => els.forEach((e) => { e.innerHTML = ""; e.disabled = true; });
+  const choose = () => (en ? "— choose —" : "— pilih —");
+  function fillSubjects() {
+    const keep = mp.value;
+    mp.innerHTML = opt("", choose()) + Object.keys(DSKP).map((s) => opt(s, en ? SUBJ_EN[s] || s : s)).join("");
+    mp.value = keep;
+  }
   function showSp() {
     const s = skObj();
     spBox.innerHTML = "";
     btn.disabled = !s;
     if (!s) return;
-    spBox.innerHTML = `<button type="button" class="dk-all">Tandakan semua SP</button>` +
+    spBox.innerHTML = `<button type="button" class="dk-all">${en ? "Tick all standards" : "Tandakan semua SP"}</button>` +
       s[2].map(([n, t], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}</span></label>`).join("");
     spBox.querySelector(".dk-all").onclick = () => spBox.querySelectorAll("input").forEach((c) => (c.checked = true));
   }
   mp.onchange = () => {
     reset(th, tp, sk); spBox.innerHTML = ""; btn.disabled = true; src.textContent = "";
     if (!DSKP[mp.value]) return;
-    th.innerHTML = opt("", "— pilih —") + Object.keys(DSKP[mp.value]).map((l) => opt(l, l)).join("");
+    th.innerHTML = opt("", choose()) + Object.keys(DSKP[mp.value]).map((l) => opt(l, en ? lvlEn(l) : l)).join("");
     th.disabled = false;
   };
   th.onchange = () => {
     reset(tp, sk); spBox.innerHTML = ""; btn.disabled = true;
     const d = doc(); if (!d) { src.textContent = ""; return; }
-    tp.innerHTML = opt("", "— pilih —") + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : "Tajuk " + t[0]}`)).join("");
+    tp.innerHTML = opt("", choose()) + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : (en ? "Topic " : "Tajuk ") + t[0]}`)).join("");
     tp.disabled = false;
-    src.textContent = "Sumber: " + d.s + (d.en ? " (versi Bahasa Inggeris; DSKP Bahasa Melayu tiada di laman BPK)" : "");
+    const isEn = !!d.en || (en && !!DSKP_EN[mp.value]?.[th.value]);
+    src.textContent = (en ? "Source: " : "Sumber: ") + d.s +
+      (d.tr ? (en ? " (translation: no English DSKP on the BPK website)" : " (terjemahan)") :
+       en && !isEn && mp.value !== "Bahasa Melayu" ? " (English version not available)" :
+       !en && d.en ? " (versi Bahasa Inggeris; DSKP Bahasa Melayu tiada di laman BPK)" : "");
   };
   tp.onchange = () => {
     reset(sk); spBox.innerHTML = ""; btn.disabled = true;
@@ -471,19 +488,37 @@ function initDskp() {
     sk.disabled = false; showSp();
   };
   sk.onchange = showSp;
+  // Switch language when the lesson plan format/language changes, keeping the same selection.
+  function relang() {
+    const n = rphLangEn(); if (n === en) return;
+    en = n;
+    const keep = [mp.value, th.value, tp.value, sk.value];
+    fillSubjects();
+    if (!keep[0]) return;
+    mp.value = keep[0]; mp.onchange();
+    if (!keep[1]) return;
+    th.value = keep[1]; th.onchange();
+    if (keep[2] === "" || !doc()?.t[keep[2]]) return;
+    tp.value = keep[2]; tp.onchange();
+    if (topic()?.[2][keep[3]]) { sk.value = keep[3]; showSp(); }
+  }
+  $("#format")?.addEventListener("change", relang);
+  $("#bahasa")?.addEventListener("change", relang);
+  fillSubjects();
   btn.onclick = () => {
     const t = topic(), s = skObj(); if (!t || !s) return;
     const picked = [...spBox.querySelectorAll("input:checked")].map((c) => s[2][+c.value]);
-    if (!picked.length) { setStatus("Tandakan sekurang-kurangnya satu SP.", "err"); return; }
-    $("#mp").value = mp.value;
-    const tv = $("#tahun").value.trim();
-    if (!tv.toLowerCase().startsWith(th.value.toLowerCase())) $("#tahun").value = th.value;
+    if (!picked.length) { setStatus(en ? "Tick at least one learning standard." : "Tandakan sekurang-kurangnya satu SP.", "err"); return; }
+    const lv = en ? lvlEn(th.value) : th.value;
+    $("#mp").value = en ? SUBJ_EN[mp.value] || mp.value : mp.value;
+    const tv = $("#tahun").value.trim().toLowerCase();
+    if (!tv.startsWith(th.value.toLowerCase()) && !tv.startsWith(lvlEn(th.value).toLowerCase())) $("#tahun").value = lv;
     $("#topik").value = t[1] ? titleCase(t[1]) : "";
     if (!$("#tajuk").value.trim()) $("#tajuk").value = s[1];
     $("#sk").value = `${s[0]} ${s[1]}`;
     $("#sp").value = picked.map(([n, x]) => `${n} ${x}`).join("\n");
     $("#form").dispatchEvent(new Event("input", { bubbles: true }));
-    setStatus(`SK ${s[0]} dan ${picked.length} SP dimasukkan dari DSKP.`, "ok");
+    setStatus(en ? `Content standard ${s[0]} and ${picked.length} learning standard(s) added from the DSKP.` : `SK ${s[0]} dan ${picked.length} SP dimasukkan dari DSKP.`, "ok");
     $("#mp").scrollIntoView({ behavior: "smooth", block: "center" });
   };
 }

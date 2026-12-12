@@ -41,6 +41,14 @@ s['sps']['1.1.3']='Mendengar, mentafsir dan memberikan respons terhadap penyataa
 for k in ('1.1.4','1.1.5','1.1.6'): s['sps'].pop(k,None)
 s['sps']['4.4.2']='Mempersembahkan keindahan seni tulisan jawi melalui kata-kata hikmat.'
 s['sps']['5.3.4']='Memahami dan membina ayat susunan biasa dan susunan songsang mengikut konteks.'
+s=max(raw['Sains|Tingkatan 3']['sections'],key=lambda s:len(s['sps']))
+if '2.2.3' in s['sps'] and '2.2.2' not in s['sps']: s['sps']['2.2.2']=s['sps'].pop('2.2.3')
+if '2.5' not in s['sks']:
+    s['sks']['2.5']='Pertukaran gas dalam tumbuhan'
+    s['sps']['2.5.1']='Menerangkan mekanisme pertukaran gas dalam tumbuhan.'
+    s['sps']['2.5.2']=s['sps'].pop('2.4.2')
+s=raw['Matematik|Tahun 1']['sections'][0]
+if '2.6.2' in s['sps'] and '2.6.1' not in s['sps']: s['sps']['2.6.1']=s['sps'].pop('2.6.2')
 out={}; issues=[]
 for k,v in raw.items():
     subj,lvl=k.split('|')
