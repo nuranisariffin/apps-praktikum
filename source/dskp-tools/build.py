@@ -34,6 +34,13 @@ for (k,n),txt in MANUAL.items():
     s=max(raw[k]['sections'],key=lambda s:len(s['sps'])); assert n in s['sps']; s['sps'][n]=txt
 for s in raw['Matematik|Tingkatan 4 & 5']['sections']:
     if '1.1.3' in s['sps']: s['sps']['1.1.3']=s['sps']['1.1.3'].replace('ax2 + bx + c','ax² + bx + c')
+s=max(raw['Bahasa Melayu|Tahun 6']['sections'],key=lambda s:len(s['sps']))
+s['sks']['1.1']='Mendengar dan memberikan respons semasa berkomunikasi dalam situasi formal dan situasi tidak formal.'
+s['sps']['1.1.1']='Mendengar, mengecam sebutan dan menyebut semula ujaran yang terdapat dalam pelbagai situasi.'
+s['sps']['1.1.3']='Mendengar, mentafsir dan memberikan respons terhadap penyataan secara kritis dan kreatif.'
+for k in ('1.1.4','1.1.5','1.1.6'): s['sps'].pop(k,None)
+s['sps']['4.4.2']='Mempersembahkan keindahan seni tulisan jawi melalui kata-kata hikmat.'
+s['sps']['5.3.4']='Memahami dan membina ayat susunan biasa dan susunan songsang mengikut konteks.'
 out={}; issues=[]
 for k,v in raw.items():
     subj,lvl=k.split('|')

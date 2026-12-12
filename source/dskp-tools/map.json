@@ -1,31 +1,122 @@
 {
-"01 DSKP KSSR Tahun 1 Bahasa Melayu SK 08122016.pdf":["Bahasa Melayu","Tahun 1"],
-"34 DSKP KSSR Semakan Matematik Tahun 1.pdf":["Matematik","Tahun 1"],
-"08 DSKP KSSR Tahun 1 Sains 06122016.pdf":["Sains","Tahun 1"],
-"01 DSKP KSSR SEMAKAN 2017 BAHASA MELAYU TAHUN 2 v2.pdf":["Bahasa Melayu","Tahun 2"],
-"05 DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 2 v2.pdf":["Matematik","Tahun 2"],
-"08 DSKP KSSR SEMAKAN 2017 SAINS TAHUN 2 v2.pdf":["Sains","Tahun 2"],
-"001 DSKP KSSR SEMAKAN 2017 BAHASA MELAYU TAHUN 3.pdf":["Bahasa Melayu","Tahun 3"],
-"005 DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 3.pdf":["Matematik","Tahun 3"],
-"008 DSKP KSSR SEMAKAN 2017 SAINS TAHUN 3.pdf":["Sains","Tahun 3"],
-"DSKP BM TAHUN 4 SK_LATEST.pdf":["Bahasa Melayu","Tahun 4"],
-"DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 4.pdf":["Matematik","Tahun 4"],
-"DSKP KSSR SEMAKAN 2017 SAINS TAHUN 4 V2.pdf":["Sains","Tahun 4"],
-"005_DSKP_KSSR_Semakan_2017_BM_SK_Thn5 print.pdf":["Bahasa Melayu","Tahun 5"],
-"009_DSKP_KSSR_Semakan_2017_Matematik_Thn5 print.pdf":["Matematik","Tahun 5"],
-"012_DSKP_KSSR_Semakan_2017_Sains_Thn5 print.pdf":["Sains","Tahun 5"],
-"3. DSKP MATEMATIK TAHUN 6_isbn.pdf":["Matematik","Tahun 6"],
-"4. DSKP KSSR Semakan 2017 Sains Tahun 6_ISBN_.pdf":["Sains","Tahun 6"],
-"01 DSKP KSSM Tingkatan 1 Bahasa Melayu.pdf":["Bahasa Melayu","Tingkatan 1"],
-"02 DSKP KSSM Tingkatan 1 Matematik.pdf":["Matematik","Tingkatan 1"],
-"03 DSKP KSSM Tingkatan 1 Sains.pdf":["Sains","Tingkatan 1"],
-"057 DSKP KSSM Tingkatan 2 Bahasa Melayu v2 Edit 3 Nov 2017.pdf":["Bahasa Melayu","Tingkatan 2"],
-"058 DSKP KSSM Tingkatan 2 Matematik v2 2_021117_Cover.pdf":["Matematik","Tingkatan 2"],
-"059 DSKP KSSM Tingkatan 2 Sains v2 10 Nov.pdf":["Sains","Tingkatan 2"],
-"001 DSKP KSSM BAHASA MELAYU TINGKATAN 3.pdf":["Bahasa Melayu","Tingkatan 3"],
-"002 DSKP KSSM MATEMATIK TINGKATAN 3.pdf":["Matematik","Tingkatan 3"],
-"003 DSKP KSSM SAINS TINGKATAN 3.pdf":["Sains","Tingkatan 3"],
-"046_DSKP_KSSM_B_Melayu_Ting4_5.pdf":["Bahasa Melayu","Tingkatan 4 & 5"],
-"DSKP KSSM Mathematics Form 4 and 5_Versi English.pdf":["Matematik","Tingkatan 4 & 5"],
-"DSKP KSSM Science Form 4 and 5_Versi English.pdf":["Sains","Tingkatan 4 & 5"]
+ "01 DSKP KSSR Tahun 1 Bahasa Melayu SK 08122016.pdf": [
+  "Bahasa Melayu",
+  "Tahun 1"
+ ],
+ "34 DSKP KSSR Semakan Matematik Tahun 1.pdf": [
+  "Matematik",
+  "Tahun 1"
+ ],
+ "08 DSKP KSSR Tahun 1 Sains 06122016.pdf": [
+  "Sains",
+  "Tahun 1"
+ ],
+ "01 DSKP KSSR SEMAKAN 2017 BAHASA MELAYU TAHUN 2 v2.pdf": [
+  "Bahasa Melayu",
+  "Tahun 2"
+ ],
+ "05 DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 2 v2.pdf": [
+  "Matematik",
+  "Tahun 2"
+ ],
+ "08 DSKP KSSR SEMAKAN 2017 SAINS TAHUN 2 v2.pdf": [
+  "Sains",
+  "Tahun 2"
+ ],
+ "001 DSKP KSSR SEMAKAN 2017 BAHASA MELAYU TAHUN 3.pdf": [
+  "Bahasa Melayu",
+  "Tahun 3"
+ ],
+ "005 DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 3.pdf": [
+  "Matematik",
+  "Tahun 3"
+ ],
+ "008 DSKP KSSR SEMAKAN 2017 SAINS TAHUN 3.pdf": [
+  "Sains",
+  "Tahun 3"
+ ],
+ "DSKP BM TAHUN 4 SK_LATEST.pdf": [
+  "Bahasa Melayu",
+  "Tahun 4"
+ ],
+ "DSKP KSSR SEMAKAN 2017 MATEMATIK TAHUN 4.pdf": [
+  "Matematik",
+  "Tahun 4"
+ ],
+ "DSKP KSSR SEMAKAN 2017 SAINS TAHUN 4 V2.pdf": [
+  "Sains",
+  "Tahun 4"
+ ],
+ "005_DSKP_KSSR_Semakan_2017_BM_SK_Thn5 print.pdf": [
+  "Bahasa Melayu",
+  "Tahun 5"
+ ],
+ "009_DSKP_KSSR_Semakan_2017_Matematik_Thn5 print.pdf": [
+  "Matematik",
+  "Tahun 5"
+ ],
+ "012_DSKP_KSSR_Semakan_2017_Sains_Thn5 print.pdf": [
+  "Sains",
+  "Tahun 5"
+ ],
+ "3. DSKP MATEMATIK TAHUN 6_isbn.pdf": [
+  "Matematik",
+  "Tahun 6"
+ ],
+ "4. DSKP KSSR Semakan 2017 Sains Tahun 6_ISBN_.pdf": [
+  "Sains",
+  "Tahun 6"
+ ],
+ "01 DSKP KSSM Tingkatan 1 Bahasa Melayu.pdf": [
+  "Bahasa Melayu",
+  "Tingkatan 1"
+ ],
+ "02 DSKP KSSM Tingkatan 1 Matematik.pdf": [
+  "Matematik",
+  "Tingkatan 1"
+ ],
+ "03 DSKP KSSM Tingkatan 1 Sains.pdf": [
+  "Sains",
+  "Tingkatan 1"
+ ],
+ "057 DSKP KSSM Tingkatan 2 Bahasa Melayu v2 Edit 3 Nov 2017.pdf": [
+  "Bahasa Melayu",
+  "Tingkatan 2"
+ ],
+ "058 DSKP KSSM Tingkatan 2 Matematik v2 2_021117_Cover.pdf": [
+  "Matematik",
+  "Tingkatan 2"
+ ],
+ "059 DSKP KSSM Tingkatan 2 Sains v2 10 Nov.pdf": [
+  "Sains",
+  "Tingkatan 2"
+ ],
+ "001 DSKP KSSM BAHASA MELAYU TINGKATAN 3.pdf": [
+  "Bahasa Melayu",
+  "Tingkatan 3"
+ ],
+ "002 DSKP KSSM MATEMATIK TINGKATAN 3.pdf": [
+  "Matematik",
+  "Tingkatan 3"
+ ],
+ "003 DSKP KSSM SAINS TINGKATAN 3.pdf": [
+  "Sains",
+  "Tingkatan 3"
+ ],
+ "046_DSKP_KSSM_B_Melayu_Ting4_5.pdf": [
+  "Bahasa Melayu",
+  "Tingkatan 4 & 5"
+ ],
+ "DSKP KSSM Mathematics Form 4 and 5_Versi English.pdf": [
+  "Matematik",
+  "Tingkatan 4 & 5"
+ ],
+ "DSKP KSSM Science Form 4 and 5_Versi English.pdf": [
+  "Sains",
+  "Tingkatan 4 & 5"
+ ],
+ "DSKP KSSR (SEMAKAN 2017) BAHASA MELAYU TAHUN 6.pdf": [
+  "Bahasa Melayu",
+  "Tahun 6"
+ ]
 }
