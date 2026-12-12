@@ -90,6 +90,14 @@ label small{font-weight:500;color:var(--muted)}
 input,select,textarea{font:inherit;font-size:16px;font-weight:500;padding:11px 13px;border:2.5px solid #d6cff0;border-radius:14px;background:#fffdf8;color:var(--ink);transition:border-color .2s,box-shadow .2s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px rgba(108,77,230,.18)}
 textarea{min-height:70px;resize:vertical}
+.dskp{background:var(--sage);border:2.5px solid var(--line);border-radius:20px;padding:14px 16px;margin:0 0 16px}
+.dskp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:10px}.dskp-h b{font-size:17px}.dskp-h small,.dskp-f small{color:var(--muted);font-weight:500}
+.dskp select{background:#fff}.dskp select:disabled{opacity:.55}
+#dk_sp{display:grid;gap:6px;margin-top:12px}#dk_sp:empty{display:none}
+#dk_sp label{flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;background:#fff;border:2px solid #cfdcc4;border-radius:12px;padding:8px 10px;cursor:pointer}
+#dk_sp input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--purple)}#dk_sp b{white-space:nowrap}
+.dk-all{justify-self:start;min-height:0;padding:4px 12px;font-size:14px;box-shadow:0 3px 0 var(--gd)}
+.dskp-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
 .full{grid-column:1/-1}
 .chk{flex-direction:row;align-items:center;gap:10px;font-weight:600;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--purple)}
@@ -307,6 +315,17 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
     <button type="button" class="back no-print" data-go="home">← Utama</button>
     <form class="panel no-print" id="form">
     <h2><span class="num">1</span> Maklumat RPH</h2>
+    <div class="dskp" id="dskpBox">
+      <div class="dskp-h"><b>📘 Pilih SK &amp; SP terus dari DSKP</b><small>Sains, Matematik, Bahasa Melayu · Tahun 1–6 &amp; Tingkatan 1–5</small></div>
+      <div class="grid">
+        <label>Subjek<select id="dk_mp"><option value="">— pilih —</option></select></label>
+        <label>Tahun / Tingkatan<select id="dk_th" disabled></select></label>
+        <label>Tajuk<select id="dk_tp" disabled></select></label>
+        <label>Standard Kandungan<select id="dk_sk" disabled></select></label>
+      </div>
+      <div id="dk_sp"></div>
+      <div class="dskp-f"><button type="button" id="dk_isi" disabled>Masukkan ke borang</button><small id="dk_src"></small></div>
+    </div>
     <div class="grid">
       <label>Format RPH
         <select id="format">
@@ -327,7 +346,7 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       <label>Tempoh Masa<input id="tempoh" value="60 Minit"></label>
       <label>Bilangan Murid<input id="murid" placeholder="cth. 30 orang"></label>
       <label>Kemahiran Generik<input id="kg" placeholder="kosongkan untuk cadangan AI"></label>
-      <label class="full">Standard Kandungan <small>Salin dari DSKP jika ada. Kosongkan untuk cadangan AI (perlu disemak).</small>
+      <label class="full">Standard Kandungan <small>Pilih dari DSKP di atas, atau tampal sendiri. Jika kosong, AI akan mencadangkan (perlu disemak).</small>
         <textarea id="sk" placeholder="cth. 1.1 Sistem pernafasan manusia"></textarea></label>
       <label class="full">Standard Pembelajaran
         <textarea id="sp" placeholder="cth. 1.1.1 Menyatakan organ yang terlibat dalam sistem pernafasan manusia"></textarea></label>
@@ -420,7 +439,7 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
     <button type="button" class="back" data-go="home">← Utama</button>
     <div class="panel"><h2><span class="num">?</span> Cara Guna</h2>
       <ol>
-        <li>Klik <b>Cipta RPH Baharu</b> dan isi subjek, tahun, topik dan tajuk. SK/SP boleh ditampal dari DSKP atau dibiarkan kosong.</li>
+        <li>Klik <b>Cipta RPH Baharu</b> dan isi subjek, tahun, topik dan tajuk. Gunakan kotak <b>Pilih SK &amp; SP terus dari DSKP</b> untuk Sains, Matematik dan Bahasa Melayu, atau tampal SK/SP sendiri.</li>
         <li>Klik <b>Salin prompt</b>, buka <b>claude.ai</b>, <b>chatgpt.com</b> atau <b>gemini.google.com</b> (percuma), tampal dan hantar.</li>
         <li>Salin keseluruhan jawapan AI, tampal dalam kotak jawapan, kemudian klik <b>Susun RPH</b>.</li>
         <li>Sunting jika perlu, kemudian klik <b>Muat turun Word</b> atau <b>Muat turun PDF</b>.</li>

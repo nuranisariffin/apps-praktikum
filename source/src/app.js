@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import html2pdf from "html2pdf.js";
+import DSKP from "./dskp.json";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -357,6 +358,63 @@ function initSteps() {
   update();
 }
 
+// ---------- DSKP picker ----------
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+function initDskp() {
+  const mp = $("#dk_mp"), th = $("#dk_th"), tp = $("#dk_tp"), sk = $("#dk_sk"), spBox = $("#dk_sp"), btn = $("#dk_isi"), src = $("#dk_src");
+  if (!mp) return;
+  const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  mp.innerHTML = opt("", "— pilih —") + Object.keys(DSKP).map((s) => opt(s, s)).join("");
+  const doc = () => (DSKP[mp.value] || {})[th.value];
+  const topic = () => (doc()?.t || [])[tp.value];
+  const skObj = () => (topic()?.[2] || [])[sk.value];
+  const reset = (...els) => els.forEach((e) => { e.innerHTML = ""; e.disabled = true; });
+  function showSp() {
+    const s = skObj();
+    spBox.innerHTML = "";
+    btn.disabled = !s;
+    if (!s) return;
+    spBox.innerHTML = `<button type="button" class="dk-all">Tandakan semua SP</button>` +
+      s[2].map(([n, t], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}</span></label>`).join("");
+    spBox.querySelector(".dk-all").onclick = () => spBox.querySelectorAll("input").forEach((c) => (c.checked = true));
+  }
+  mp.onchange = () => {
+    reset(th, tp, sk); spBox.innerHTML = ""; btn.disabled = true; src.textContent = "";
+    if (!DSKP[mp.value]) return;
+    th.innerHTML = opt("", "— pilih —") + Object.keys(DSKP[mp.value]).map((l) => opt(l, l)).join("");
+    th.disabled = false;
+  };
+  th.onchange = () => {
+    reset(tp, sk); spBox.innerHTML = ""; btn.disabled = true;
+    const d = doc(); if (!d) { src.textContent = ""; return; }
+    tp.innerHTML = opt("", "— pilih —") + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : "Tajuk " + t[0]}`)).join("");
+    tp.disabled = false;
+    src.textContent = "Sumber: " + d.s + (d.en ? " (versi Bahasa Inggeris; DSKP Bahasa Melayu tiada di laman BPK)" : "");
+  };
+  tp.onchange = () => {
+    reset(sk); spBox.innerHTML = ""; btn.disabled = true;
+    const t = topic(); if (!t) return;
+    sk.innerHTML = t[2].map((s, i) => opt(i, `${s[0]} ${s[1]}`)).join("");
+    sk.disabled = false; showSp();
+  };
+  sk.onchange = showSp;
+  btn.onclick = () => {
+    const t = topic(), s = skObj(); if (!t || !s) return;
+    const picked = [...spBox.querySelectorAll("input:checked")].map((c) => s[2][+c.value]);
+    if (!picked.length) { setStatus("Tandakan sekurang-kurangnya satu SP.", "err"); return; }
+    $("#mp").value = mp.value;
+    const tv = $("#tahun").value.trim();
+    if (!tv.toLowerCase().startsWith(th.value.toLowerCase())) $("#tahun").value = th.value;
+    $("#topik").value = t[1] ? titleCase(t[1]) : "";
+    if (!$("#tajuk").value.trim()) $("#tajuk").value = s[1];
+    $("#sk").value = `${s[0]} ${s[1]}`;
+    $("#sp").value = picked.map(([n, x]) => `${n} ${x}`).join("\n");
+    $("#form").dispatchEvent(new Event("input", { bubbles: true }));
+    setStatus(`SK ${s[0]} dan ${picked.length} SP dimasukkan dari DSKP.`, "ok");
+    $("#mp").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+}
+
 function initSettings() {
   $("#apikey").value = localStorage.getItem(LS.key) || "";
   $("#model").value = localStorage.getItem(LS.model) || "claude-opus-5-5";
@@ -618,6 +676,7 @@ function init() {
   { const l = localStorage.getItem(LS.logo); if (l) measureLogo(l); }
   initSteps();
   initSettings();
+  initDskp();
   $("#form").onsubmit = async (e) => {
     e.preventDefault();
     const f = getForm();
