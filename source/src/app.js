@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
 import { htmlToDocx } from "./word.js";
+import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
 
 const $ = (s) => document.querySelector(s);
@@ -35,6 +35,13 @@ ICT/Technology: digital literacy, problem-solving, critical thinking, creativity
 Art/Music/Creative: creativity and innovation, self-expression, fine motor skills, communication, collaboration, emotional intelligence, aesthetic appreciation.
 Higher Education: critical thinking, reflective thinking, communication, collaboration, problem-solving, digital literacy, professional ethics, lifelong learning.`;
 const isV3 = (f) => f?.format === "v3";
+// Document code printed at the top right (Word header) of each OUM template
+const KOD = { v3: "PGDT HPGD4606_APPENDIX 1_V2(2026)", v2: "", v1: "PGDT HPGD4606_APPENDIX 1_V2(2026)" };
+const FMT_CARDS = [
+  ["v3", "V2 (2026) · English", "Lesson Plan Format. Kod: PGDT HPGD4606_APPENDIX 1_V2(2026)"],
+  ["v2", "V2 (2026) · Bahasa Melayu", "Rancangan Pengajaran Harian. Tiada kod dokumen"],
+  ["v1", "Format OUM 1", "HP Kognitif/Psikomotor/Afektif. Kod: PGDT HPGD4606_APPENDIX 1_V2(2026)"],
+];
 
 const strArr = { type: "array", items: { type: "string" } };
 const stepSchema = {
@@ -135,38 +142,6 @@ function userPrompt(f) {
   return "Sediakan kandungan RPH berdasarkan maklumat berikut:\n\n" + lines.join("\n") + gaya + bahasa;
 }
 
-async function generate(f) {
-  const apiKey = localStorage.getItem(LS.key);
-  if (!apiKey) throw new Error("Sila masukkan kunci API Anthropic dalam Tetapan dahulu.");
-  const model = localStorage.getItem(LS.model) || "claude-opus-5-5";
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-
-  const params = {
-    model,
-    max_tokens: 16000,
-    system: SYSTEM,
-    messages: [{ role: "user", content: userPrompt(f) }],
-    output_config: { format: { type: "json_schema", schema: SCHEMA }, effort: "medium" },
-  };
-  // Opus 5.5 / Sonnet 5.5: if a safety classifier declines, retry on a fallback model server-side.
-  if (!model.startsWith("claude-haiku")) {
-    params.betas = ["server-side-fallback-2026-07-01"];
-    params.fallbacks = "default";
-  }
-
-  const stream = client.beta.messages.stream(params);
-  let chars = 0;
-  stream.on("text", (t) => {
-    chars += t.length;
-    setStatus(`AI sedang menulis RPH… (${chars} aksara)`);
-  });
-  const msg = await stream.finalMessage();
-
-  if (msg.stop_reason === "refusal") throw new Error("AI menolak permintaan ini. Cuba ubah maklumat topik.");
-  if (msg.stop_reason === "max_tokens") throw new Error("Jawapan AI terpotong. Cuba lagi atau kurangkan maklumat tambahan.");
-  const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-  return JSON.parse(text);
-}
 
 // ---------- Free mode: copy prompt to a free AI chat ----------
 function exampleJson() {
@@ -249,7 +224,7 @@ function stepsTable(d, f, showMinit) {
 }
 
 function renderFormat1(d, f) {
-  const kod = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)";
+  const kod = KOD.v1;
   return `${kod ? `<div class="r-kod">${esc(kod)}</div>` : ""}${logoHtml("v1")}
   <div class="r-title">RANCANGAN PENGAJARAN PRAKTIKUM</div>
   <table class="r-head">
@@ -296,7 +271,7 @@ function renderFormat2(d, f) {
 }
 
 function renderFormat3(d, f) {
-  const kod = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)";
+  const kod = KOD.v3;
   const lo = [...(d.hasil_kognitif || []), ...(d.hasil_psikomotor || []), ...(d.hasil_afektif || [])];
   const rows = STEPS.map((s, i) => {
     const st = d.langkah?.[s.key] || {};
@@ -498,21 +473,10 @@ function initDskp() {
 }
 
 function initSettings() {
-  $("#apikey").value = localStorage.getItem(LS.key) || "";
-  $("#model").value = localStorage.getItem(LS.model) || "claude-opus-5-5";
-  $("#kod").value = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)";
   $("#uname").value = localStorage.getItem("rph_uname") || "";
   $("#saveSettings").onclick = () => {
-    localStorage.setItem(LS.key, $("#apikey").value.trim());
-    localStorage.setItem(LS.model, $("#model").value);
-    localStorage.setItem(LS.kod, $("#kod").value);
     localStorage.setItem("rph_uname", $("#uname").value.trim());
     $("#settingsMsg").textContent = "Tetapan disimpan dalam pelayar ini.";
-  };
-  $("#clearKey").onclick = () => {
-    localStorage.removeItem(LS.key);
-    $("#apikey").value = "";
-    $("#settingsMsg").textContent = "Kunci API dipadam dari pelayar ini.";
   };
   $("#logo").onchange = (e) => {
     const file = e.target.files[0];
@@ -874,21 +838,6 @@ function wFill(d) {
   WF.forEach((k) => { if (m[k] != null) $("#w_" + k).value = m[k]; });
   $("#wMsg").textContent = "Draf dimasukkan. Semak dan simpan.";
 }
-async function wGenerate() {
-  const apiKey = localStorage.getItem(LS.key);
-  if (!apiKey) { $("#wMsg").textContent = "Tiada kunci API. Guna 'Salin prompt untuk AI'."; return; }
-  const btn = $("#wGen"); btn.disabled = true; $("#wMsg").textContent = "AI sedang menulis…";
-  try {
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-    const msg = await client.messages.create({
-      model: localStorage.getItem(LS.model) || "claude-opus-5-5", max_tokens: 4000,
-      messages: [{ role: "user", content: wPrompt() }],
-      output_config: { format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["observation", "evaluation", "short_term_action", "long_term_action"], properties: { observation: { type: "string" }, evaluation: { type: "string" }, short_term_action: { type: "string" }, long_term_action: { type: "string" } } } } },
-    });
-    wFill(JSON.parse(msg.content.filter((b) => b.type === "text").map((b) => b.text).join("")));
-  } catch (e) { $("#wMsg").textContent = "Ralat: " + (e?.message || e); }
-  finally { btn.disabled = false; }
-}
 function weeklyDoc() {
   const L = WL[$("#w_lang").value] || WL.en, mon = $("#w_week").value;
   const end = pd(mon); end.setDate(end.getDate() + 4);
@@ -917,7 +866,6 @@ function initWeekly() {
     const t = $("#w_paste").value, a = t.indexOf("{"), b = t.lastIndexOf("}");
     try { wFill(JSON.parse(t.slice(a, b + 1))); } catch { $("#wMsg").textContent = "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja."; }
   };
-  $("#wGen").onclick = wGenerate;
   $("#wSave").onclick = () => {
     const list = loadJ(WKEY, []).filter((x) => x.week !== $("#w_week").value);
     list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])) });
@@ -974,6 +922,7 @@ function backupIn(file) {
 }
 
 function init() {
+  try { localStorage.removeItem(LS.key); } catch {} // API-key mode removed: forget any stored key
   initFx();
   try { $("#gaya").value = localStorage.getItem("rph_gaya") || ""; } catch {}
   $("#gaya").addEventListener("input", () => { try { localStorage.setItem("rph_gaya", $("#gaya").value); } catch {} });
@@ -981,28 +930,7 @@ function init() {
   initSteps();
   initSettings();
   initDskp();
-  $("#form").onsubmit = async (e) => {
-    e.preventDefault();
-    const f = getForm();
-    const btn = $("#go");
-    btn.disabled = true;
-    setStatus("Menghantar maklumat kepada AI…", "busy");
-    try {
-      const d = await generate(f);
-      saveNew(d, f);
-      render(d, f);
-      setStatus("Siap!", "ok");
-    } catch (err) {
-      console.error(err);
-      let m = err?.message || String(err);
-      if (err?.status === 401) m = "Kunci API tidak sah. Semak semula dalam Tetapan.";
-      else if (err?.status === 429) m = "Had penggunaan API dicapai. Tunggu sebentar dan cuba lagi.";
-      else if (err?.status === 400 && /credit/i.test(m)) m = "Baki kredit API tidak mencukupi. Tambah kredit di console.anthropic.com.";
-      setStatus("Ralat: " + m, "err");
-    } finally {
-      btn.disabled = false;
-    }
-  };
+  $("#form").onsubmit = (e) => { e.preventDefault(); $("#copyPrompt").click(); };
   $("#copyPrompt").onclick = async () => {
     if (!$("#form").reportValidity()) return;
     const p = freePrompt(getForm());
@@ -1020,11 +948,6 @@ function init() {
       setStatus("Siap!", "ok");
     } catch (err) { setStatus("Ralat: " + err.message, "err"); }
   };
-  const setMode = () => {
-    const free = $("#mode").value === "free";
-    $("#apiBox").hidden = free; $("#freeBox").hidden = !free;
-  };
-  $("#mode").onchange = setMode; setMode();
   // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version
   const syncLang = () => {
     const v = $("#format").value;
@@ -1033,6 +956,10 @@ function init() {
     $("#bahasa").title = $("#bahasa").disabled ? "Bahasa ditetapkan oleh format yang dipilih" : "";
   };
   $("#format").addEventListener("change", syncLang); syncLang();
+  $("#fmtCards").innerHTML = FMT_CARDS.map(([v, t, d]) => `<button type="button" class="fmtcard" data-fmt="${v}"><img src="${THUMBS[v]}" alt="Contoh ${esc(t)}" loading="lazy"><span class="tick">✓ Dipilih</span><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join("");
+  const markFmt = () => document.querySelectorAll(".fmtcard").forEach((c) => c.classList.toggle("on", c.dataset.fmt === $("#format").value));
+  $("#fmtCards").onclick = (e) => { const c = e.target.closest("[data-fmt]"); if (!c) return; $("#format").value = c.dataset.fmt; $("#format").dispatchEvent(new Event("change")); };
+  $("#format").addEventListener("change", markFmt); markFmt();
   $("#word").onclick = exportWord;
   $("#pdf").onclick = exportPdf;
   $("#print").onclick = () => {
@@ -1056,7 +983,7 @@ function onCloudRemote() {
   if (v === "journal") fillJournal();
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
-  if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; $("#kod").value = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)"; $("#model").value = localStorage.getItem(LS.model) || "claude-opus-5-5"; }
+  if (v === "settings") { $("#uname").value = localStorage.getItem("rph_uname") || ""; }
 }
 function onCloudStatus({ state, msg, user }) {
   const chip = $("#cloudChip"), on = !!user;

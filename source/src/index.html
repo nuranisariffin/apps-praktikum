@@ -242,6 +242,14 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
 .adet summary{cursor:pointer;font-weight:700}
 .wli{display:flex;justify-content:space-between;align-items:center;gap:8px;border:2px solid #e3ead9;border-radius:14px;padding:8px 12px;margin:6px 0;cursor:pointer;background:#fff}
 #v-attend h3,#v-weekly h3{margin:16px 0 6px}
+.fmt-h{display:flex;flex-direction:column;gap:2px;margin:6px 0 8px}.fmt-h small{color:var(--muted);font-weight:500}
+.fmtcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.fmtcard{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border:2.5px solid #cfdcc4;border-radius:16px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;box-shadow:none}
+.fmtcard img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid #ddd;border-radius:8px;background:#fff}
+.fmtcard b{font-size:.92rem;line-height:1.2}.fmtcard small{font-size:.74rem;color:var(--muted);font-weight:500;line-height:1.25}
+.fmtcard.on{border-color:#2f6b4f;background:#eef6e9;box-shadow:0 0 0 3px #b9dbb0}
+.fmtcard .tick{align-self:flex-start;font-size:.75rem;font-weight:700;color:#fff;background:#2f6b4f;border-radius:99px;padding:1px 8px;visibility:hidden}.fmtcard.on .tick{visibility:visible}
+@media (max-width:640px){.fmtcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.fmtcard{padding:5px}.fmtcard b{font-size:.78rem}.fmtcard small{display:none}}
 /*DOC*/
 #doc{font-family:"Times New Roman",Times,serif;font-size:11pt;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #doc table{width:100%;border-collapse:collapse;margin:6px 0 10px}
@@ -372,8 +380,10 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       <div id="dk_sp"></div>
       <div class="dskp-f"><button type="button" id="dk_isi" disabled>Masukkan ke borang</button><small id="dk_src"></small></div>
     </div>
+    <div class="fmt-h"><b>Pilih format dokumen</b><small>Kod dokumen dan bahasa ditetapkan mengikut format.</small></div>
+    <div class="fmtcards" id="fmtCards"></div>
     <div class="grid">
-      <label>Format RPH
+      <label hidden>Format RPH
         <select id="format">
           <option value="v3">Format OUM V2 (2026) · English</option>
           <option value="v2">Format OUM V2 (2026) · Bahasa Melayu</option>
@@ -407,12 +417,6 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
     <div id="jumlah"></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="refleksi"> Cadangkan draf Jurnal Harian / refleksi (biasanya diisi selepas mengajar)</label>
     <h2 style="margin-top:20px"><span class="num">3</span> Jana RPH</h2>
-    <label style="max-width:420px">Cara menjana
-      <select id="mode">
-        <option value="free">Percuma: salin ke Claude.ai / ChatGPT</option>
-        <option value="api">Automatik: guna kunci API (berbayar)</option>
-      </select>
-    </label>
     <div id="freeBox">
       <ol class="steps-free">
         <li>Klik <b>Salin prompt</b>.</li>
@@ -424,10 +428,6 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       <label style="margin-top:10px">Tampal jawapan AI di sini
         <textarea id="pasted" style="min-height:120px" placeholder='{ "standard_kandungan": ... }'></textarea></label>
       <div class="row" style="margin-top:8px"><button type="button" class="teal" id="arrange">Susun RPH</button></div>
-    </div>
-    <div id="apiBox" class="row" style="margin-top:14px">
-      <button class="primary" id="go" type="submit">Jana RPH</button>
-      <span class="note">Perlu kunci API dalam Tetapan. Biasanya 30–90 saat.</span>
     </div>
     <div id="status" class="status"></div>
   </form>
@@ -528,7 +528,7 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
         <label>Bahasa jurnal<select id="w_lang"><option value="en">English</option><option value="ms">Bahasa Melayu</option></select></label>
       </div>
       <p class="note" id="w_src"></p>
-      <div class="row"><button type="button" class="sun" id="wCopy">Salin prompt untuk AI</button><button type="button" class="teal" id="wGen">Jana terus (kunci API)</button></div>
+      <div class="row"><button type="button" class="sun" id="wCopy">Salin prompt untuk AI</button></div>
       <textarea id="w_prompt" hidden style="width:100%;margin-top:8px" readonly></textarea>
       <label style="margin-top:8px" id="w_pasteBox" hidden>Tampal jawapan AI di sini<textarea id="w_paste" placeholder="Tampal keseluruhan jawapan AI"></textarea><button type="button" class="primary" id="wArrange" style="margin-top:6px">Masukkan ke jurnal</button></label>
       <div class="grid" style="margin-top:12px">
@@ -554,7 +554,6 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
       </ol>
       <p><b>Kehadiran &amp; Jam:</b> rekod masa masuk/keluar setiap hari. Apps mengira jumlah jam ke arah 240 jam (50 jam mengajar + 190 jam aktiviti) dan mencetak Borang Kehadiran OUM mengikut minggu. Tandatangan diturunkan selepas dicetak.</p>
       <p><b>Jurnal Mingguan:</b> satu jurnal setiap minggu. Isi Jurnal Refleksi harian dahulu, kemudian minta AI merumus draf mingguan dan semak sebelum disimpan.</p>
-      <p class="note">Mahu jana terus tanpa salin-tampal? Masukkan kunci API Anthropic dalam Tetapan dan pilih mod Automatik (berbayar).</p>
     </div>
   </section>
 
@@ -587,28 +586,13 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
     </div>
     <div class="panel"><h2><span class="num">⚙</span> Tetapan &amp; Logo</h2>
     <div class="grid" style="margin-top:12px">
-      <label class="full">Kunci API Anthropic
-        <input id="apikey" type="password" placeholder="sk-ant-..." autocomplete="off">
-        <small>Dapatkan di console.anthropic.com → API Keys. Kunci disimpan dalam pelayar ini sahaja dan dihantar terus ke Anthropic.</small>
-      </label>
       <label>Nama anda (untuk ucapan di Utama)<input id="uname" placeholder="cth. Cikgu Anis"></label>
-      <label>Model AI
-        <select id="model">
-          <option value="claude-opus-5-5">Claude Opus 5.5 (kualiti terbaik)</option>
-          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (seimbang, lebih murah)</option>
-          <option value="claude-haiku-5-5">Claude Haiku 5.5 (paling murah, pantas)</option>
-        </select>
-      </label>
-      <label>Kod dokumen (Format OUM 1)
-        <input id="kod" placeholder="cth. PGDT HPGD4606_APPENDIX 1_V2(2026)">
-      </label>
       <label>Logo institusi / sekolah (pilihan)
         <input id="logo" type="file" accept="image/*">
       </label>
     </div>
     <div class="row" style="margin-top:12px">
       <button type="button" class="primary" id="saveSettings">Simpan tetapan</button>
-      <button type="button" id="clearKey">Padam kunci API</button>
       <button type="button" id="clearLogo">Buang logo</button>
       <button type="button" id="clearAvatar">Buang gambar profil</button>
       <span class="note" id="settingsMsg"></span>
