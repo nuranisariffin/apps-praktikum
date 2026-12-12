@@ -178,9 +178,23 @@ const list = (arr) =>
   !arr || !arr.length ? "" : arr.length === 1 ? esc(arr[0]) : "<ol>" + arr.map((x) => `<li>${esc(x)}</li>`).join("") + "</ol>";
 const ulist = (arr) => (!arr || !arr.length ? "" : "<ul>" + arr.map((x) => `<li>${esc(x)}</li>`).join("") + "</ul>");
 
-function logoHtml() {
+// Logo size matches the OUM templates (Format 1 ≈ 7.9 cm wide, Format 2 ≈ 5.3 cm wide).
+// width/height are set as attributes and inline style, since Word ignores stylesheet sizes.
+let logoAR = Number(localStorage.getItem("rph_logo_ar")) || 0;
+function measureLogo(src) {
+  const im = new Image();
+  im.onload = () => { logoAR = im.naturalWidth / im.naturalHeight || 3; try { localStorage.setItem("rph_logo_ar", logoAR); } catch {} };
+  im.src = src;
+}
+function logoHtml(format) {
   const logo = localStorage.getItem(LS.logo);
-  return logo ? `<div class="r-logo"><img src="${logo}" alt="logo" style="max-height:70px"></div>` : "";
+  if (!logo) return "";
+  const ar = logoAR || 3;
+  let w = format === "v2" ? 200 : 300; // px at 96 dpi
+  let h = Math.round(w / ar);
+  const maxH = format === "v2" ? 80 : 100;
+  if (h > maxH) { h = maxH; w = Math.round(h * ar); }
+  return `<div class="r-logo" align="center" style="text-align:center"><img src="${logo}" alt="logo" width="${w}" height="${h}" style="width:${w}px;height:${h}px"></div>`;
 }
 
 function stepsTable(d, f, showMinit) {
@@ -208,7 +222,7 @@ function stepsTable(d, f, showMinit) {
 
 function renderFormat1(d, f) {
   const kod = localStorage.getItem(LS.kod) ?? "PGDT HPGD4606_APPENDIX 1_V2(2026)";
-  return `${kod ? `<div class="r-kod">${esc(kod)}</div>` : ""}${logoHtml()}
+  return `${kod ? `<div class="r-kod">${esc(kod)}</div>` : ""}${logoHtml("v1")}
   <div class="r-title">RANCANGAN PENGAJARAN PRAKTIKUM</div>
   <table class="r-head">
     <tr><td class="lbl">Tahun</td><td class="c">:</td><td>${esc(f.tahun)}</td>
@@ -232,7 +246,7 @@ function renderFormat1(d, f) {
 function renderFormat2(d, f) {
   const hp = [...(d.hasil_kognitif || []), ...(d.hasil_psikomotor || []), ...(d.hasil_afektif || [])];
   const row = (a, b) => `<tr><td class="lbl">${a}</td><td class="c">:</td><td>${b}</td></tr>`;
-  return `${logoHtml()}
+  return `${logoHtml("v2")}
   <div class="r-title plain">RANCANGAN PENGAJARAN HARIAN</div>
   <div class="r-title">RANCANGAN PENGAJARAN PRAKTIKUM</div>
   <table class="r-head">
@@ -267,12 +281,23 @@ function fileName(ext) {
   const f = getForm();
   return `RPH_${(f.mp || "subjek").replace(/\W+/g, "_")}_${(f.tarikh || "").replace(/\W+/g, "-")}.${ext}`.replace(/_\./, ".");
 }
+function fixImgSizes(root) {
+  // Word ignores CSS sizes: copy each image's on-screen size into width/height attributes.
+  root.querySelectorAll("img").forEach((img) => {
+    const live = $("#doc").querySelectorAll("img")[[...root.querySelectorAll("img")].indexOf(img)];
+    const w = Math.round(live?.offsetWidth || img.width), h = Math.round(live?.offsetHeight || img.height);
+    if (w && h) { img.setAttribute("width", w); img.setAttribute("height", h); img.style.width = w + "px"; img.style.height = h + "px"; img.style.maxHeight = ""; }
+  });
+}
 function exportWord() {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = $("#doc").innerHTML;
+  fixImgSizes(tmp);
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>RPH</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
 <style>@page{size:21cm 29.7cm;margin:2cm 1.8cm}${docCss()}</style></head>
-<body><div id="doc">${$("#doc").innerHTML}</div></body></html>`;
+<body><div id="doc">${tmp.innerHTML}</div></body></html>`;
   const blob = new Blob(["﻿", html], { type: "application/msword" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -289,6 +314,7 @@ async function exportPdf() {
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;left:-10000px;top:0;width:190mm;background:#fff";
   holder.innerHTML = `<div id="doc">${$("#doc").innerHTML}</div>`;
+  fixImgSizes(holder.firstChild);
   document.body.appendChild(holder);
   try {
     await html2pdf()
@@ -354,6 +380,7 @@ function initSettings() {
     const r = new FileReader();
     r.onload = () => {
       localStorage.setItem(LS.logo, r.result);
+      measureLogo(r.result);
       $("#settingsMsg").textContent = "Logo disimpan.";
     };
     r.readAsDataURL(file);
@@ -550,6 +577,7 @@ function initViews() {
 
 function init() {
   initFx();
+  { const l = localStorage.getItem(LS.logo); if (l) measureLogo(l); }
   initSteps();
   initSettings();
   $("#form").onsubmit = async (e) => {
