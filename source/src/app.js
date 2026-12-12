@@ -3,6 +3,8 @@ import DSKP from "./dskp.json";
 import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import { initI18n } from "./i18n.js";
+import OUM_LOGO from "./oum-logo.png";
+const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
 import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
 
@@ -192,9 +194,9 @@ function measureLogo(src) {
   im.src = src;
 }
 function logoHtml(format) {
-  const logo = localStorage.getItem(LS.logo);
-  if (!logo) return "";
-  const ar = logoAR || 3;
+  const custom = localStorage.getItem(LS.logo);
+  const logo = custom || OUM_LOGO;
+  const ar = custom ? logoAR || 3 : OUM_AR;
   let w = format === "v1" ? 300 : format === "v3" ? 150 : 200; // px at 96 dpi
   let h = Math.round(w / ar);
   const maxH = format === "v1" ? 100 : format === "v3" ? 60 : 80;
@@ -505,7 +507,7 @@ function initSettings() {
   };
   $("#clearLogo").onclick = () => {
     localStorage.removeItem(LS.logo);
-    $("#settingsMsg").textContent = "Logo dibuang.";
+    $("#settingsMsg").textContent = "Logo OUM digunakan semula.";
   };
 }
 
@@ -655,8 +657,8 @@ function renderHomeTop() {
   renderAvatar();
   let name = ""; try { name = localStorage.getItem("rph_uname") || ""; } catch {}
   $("#hiName").textContent = (name || "Guru Pelatih") + "!";
-  const logo = localStorage.getItem(LS.logo);
-  $("#logoSlot").innerHTML = logo ? `<img src="${logo}" alt="Logo">` : `<span class="ph" data-go="settings">+ Logo institusi<br><small>(Tetapan)</small></span>`;
+  const logo = localStorage.getItem(LS.logo) || OUM_LOGO;
+  $("#logoSlot").innerHTML = `<span class="oval"><img src="${logo}" alt="Logo"></span>`;
 }
 const KG = [
   ["Kemahiran Berfikir Aras Tinggi (KBAT)", "Mengaplikasi, menganalisis, menilai, mencipta"],

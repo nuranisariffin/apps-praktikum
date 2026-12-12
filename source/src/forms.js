@@ -1,6 +1,6 @@
 // Fills the original OUM form templates (.docx) directly, so the Word output keeps the
 // template's header, fonts, sizes, spacing, shading and column widths exactly.
-// The OUM logo was removed from the bundled copies; the user's own logo (Tetapan) is put in its place.
+// The templates keep their own OUM logo; a logo chosen in Tetapan (other institutions) replaces it.
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import DAILY from "../templates/daily.docx";
 import WEEKLY from "../templates/weekly.docx";
@@ -40,7 +40,7 @@ async function setLogo(doc, logo) {
   const body = all(doc.xml, "body")[0];
   const drawing = all(body, "drawing").find((d) => all(d, "inline", WP).length);
   if (!drawing) return;
-  if (!logo) { drawing.parentNode.removeChild(drawing); return; }
+  if (!logo) return; // keep the template's own OUM logo
   const { bytes, ar } = await logoPng(logo);
   doc.files["word/media/image1.png"] = bytes;
   const ext = all(drawing, "extent", WP)[0];

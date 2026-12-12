@@ -9,7 +9,7 @@ const out = await build({
   platform: "browser",
   target: "es2020",
   write: false,
-  loader: { ".docx": "binary" },
+  loader: { ".docx": "binary", ".png": "dataurl" },
 });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const html = readFileSync("src/index.html", "utf8").replace("<script>/*APP*/</script>", () => `<script>${js}</script>`);
