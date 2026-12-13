@@ -187,6 +187,20 @@ body{background:var(--cream);background-image:radial-gradient(#cfdcc2 1.3px,tran
 .tile.g{background:linear-gradient(135deg,#edf3e5,#e1ebd5)}.tile.p{background:linear-gradient(135deg,#fdf1e2,#f9e6cf);border-color:#ecd3b4}
 .tile .ray{position:absolute;top:10px;left:14px;width:22px;height:22px}
 .week{background:#fffdf7;border:2px solid #c9d9bb;border-radius:26px;padding:16px;box-shadow:0 6px 18px rgba(47,107,79,.1);margin:6px 0 10px}
+.wnav{display:flex;align-items:center;gap:10px;justify-content:center;margin:2px 0 10px;font-weight:700}
+.wnav button{width:34px;height:34px;border-radius:50%;border:2px solid #c9d9bb;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink);padding:0}
+.wnav button:disabled{opacity:.35;cursor:default}
+.wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:8px}
+.wstat{background:#f1f5ea;border-radius:16px;padding:8px 10px;text-align:center;cursor:pointer;border:2px solid transparent}
+.wstat:hover{border-color:#c9d9bb}
+.wstat b{display:block;font:600 20px "Fredoka",sans-serif;color:var(--g)}
+.wstat span{font-size:12.5px;font-weight:600;color:#4a5a50}
+.wstat.no b{color:#b8730a}
+.fhead{margin:14px 0 2px;font:600 16px "Fredoka",sans-serif;color:var(--ink)}
+.todoh{margin:10px 0 0;font-weight:700;font-size:14px;color:#8a4b00}
+.fitem .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:17px;border:2px solid #d7e3cc}
+.fitem .t small{display:block;font-weight:500;color:#5b6b61;font-size:12.5px}
+.fitem .when{flex:none;font-size:12px;font-weight:700;color:#5b6b61;text-align:right}
 .whead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:10px}
 .wbadge{display:inline-flex;align-items:center;gap:10px;background:var(--g);color:#fff;font:600 clamp(18px,4.4vw,24px) "Fredoka",sans-serif;padding:6px 22px 6px 10px;border-radius:999px}
 .wbadge svg{width:40px;height:40px;margin:-10px 0}
@@ -410,8 +424,12 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
         <span class="wbadge"><svg viewBox="0 0 40 40"><rect x="4" y="7" width="32" height="29" rx="5" fill="#fff" stroke="#1f3a2f" stroke-width="2.5"/><path d="M4 15h32" stroke="#1f3a2f" stroke-width="2.5"/><path d="M12 3v8M28 3v8" stroke="#1f3a2f" stroke-width="2.5" stroke-linecap="round"/><circle cx="14" cy="24" r="2.5" fill="#6a5ae0"/><circle cx="22" cy="24" r="2.5" fill="#ef6b6b"/></svg>Aktiviti Minggu Ini</span>
         <div class="prog">RPH minggu ini (sasaran 5)<div class="bar"><i><b id="pbar" style="width:0"></b></i><span id="pnum">0 / 5</span></div></div>
       </div>
+      <div class="wnav"><button type="button" id="wkPrev" aria-label="Minggu sebelum">‹</button><span id="wkLabel"></span><button type="button" id="wkNext" aria-label="Minggu seterusnya">›</button></div>
+      <div class="wstats" id="wkStats"></div>
+      <div id="wkTodo"></div>
+      <h4 class="fhead" id="wkFeedHead">Apa yang saya dah buat</h4>
       <div id="recent"></div>
-      <div class="sechead" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="link" data-go="list">Lihat semua RPH →</button></div>
+      <div class="sechead" style="margin:10px 0 0;justify-content:space-between"><button type="button" class="link" id="wkMore" hidden></button><button type="button" class="link" data-go="list">Lihat semua RPH →</button></div>
     </div>
   </section>
 

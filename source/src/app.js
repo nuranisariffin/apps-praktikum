@@ -621,6 +621,80 @@ function itemHtml(it) {
     <button type="button" class="dots" data-del="${it.id}" title="Padam" aria-label="Padam">🗑</button></div>`;
 }
 function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+let feedOff = 0, feedAll = false;
+function renderWeekFeed() {
+  if (!$("#recent")) return;
+  const en = uiLang() === "en";
+  const mon = monday(new Date()); mon.setDate(mon.getDate() + 7 * feedOff);
+  const end = new Date(mon); end.setDate(end.getDate() + 7);
+  const monS = iso(mon), inW = (t) => { if (!t) return false; const d = new Date(t); return d >= mon && d < end; };
+  const inWd = (ds) => ds && ds >= monS && ds < iso(end);
+  const no = weekNo(monS), sun = new Date(end); sun.setDate(sun.getDate() - 1);
+  $("#wkLabel").textContent = `${feedOff === 0 ? (en ? "This week" : "Minggu ini") : no > 0 ? "" : ""}${no > 0 ? `${feedOff === 0 ? " · " : ""}${en ? "Week" : "Minggu"} ${no}` : ""} · ${dmy(monS).slice(0, 5)} – ${dmy(iso(sun))}`.replace(/^ · /, "");
+  $("#wkNext").disabled = feedOff >= 0;
+  const h = loadH(), att = loadJ(AKEY, []), wl = loadJ(WKEY, []);
+  const ev = [], add = (at, ic, t, sub, act) => ev.push({ at: new Date(at), ic, t, sub, act });
+  const rn = (it) => `${esc(it.f.mp)} ${esc(it.f.tahun)}${it.f.topik ? ": " + esc(it.f.topik) : ""}`;
+  for (const it of h) {
+    if (inW(it.at)) add(it.at, it.upOnly ? "📎" : "📝", it.upOnly ? (en ? "Uploaded my own RPH" : "Muat naik RPH sendiri") : (en ? "Created RPH" : "Cipta RPH"), rn(it), "open:" + it.id);
+    if (it.up && !it.upOnly && inW(it.up.at)) add(it.up.at, "📎", en ? "Uploaded my edited RPH" : "Muat naik versi RPH saya", rn(it), "open:" + it.id);
+    const jt = it.jAt || (it.jurnalSaved ? rphDay(it) + "T23:00:00" : null);
+    if (it.jurnalSaved && inW(jt)) add(jt, "💭", it.jup ? (en ? "Uploaded my reflective journal" : "Muat naik jurnal refleksi saya") : (en ? "Wrote reflective journal" : "Tulis jurnal refleksi"), rn(it), "journal:" + it.id);
+  }
+  let days = 0, hours = 0, teach = 0;
+  for (const r of att) if (inWd(r.date)) {
+    days++; hours += hrs(r.tin, r.tout); teach += r.teach || 0;
+    add(r.at || `${r.date}T${r.tout || "12:00"}`, "🕒", en ? "Attendance recorded" : "Rekod kehadiran", `${dmy(r.date)} · ${r.tin}–${r.tout} (${fmtH(hrs(r.tin, r.tout))} ${en ? "h" : "jam"}${r.teach ? `, ${en ? "teaching" : "mengajar"} ${r.teach}` : ""})${r.note ? " · " + esc(r.note) : ""}`, "attend");
+  }
+  for (const w of wl) {
+    const lbl = `${en ? "Week" : "Minggu"} ${weekNo(w.week) > 0 ? weekNo(w.week) : dmy(w.week)}`;
+    const t = w.at || (w.week === monS && hasW(w) ? `${monS}T12:00:00` : null);
+    if (hasW(w) && inW(t)) add(t, "📅", en ? "Wrote weekly journal" : "Tulis jurnal mingguan", lbl, "weekly:" + w.week);
+    if (w.up && inW(w.up.at)) add(w.up.at, "📎", en ? "Uploaded my weekly journal" : "Muat naik jurnal mingguan saya", lbl, "weekly:" + w.week);
+  }
+  const evW = EV.filter((r) => inW(r.at)), groups = [];
+  for (const r of evW) { const g = groups.find((x) => x.cap === (r.cap || "") && Math.abs(new Date(x.at) - new Date(r.at)) < 3e5); g ? g.n++ : groups.push({ at: r.at, cap: r.cap || "", n: 1 }); }
+  for (const g of groups) add(g.at, "📷", `${en ? "Added evidence" : "Tambah evidens"} (${g.n} ${en ? (g.n > 1 ? "photos" : "photo") : "gambar"})`, esc(g.cap), "evidence");
+  ev.sort((a, b) => b.at - a.at);
+  const rphW = h.filter((it) => inW(it.at) || inWd(rphDay(it)));
+  const refl = rphW.filter((it) => it.jurnalSaved).length;
+  const wkDone = wl.some((w) => w.week === monS && (hasW(w) || w.up));
+  const stat = (n, l, go, warn) => `<div class="wstat ${warn ? "no" : ""}" data-act="${go}" role="button" tabindex="0"><b>${n}</b><span>${l}</span></div>`;
+  $("#wkStats").innerHTML = stat(days, en ? `days · ${fmtH(hours)} h` : `hari · ${fmtH(hours)} jam`, "attend", !days)
+    + stat(rphW.length, "RPH", "list", !rphW.length)
+    + stat(`${refl}/${rphW.length}`, en ? "reflections" : "refleksi", "journal:", rphW.length > refl)
+    + stat(wkDone ? "✓" : "–", en ? "weekly journal" : "jurnal mingguan", "weekly:" + monS, !wkDone)
+    + stat(evW.length, en ? "evidence photos" : "gambar evidens", "evidence", false);
+  const todo = [];
+  if (feedOff === 0) {
+    const today = iso(new Date()), dow = new Date().getDay();
+    if (dow >= 1 && dow <= 5 && !att.some((r) => r.date === today)) todo.push(["🕒", en ? "Record today's attendance" : "Rekod kehadiran hari ini", "attend"]);
+    for (const it of rphW.filter((x) => !x.jurnalSaved)) todo.push(["💭", (en ? "Fill reflection: " : "Isi refleksi: ") + rn(it), "journal:" + it.id]);
+    if (!wkDone) todo.push(["📅", en ? "Write this week's weekly journal" : "Tulis jurnal mingguan minggu ini", "weekly:" + monS]);
+  }
+  $("#wkTodo").innerHTML = todo.length ? `<div class="todoh">${en ? "To do" : "Perlu dibuat"}</div>` + todo.map(([ic, t, act]) =>
+    `<div class="witem fitem todo" data-act="${act}" role="button" tabindex="0"><span class="ic">${ic}</span><span class="t">${t}</span><span class="st w">${en ? "Pending" : "Belum"}</span></div>`).join("") : "";
+  const fmtW = (d) => `${HARI[d.getDay()]} ${d.getDate()} ${BLN[d.getMonth()]}<br>${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const shown = feedAll ? ev : ev.slice(0, 8);
+  $("#recent").innerHTML = ev.length ? shown.map((x) => `<div class="witem fitem" data-act="${x.act}" role="button" tabindex="0"><span class="ic">${x.ic}</span><span class="t">${x.t}${x.sub ? `<small>${x.sub}</small>` : ""}</span><span class="when">${fmtW(x.at)}</span></div>`).join("")
+    : `<div class="empty">${feedOff === 0 ? (en ? "No activity yet this week. Start with <b>Create RPH</b> or record your attendance." : "Belum ada aktiviti minggu ini. Mula dengan <b>Cipta RPH</b> atau rekod kehadiran.") : (en ? "No activity in this week." : "Tiada aktiviti pada minggu ini.")}</div>`;
+  $("#wkFeedHead").textContent = en ? "What I've done" : "Apa yang saya dah buat";
+  const more = $("#wkMore");
+  more.hidden = ev.length <= 8;
+  more.textContent = feedAll ? (en ? "Show less" : "Tunjuk kurang") : (en ? `Show all (${ev.length})` : `Lihat semua (${ev.length})`);
+}
+function feedAct(act) {
+  const [k, v] = act.split(/:(.*)/s);
+  if (k === "open") return openItem(v);
+  if (k === "journal") { if (v) current = v; return show("journal"); }
+  if (k === "weekly") { if (v) $("#w_week").value = v; return show("weekly"); }
+  show(k);
+}
+function initWeekFeed() {
+  $("#wkPrev").onclick = () => { feedOff--; feedAll = false; renderWeekFeed(); };
+  $("#wkNext").onclick = () => { if (feedOff < 0) { feedOff++; feedAll = false; renderWeekFeed(); } };
+  $("#wkMore").onclick = () => { feedAll = !feedAll; renderWeekFeed(); };
+}
 function renderLists() {
   const h = loadH();
   const ws = weekStart();
@@ -628,13 +702,7 @@ function renderLists() {
   const n = Math.min(wk.length, 5);
   $("#pbar").style.width = (n / 5) * 100 + "%";
   $("#pnum").textContent = `${wk.length} / 5`;
-  $("#recent").innerHTML = wk.length ? wk.slice(0, 5).map((it) => {
-    const done = !!it.jurnalSaved;
-    return `<div class="witem ${done ? "" : "todo"}" data-id="${it.id}" role="button" tabindex="0">
-      <span class="box ${done ? "on" : ""}">${done ? "✓" : ""}</span>
-      <span class="t">RPH ${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</span>
-      <span class="st ${done ? "" : "w"}">${done ? "✓ Refleksi siap" : "Refleksi belum diisi"}</span></div>`;
-  }).join("") : `<div class="empty">Belum ada RPH minggu ini. Klik <b>Cipta RPH</b> untuk mula.</div>`;
+  renderWeekFeed();
   const q = ($("#search").value || "").toLowerCase();
   const all = h.filter((it) => !q || JSON.stringify(it.f).toLowerCase().includes(q)).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
   $("#all").innerHTML = all.length ? all.map(itemHtml).join("") : `<div class="empty">Tiada RPH dijumpai.</div>`;
@@ -699,7 +767,7 @@ function initJVer() {
       const h = loadH(), it = h.find((x) => x.id === id);
       if (!it) return;
       const old = it.jup?.id;
-      it.jup = up; it.jurnalSaved = true;
+      it.jup = up; it.jurnalSaved = true; it.jAt = new Date().toISOString();
       saveH(h);
       if (old) fileDrop(old);
       renderJVer(); renderJList();
@@ -753,6 +821,7 @@ function saveJournal() {
   if (!it) return;
   it.d.jurnal = Object.fromEntries(JK.map((k) => [k, $("#j_" + k).value.trim()]));
   it.jurnalSaved = JK.some((k) => it.d.jurnal[k]);
+  if (it.jurnalSaved) it.jAt = new Date().toISOString();
   if (it.html) {
     const tmp = document.createElement("div");
     tmp.innerHTML = it.html;
@@ -836,10 +905,12 @@ function initViews() {
     }
     const go = e.target.closest("[data-go]");
     if (go) { e.preventDefault(); show(go.dataset.go); return; }
+    const fa = e.target.closest("[data-act]");
+    if (fa && fa.closest(".week")) { feedAct(fa.dataset.act); return; }
     const it = e.target.closest(".ritem,.witem");
-    if (it) openItem(it.dataset.id);
+    if (it?.dataset.id) openItem(it.dataset.id);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ritem")) openItem(e.target.dataset.id); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ritem")) openItem(e.target.dataset.id); else if (e.key === "Enter" && e.target.dataset?.act && e.target.closest(".week")) feedAct(e.target.dataset.act); });
   $("#search").addEventListener("input", renderLists);
   $("#backupOut").onclick = backupOut;
   $("#avatarIn").onchange = (e) => { if (e.target.files[0]) setAvatar(e.target.files[0]); e.target.value = ""; };
@@ -937,7 +1008,7 @@ function initAttend() {
     renderAttend();
   });
   $("#aAdd").onclick = () => {
-    const r = { id: Date.now().toString(36), date: $("#a_date").value, tin: $("#a_in").value, tout: $("#a_out").value, teach: Number($("#a_teach").value) || 0, note: $("#a_note").value.trim() };
+    const r = { id: Date.now().toString(36), at: new Date().toISOString(), date: $("#a_date").value, tin: $("#a_in").value, tout: $("#a_out").value, teach: Number($("#a_teach").value) || 0, note: $("#a_note").value.trim() };
     if (!r.date || !r.tin || !r.tout) { $("#aMsg").textContent = "Isi tarikh, masa masuk dan masa keluar."; return; }
     if (hrs(r.tin, r.tout) <= 0) { $("#aMsg").textContent = "Masa keluar mesti selepas masa masuk."; return; }
     if (r.teach > hrs(r.tin, r.tout)) { $("#aMsg").textContent = "Jam mengajar melebihi jumlah jam hari itu."; return; }
@@ -1086,7 +1157,7 @@ function initWeekly() {
   $("#wSave").onclick = () => {
     const all = loadJ(WKEY, []), prev = all.find((x) => x.week === $("#w_week").value);
     const list = all.filter((x) => x !== prev);
-    list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])), ...(prev?.up ? { up: prev.up } : {}) });
+    list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])), ...(prev?.up ? { up: prev.up } : {}), at: new Date().toISOString() });
     if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
   };
   const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
@@ -1288,7 +1359,7 @@ function evWeekNote() {
   $("#ev_week").textContent = n ? (en ? `Practicum week ${n}` : `Minggu praktikum ke-${n}`) : (en ? "Set the practicum start date in Attendance to show the week." : "Tetapkan tarikh mula praktikum dalam Kehadiran untuk melihat minggu.");
 }
 function initEvidenceUi() {
-  initEvidence(async () => { await loadEv(); if (location.hash === "#evidence") renderEvidence(); if (location.hash === "#portfolio") renderPortfolio(); });
+  initEvidence(async () => { await loadEv(); if (!location.hash || location.hash === "#home") renderWeekFeed(); if (location.hash === "#evidence") renderEvidence(); if (location.hash === "#portfolio") renderPortfolio(); });
   $("#ev_date").value = iso(new Date());
   $("#ev_date").onchange = evWeekNote;
   $("#ev_item").onchange = () => ($("#ev_subBox").hidden = $("#ev_item").value !== "4");
@@ -1661,7 +1732,7 @@ function init() {
   initEvidenceUi();
   initUploads();
   initJList();
-  initViews();
+  initViews(); initWeekFeed();
   initI18n();
   initCloudUi();
 }
