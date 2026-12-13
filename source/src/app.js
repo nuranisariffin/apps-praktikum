@@ -13,7 +13,7 @@ import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
 import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
-import { initClassroom, showTimetable, showClasses, classroomReady, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
+import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -885,7 +885,7 @@ function show(v) {
   const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
-  if (v === "home") renderHomeTop();
+  if (v === "home") { renderHomeTop(); renderHomeTT(); }
   if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "attend") renderAttend();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
@@ -1748,7 +1748,7 @@ function onCloudRemote() {
   const a = document.activeElement;
   if (a && a.matches?.("input,textarea,select,[contenteditable]") && a.closest("#v-" + v)) return; // don't disturb typing
   if (v === "home" || v === "list") renderLists();
-  if (v === "home") renderHomeTop();
+  if (v === "home") { renderHomeTop(); renderHomeTT(); }
   if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }

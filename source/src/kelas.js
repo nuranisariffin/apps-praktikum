@@ -88,3 +88,24 @@ export async function photoFlush() {
   } finally { flushing = false; }
 }
 addEventListener("online", () => photoFlush());
+
+// A whole picture (e.g. the school's timetable), at most 2000 px and under ~750 KB.
+export async function fitPhoto(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    for (const [max, q] of [[2000, 0.85], [1700, 0.8], [1400, 0.75], [1200, 0.7], [1000, 0.65]]) {
+      const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(im, 0, 0, c.width, c.height);
+      const d = c.toDataURL("image/jpeg", q);
+      if (d.length < 750 * 1024) return d;
+    }
+    throw new Error("Gambar terlalu besar.");
+  } finally { URL.revokeObjectURL(url); }
+}

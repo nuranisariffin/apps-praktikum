@@ -3,7 +3,7 @@
 // Pupils' photos: kelas.js (IndexedDB + cloud users/{uid}/stp).
 import html2pdf from "html2pdf.js";
 import { uiLang } from "./i18n.js";
-import { squarePhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush } from "./kelas.js";
+import { squarePhoto, fitPhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush } from "./kelas.js";
 
 export const TKEY = "rph_jadual", KKEY = "rph_kelas";
 const $ = (s) => document.querySelector(s);
@@ -50,11 +50,9 @@ const cellOf = (d, k) => TT.cells[`${d}_${k}`];
 const same = (a, b) => a && b && (a.mp || "") === (b.mp || "") && (a.kls || "") === (b.kls || "") && (a.note || "") === (b.note || "");
 const filled = (c) => c && (c.mp || c.kls || c.note);
 
-function renderTT() {
-  TT = loadTT();
-  const days = [...TT.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
-  const col = subjColors(), now = new Date(), today = now.getDay(), nowM = now.getHours() * 60 + now.getMinutes();
-  $("#ttTitle").textContent = TT.title || "";
+const sortedDays = () => [...TT.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+function tableHtml(editing, col) {
+  const days = sortedDays(), now = new Date(), today = now.getDay(), nowM = now.getHours() * 60 + now.getMinutes();
   const head = `<tr><th class="day">${en() ? "Day" : "Hari"}</th>${TT.slots.map((s, i) => `<th>${s.brk ? (en() ? "Break" : "Rehat") : `${TT.slots.slice(0, i + 1).filter((x) => !x.brk).length}`}<small>${t12(s.s)}–${t12(s.e)}</small></th>`).join("")}</tr>`;
   const rows = days.map((d, ri) => {
     let tds = "";
@@ -63,27 +61,34 @@ function renderTT() {
       if (s.brk) { if (ri === 0) tds += `<td class="brk" rowspan="${days.length}">${en() ? "BREAK" : "REHAT"}</td>`; continue; }
       const c = cellOf(d, s.k);
       let span = 1;
-      if (!ttEditing && filled(c)) while (TT.slots[i + span] && !TT.slots[i + span].brk && same(c, cellOf(d, TT.slots[i + span].k))) span++;
+      if (!editing && filled(c)) while (TT.slots[i + span] && !TT.slots[i + span].brk && same(c, cellOf(d, TT.slots[i + span].k))) span++;
       const end = TT.slots[i + span - 1].e;
       const isNow = d === today && nowM >= toMin(s.s) && nowM < toMin(end);
       const cl = filled(c) ? col[(c.mp || "").trim().toLowerCase()] : null;
       const st = cl ? ` style="background:${cl[0]};color:${cl[1]}"` : "";
       const sel = ttSel && ttSel.d === d && ttSel.k === s.k ? " sel" : "";
-      tds += `<td data-d="${d}" data-k="${s.k}"${span > 1 ? ` colspan="${span}"` : ""} class="${filled(c) ? "" : "tt-e"}${isNow ? " now" : ""}${sel}"${st}>${filled(c) ? `<b>${esc(c.mp)}</b><span>${esc(c.kls)}</span>${c.note ? `<i>${esc(c.note)}</i>` : ""}` : ttEditing ? "+" : ""}</td>`;
+      tds += `<td data-d="${d}" data-k="${s.k}"${span > 1 ? ` colspan="${span}"` : ""} class="${filled(c) ? "" : "tt-e"}${isNow ? " now" : ""}${sel}"${st}>${filled(c) ? `<b>${esc(c.mp)}</b><span>${esc(c.kls)}</span>${c.note ? `<i>${esc(c.note)}</i>` : ""}` : editing ? "+" : ""}</td>`;
       i += span - 1;
     }
     return `<tr class="${d === today ? "today" : ""}"><th class="day">${dayName(d)}</th>${tds}</tr>`;
   }).join("");
+  return `<thead>${head}</thead><tbody>${rows}</tbody>`;
+}
+function renderTT() {
+  TT = loadTT();
+  const days = sortedDays(), col = subjColors();
+  $("#ttTitle").textContent = TT.title || "";
   const tb = $("#ttTable");
-  tb.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+  tb.innerHTML = tableHtml(ttEditing, col);
   tb.classList.toggle("editing", ttEditing);
   $("#ttLegend").innerHTML = Object.entries(col).map(([s, c]) => {
     const n = TT.slots.filter((x) => !x.brk).reduce((a, x) => a + days.filter((d) => (cellOf(d, x.k)?.mp || "").trim().toLowerCase() === s).length, 0);
     const label = liveCells().find((x) => (x.mp || "").trim().toLowerCase() === s)?.mp.trim();
     return `<span style="background:${c[0]};color:${c[1]}">${esc(label)} · ${n} ${en() ? "periods" : "waktu"}</span>`;
   }).join("");
-  renderToday(col);
+  renderToday(col, $("#ttToday"));
   if (ttEditing) renderTTSettings();
+  renderImgBox();
 }
 function todayItems(d) {
   const out = [];
@@ -95,8 +100,8 @@ function todayItems(d) {
   }
   return out;
 }
-function renderToday(col) {
-  const box = $("#ttToday"), now = new Date(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
+function renderToday(col, box) {
+  const now = new Date(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
   if (!TT.days.includes(d)) { box.innerHTML = ""; return; }
   const items = todayItems(d);
   if (!items.length) { box.innerHTML = ""; return; }
@@ -113,6 +118,84 @@ function renderTTSettings() {
   let n = 0;
   $("#tt_slots").innerHTML = TT.slots.map((s, i) => `<div class="tt-slot" data-i="${i}"><span class="n">${s.brk ? (en() ? "Break" : "Rehat") : `${en() ? "Period" : "Waktu"} ${++n}`}</span><input type="time" data-f="s" value="${s.s}"> – <input type="time" data-f="e" value="${s.e}"><label class="chk"><input type="checkbox" data-f="brk" ${s.brk ? "checked" : ""}> ${en() ? "Break" : "Rehat"}</label><button type="button" data-slotdel="${i}" title="Buang">🗑</button></div>`).join("");
 }
+// ---------- Uploaded timetable picture + home page box ----------
+const IMG_ID = "jadual_img";
+const ttImg = () => (TT.img && PH[IMG_ID] ? PH[IMG_ID].img : null);
+function wantImg() {
+  if (!TT.img || (PH[IMG_ID] && (PH[IMG_ID].u || 0) >= TT.img) || asked.has(IMG_ID + TT.img)) return;
+  asked.add(IMG_ID + TT.img);
+  photoFetch(IMG_ID, TT.img).then((r) => { if (r) { PH[IMG_ID] = r; renderHomeTT(); if (location.hash === "#timetable") renderImgBox(); } });
+}
+const hasTable = () => liveCells().some(filled);
+function renderImgBox() {
+  const img = ttImg();
+  $("#ttImgPrev").innerHTML = img ? `<img src="${img}" alt="Jadual">` : "";
+  $("#ttImgDel").hidden = !TT.img;
+  $("#ttHomeOpt").hidden = !(TT.img && hasTable());
+  for (const r of document.querySelectorAll('input[name="tthome"]')) r.checked = r.value === (TT.home || "img");
+  if (TT.img && !ttEditing) $("#ttImgBox").open = $("#ttImgBox").open || false;
+  wantImg();
+}
+export function renderHomeTT() {
+  const box = $("#homeTT"); if (!box) return;
+  TT = loadTT();
+  const img = ttImg(), table = hasTable();
+  const useImg = TT.img && (!table || (TT.home || "img") === "img");
+  const head = (btns) => `<div class="hh"><h2>🗓 ${esc(TT.title) || (en() ? "My class timetable" : "Jadual Kelas Saya")}</h2>${btns}</div>`;
+  if (useImg) {
+    box.innerHTML = head(`<button type="button" class="sun" data-go="timetable">${en() ? "Edit" : "Ubah"}</button>`) + `<div class="tt-img">${img ? `<img src="${img}" alt="Jadual" data-zoom="1">` : `<div class="empty">${en() ? "Loading timetable picture…" : "Memuatkan gambar jadual…"}</div>`}</div>`;
+    wantImg();
+  } else if (table) {
+    const col = subjColors();
+    box.innerHTML = head(`<button type="button" class="sun" data-go="timetable">${en() ? "Edit" : "Ubah"}</button>`) + `<div class="tt-today" id="homeToday"></div><div class="tt-wrap"><table class="tt">${tableHtml(false, col)}</table></div>`;
+    renderToday(col, $("#homeToday"));
+  } else {
+    box.innerHTML = head("") + `<div class="empty">${en() ? "Your class timetable will appear here." : "Jadual kelas anda akan dipaparkan di sini."}<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="primary" data-go="timetable" data-ttedit="1">✏️ ${en() ? "Fill in timetable" : "Isi jadual"}</button><button type="button" class="sun" data-ttup="1">📤 ${en() ? "Upload timetable" : "Muat naik jadual"}</button></div></div>`;
+  }
+}
+let pdfjsP = null;
+function pdfjsLib() {
+  return (pdfjsP ||= new Promise((res, rej) => {
+    if (window.pdfjsLib) return res(window.pdfjsLib);
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+    s.onload = () => { const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; res(L); };
+    s.onerror = () => { pdfjsP = null; rej(new Error("Pembaca PDF tidak dapat dimuatkan (perlu internet).")); };
+    document.head.appendChild(s);
+  }));
+}
+async function pdfFirstPage(file) {
+  const L = await pdfjsLib();
+  const pdf = await L.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pg = await pdf.getPage(1), vp0 = pg.getViewport({ scale: 1 });
+  const vp = pg.getViewport({ scale: Math.min(3, 2200 / Math.max(vp0.width, vp0.height)) });
+  const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: vp }).promise;
+  return new Promise((res) => c.toBlob(res, "image/png"));
+}
+async function uploadImg(file) {
+  const msg = $("#ttImgMsg");
+  msg.textContent = "⏳…";
+  try {
+    const blob = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name) ? await pdfFirstPage(file) : file;
+    const img = await fitPhoto(blob);
+    const u = await photoPut(IMG_ID, img);
+    PH[IMG_ID] = { id: IMG_ID, img, u };
+    TT = loadTT(); TT.img = u; TT.home = "img"; saveTT();
+    msg.textContent = en() ? "Saved ✓ It now shows on the Home page." : "Disimpan ✓ Kini dipaparkan di halaman Utama.";
+  } catch (e) { console.error(e); msg.textContent = e.message || (en() ? "Could not read this file." : "Fail ini tidak dapat dibaca."); }
+  if (location.hash === "#timetable") renderTT();
+  renderHomeTT();
+}
+function zoomImg(src) {
+  const o = document.createElement("div");
+  o.className = "kl-ed"; o.style.cursor = "zoom-out";
+  o.innerHTML = `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:12px;background:#fff">`;
+  o.onclick = () => o.remove();
+  document.body.appendChild(o);
+}
+
 function openCell(d, k) {
   ttSel = { d, k };
   const c = cellOf(d, k) || {}, s = TT.slots.find((x) => x.k === k);
@@ -207,6 +290,21 @@ function initTT() {
     const b = e.target.closest("[data-slotdel]"); if (!b) return;
     TT.slots.splice(Number(b.dataset.slotdel), 1); pruneCells(); saveTT(); renderTT();
   });
+  $("#ttImgUp").onclick = () => $("#ttImgIn").click();
+  $("#ttImgCam").onclick = () => $("#ttImgCamIn").click();
+  for (const id of ["#ttImgIn", "#ttImgCamIn"]) $(id).onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) uploadImg(f); };
+  $("#ttImgDel").onclick = async () => { TT = loadTT(); delete TT.img; delete TT.home; saveTT(); delete PH[IMG_ID]; await photoDel(IMG_ID); $("#ttImgMsg").textContent = ""; renderTT(); renderHomeTT(); };
+  $("#ttHomeOpt").onchange = (e) => { if (e.target.name === "tthome") { TT.home = e.target.value; saveTT(); renderHomeTT(); } };
+  const home = $("#homeTT");
+  home.addEventListener("click", (e) => {
+    if (e.target.closest("[data-ttup]")) { $("#ttImgIn").click(); return; }
+    if (e.target.closest("[data-ttedit]")) { setTimeout(() => setMode(true)); return; }
+    const z = e.target.closest("[data-zoom]"); if (z) { zoomImg(z.src); return; }
+    const k = e.target.closest("[data-kls]"); if (k?.dataset.kls) { openClassByName(k.dataset.kls); return; }
+    const td = e.target.closest("td[data-k]");
+    if (td) { const c = cellOf(Number(td.dataset.d), td.dataset.k); if (!(c?.kls && openClassByName(c.kls))) go("timetable"); }
+  });
+  $("#ttImgPrev").addEventListener("click", (e) => { const i = e.target.closest("img"); if (i) zoomImg(i.src); });
   $("#tt_addSlot").onclick = () => {
     const last = TT.slots[TT.slots.length - 1], len = last ? toMin(last.e) - toMin(last.s) : 30, st = last ? last.e : "07:30";
     TT.slots.push({ k: rid(), s: st, e: toT(toMin(st) + (last?.brk ? 30 : len)) }); saveTT(); renderTT();
@@ -356,6 +454,7 @@ export async function initClassroom(goFn) {
   initTT(); initKL();
   try { PH = await photoAll(); } catch (e) { console.error(e); PH = {}; }
   if (location.hash === "#classes") renderKL();
+  renderHomeTT();
 }
 export function showTimetable() { renderTT(); }
 export function showClasses() { closeEd(); renderKL(); }
