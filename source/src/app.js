@@ -655,22 +655,76 @@ const jName = (it, ext) => `Jurnal_Harian_${(it.f.mp || "").replace(/\W+/g, "_")
 function renderJList() {
   const en = uiLang() === "en";
   const q = ($("#jSearch").value || "").toLowerCase();
-  const all = loadH().filter(hasJ).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
+  const all = loadH().filter(hasJAny).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
   const list = all.filter((it) => !q || (JSON.stringify(it.f) + JSON.stringify(it.d.jurnal)).toLowerCase().includes(q));
   $("#jCount").textContent = `(${all.length})`;
   const sel = $("#jSel").value;
   $("#jList").innerHTML = list.length ? list.map((it) => {
-    const dt = pd(rphDay(it)), j = it.d.jurnal;
+    const dt = pd(rphDay(it)), j = it.d.jurnal || {};
     const day = it.f.hari ? esc(it.f.hari.slice(0, 3).toUpperCase()) : HARI[dt.getDay()];
     return `<div class="jli ${it.id === sel ? "on" : ""}" data-jid="${it.id}" role="button" tabindex="0">
       <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
-      <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><span class="note">${esc(j.pemerhatian || j.penilaian || "")}</span></div>
-      <div class="jbtns"><button type="button" class="sun" data-jword="${it.id}">Word</button><button type="button" class="pink" data-jpdf="${it.id}">PDF</button></div></div>`;
+      <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><span class="note">${it.jup ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(it.jup.name)}` : esc(j.pemerhatian || j.penilaian || "")}</span></div>
+      <div class="jbtns">${it.jup ? `<button type="button" class="teal" data-jown="${it.id}">📎 ${it.jup.kind === "pdf" ? "PDF" : "Word"}</button>` : ""}${hasJ(it) ? `<button type="button" class="sun" data-jword="${it.id}">Word</button><button type="button" class="pink" data-jpdf="${it.id}">PDF</button>` : ""}</div></div>`;
   }).join("") : `<div class="empty">${q ? (en ? "No journal found." : "Tiada jurnal dijumpai.") : (en ? "No reflective journal yet. Fill one in above and press Save." : "Belum ada jurnal refleksi. Isi di atas dan tekan Simpan refleksi.")}</div>`;
 }
+function downloadOwn(up) {
+  return fileGet(up.id).then((b) => {
+    if (b) downloadBytes(b, up.name, up.kind === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    else alert("Fail tidak dijumpai dalam peranti ini atau awan.");
+  });
+}
+function renderJVer() {
+  const it = loadH().find((x) => x.id === $("#jSel").value);
+  const box = $("#jver"), en = uiLang() === "en";
+  if (!it) { box.innerHTML = ""; box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = (it.jup
+    ? `<div class="upfile">📎 <b>${esc(it.jup.name)}</b> <span class="note">(${fmtSize(it.jup.size)})</span>
+        <div class="row"><button type="button" class="sun" id="jupGet">${en ? "Download" : "Muat turun"}</button>
+        <label class="btnlike teal">${en ? "Replace" : "Ganti"}<input type="file" id="jupFile" accept=".docx,.pdf" hidden></label>
+        <button type="button" class="pink" id="jupDel">${en ? "Remove (use the form above)" : "Buang (guna borang di atas)"}</button></div>
+        <p class="note">${en ? "Your edited journal for this lesson is used in the e-Portfolio." : "Jurnal yang anda edit untuk kelas ini akan digunakan dalam e-Portfolio."}</p></div>`
+    : `<p class="note">${en ? "Edited this daily journal in Word? Upload your version (Word or PDF) for this lesson so the e-Portfolio uses it." : "Sudah edit jurnal harian ini dalam Word? Muat naik versi anda (Word atau PDF) untuk kelas ini supaya e-Portfolio guna versi anda."}</p>
+       <label class="btnlike teal">📎 ${en ? "Upload my journal" : "Muat naik jurnal saya"}<input type="file" id="jupFile" accept=".docx,.pdf" hidden></label>`)
+    + ` <span class="note" id="jupMsg"></span>`;
+}
+function initJVer() {
+  $("#jver").addEventListener("change", async (e) => {
+    if (e.target.id !== "jupFile" || !e.target.files[0]) return;
+    const id = $("#jSel").value, en = uiLang() === "en";
+    $("#jupMsg").textContent = "⏳";
+    try {
+      const up = await fileSave(e.target.files[0]);
+      const h = loadH(), it = h.find((x) => x.id === id);
+      if (!it) return;
+      const old = it.jup?.id;
+      it.jup = up; it.jurnalSaved = true;
+      saveH(h);
+      if (old) fileDrop(old);
+      renderJVer(); renderJList();
+      $("#jupMsg").textContent = en ? "Uploaded ✓" : "Dimuat naik ✓";
+    } catch (err) { $("#jupMsg").textContent = err.message || String(err); }
+  });
+  $("#jver").addEventListener("click", (e) => {
+    const it = loadH().find((x) => x.id === $("#jSel").value);
+    if (!it?.jup) return;
+    if (e.target.id === "jupGet") downloadOwn(it.jup);
+    if (e.target.id === "jupDel") {
+      const b = e.target;
+      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = uiLang() === "en" ? "Sure?" : "Pasti?"; return; }
+      const h = loadH(), x = h.find((y) => y.id === it.id);
+      fileDrop(x.jup.id); delete x.jup; x.jurnalSaved = hasJ(x);
+      saveH(h); renderJVer(); renderJList();
+    }
+  });
+}
 function initJList() {
+  initJVer();
   $("#jSearch").addEventListener("input", renderJList);
-  $("#jList").addEventListener("click", (e) => {
+  $("#jList").addEventListener("click", async (e) => {
+    const own = e.target.closest("[data-jown]");
+    if (own) { e.stopPropagation(); const it = loadH().find((x) => x.id === own.dataset.jown); if (it?.jup) downloadOwn(it.jup); return; }
     const w = e.target.closest("[data-jword]"), p = e.target.closest("[data-jpdf]");
     const id = (w || p)?.dataset.jword || (w || p)?.dataset.jpdf;
     if (id) {
@@ -688,6 +742,7 @@ function initJList() {
   $("#jList").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.jid) e.target.click(); });
 }
 function loadJournal() {
+  setTimeout(renderJVer);
   const it = loadH().find((x) => x.id === $("#jSel").value);
   const j = it?.d?.jurnal || {};
   JK.forEach((k) => ($("#j_" + k).value = j[k] || ""));
@@ -1216,13 +1271,14 @@ const evFigHtml = (list) => list.map(({ r, caption }) => {
 const PKEY = "rph_portfolio";
 const rphHtml = (it) => it.html || (isV3(it.f) ? renderFormat3(it.d, it.f) : it.f.format === "v2" ? renderFormat2(it.d, it.f) : renderFormat1(it.d, it.f));
 const rphDay = (it) => parseTarikh(it.f?.tarikh) || (it.at || "").slice(0, 10);
-const hasJ = (it) => it.d?.jurnal && JK.some((k) => it.d.jurnal[k]);
+const hasJ = (it) => !!(it.d?.jurnal && JK.some((k) => it.d.jurnal[k]));
+const hasJAny = (it) => hasJ(it) || !!it.jup;
 function pfData() {
   const p = loadJ(PKEY, {});
   const ai = attInfo();
   const info = { name: ai.name || "", matric: ai.id || "", phone: p.phone || "", email: p.email || "", centre: p.centre || "", semester: p.semester || "" };
   const h = loadH().slice().sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? -1 : 1));
-  const daily = h.filter(hasJ);
+  const daily = h.filter(hasJAny);
   const weekly = loadJ(WKEY, []).filter((w) => WF.some((k) => w[k])).sort((a, b) => (a.week < b.week ? -1 : 1));
   const att = loadJ(AKEY, []);
   const count = { 2: att.length, 5: h.length, 6: daily.length, 7: weekly.length };
@@ -1294,7 +1350,16 @@ async function pfWord(e) {
       }
       content[5].push({ bytes: await toBytes(await htmlToDocx(rphHtml(it), it.f.format || "v1")), title: rphTitle(it, ms) });
     }
-    for (const it of D.daily) content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
+    for (const it of D.daily) {
+      if (it.jup) {
+        const fb = await fileGet(it.jup.id);
+        if (fb && it.jup.kind === "docx") { content[6].push({ bytes: fb, title: rphTitle(it, ms) }); continue; }
+        if (fb && it.jup.kind === "pdf") { content[6].push({ pages: await pdfPageImages(fb), title: rphTitle(it, ms) }); continue; }
+        missing.push(it.jup.name);
+        if (!hasJ(it)) continue;
+      }
+      content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
+    }
     for (const w of D.weekly) content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
     btn.textContent = "⏳ Menggabungkan…";
     const ev = evForPortfolio(ms), evidence = {};
@@ -1360,7 +1425,10 @@ async function pfPdf(e) {
     const docsFor = {
       2: D.att.length ? [{ html: attendDoc() }] : [],
       5: D.h.filter((it) => !it.upOnly || it.up).map((it) => (it.up ? { up: it, html: it.upOnly ? "" : rphHtml(it), title: rphTitle(it, ms) } : { html: rphHtml(it), title: rphTitle(it, ms) })),
-      6: D.daily.map((it) => ({ html: dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms), title: rphTitle(it, ms) })),
+      6: D.daily.map((it) => {
+        const html = hasJ(it) ? dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms) : "";
+        return it.jup ? { up: { up: it.jup, upOnly: !hasJ(it) }, html, title: rphTitle(it, ms) } : { html, title: rphTitle(it, ms) };
+      }),
       7: D.weekly.map((w) => ({ html: weeklyDocOf(w, ms), title: weekTitle(w, ms) })),
     };
     S.titles.forEach((t, i) => {
