@@ -430,7 +430,8 @@ export async function portfolioDocx(opts, content) {
     body.insertBefore(sectBreak(), sect);
     docs.forEach((x, i) => {
       const bm = `_PfDoc${n}_${i + 1}`;
-      for (const node of importDocx(M, x.bytes, { dict: x.translate ? dict : null, bookmark: bm })) body.insertBefore(node, sect);
+      const nodes = x.pages ? pagePics(M, x.pages, sect, bm) : importDocx(M, x.bytes, { dict: x.translate ? dict : null, bookmark: bm });
+      for (const node of nodes) body.insertBefore(node, sect);
       if (x.title) toc.push({ lvl: 2, title: x.title, bm });
     });
     prevSection = true;
@@ -488,6 +489,28 @@ export async function portfolioDocx(opts, content) {
 
 // Evidence photos under a divider heading: picture centred (at most 15 x 10.5 cm), caption below.
 const PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+function picPara(M, f, maxW, maxH, pPr) {
+  const k = M.uid();
+  const name = `media/pf_ev${k}.jpg`;
+  M.files["word/" + name] = f.bytes;
+  M.ensureDefault("jpg", "image/jpeg");
+  const rid = M.addRel(M.rels, IMG_T, name);
+  let wcm = maxW, hcm = (maxW * f.h) / f.w;
+  if (hcm > maxH) { hcm = maxH; wcm = (maxH * f.w) / f.h; }
+  const cx = Math.round(wcm * 360000), cy = Math.round(hcm * 360000);
+  const xml = `<w:p xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}" xmlns:a="${A}" xmlns:pic="${PIC}"><w:pPr>${pPr}</w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Gambar ${k}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="${PIC}"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="gambar${k}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  return M.doc.importNode(new DOMParser().parseFromString(xml, "application/xml").documentElement, true);
+}
+// Pages of an uploaded PDF, one picture per page, ending its own section.
+function pagePics(M, pages, sect, bookmark) {
+  const nodes = pages.map((pg, i) => picPara(M, pg, 15.9, 24.6, `${i ? "<w:pageBreakBefore/>" : ""}<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:hanging="0"/><w:jc w:val="center"/>`));
+  if (!nodes.length) return nodes;
+  const sp = sect.cloneNode(true);
+  completeHeaders(M, sp);
+  setPPr(nodes[nodes.length - 1], sp);
+  if (bookmark) addBookmark(M, nodes[0], bookmark);
+  return nodes;
+}
 function figures(M, list) {
   const doc = M.doc, out = [];
   list.forEach((f) => {

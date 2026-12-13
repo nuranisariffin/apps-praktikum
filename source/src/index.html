@@ -253,6 +253,13 @@ label.pfi{display:flex;flex-direction:row;align-items:flex-start;gap:10px;paddin
 .pfi .tx{display:flex;flex-direction:column;gap:2px}
 .pfi .tx small{font-size:.82rem}
 #v-portfolio h3{margin:16px 0 6px}
+.myver{border:2px dashed #a9cf98;border-radius:16px;padding:10px 14px;margin:8px 0 14px;background:#f6fbf2}
+.myver p{margin:4px 0}.myver .row{margin-top:8px}
+.btnlike{display:inline-flex;align-items:center;gap:6px;position:relative;font-size:16px;font-weight:600;min-height:46px;padding:10px 20px;border-radius:16px;border:3px solid var(--gd,#1f3a2f);cursor:pointer;color:var(--ink);background:#fff;box-shadow:0 5px 0 var(--gd,#1f3a2f)}
+.btnlike.teal{background:#7fe0b8}
+#result.uponly>.row,#result.uponly>.note,#result.uponly .paper{display:none}
+.upnew{margin:0 0 12px;padding:10px 14px;border:2px solid #dfe7d6;border-radius:14px;background:#fbfdf8}
+.upnew summary{font-weight:700;cursor:pointer}
 .evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .evcard{margin:0;border:2px solid #dfe7d6;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
 .evcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef3e8}
@@ -479,6 +486,7 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
         <button type="button" class="pink" id="edit">Ubah maklumat</button>
       </div>
       <p class="note no-print">Klik pada mana-mana teks dalam RPH untuk menyuntingnya. Perubahan disimpan secara automatik. Kandungan AI ialah draf: semak SK/SP dengan DSKP.</p>
+      <div class="myver no-print" id="myver"></div>
       <div class="paper"><div id="doc" contenteditable="true" spellcheck="false"></div></div>
     </div>
   </section>
@@ -488,8 +496,19 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
     <button type="button" class="back" data-go="home">← Utama</button>
     <div class="panel"><h2><span class="num">📁</span> Senarai RPH</h2>
       <input id="search" placeholder="Cari subjek, tahun atau topik…" style="width:100%;margin-bottom:12px">
+      <details class="upnew"><summary>📎 Muat naik RPH sendiri (Word atau PDF)</summary>
+        <p class="note">Untuk RPH yang anda tulis atau edit sendiri. RPH ini masuk ke senarai dan ke e-Portfolio mengikut tarikh kelas. Untuk menggantikan draf AI, buka RPH itu dan guna butang "Muat naik versi saya".</p>
+        <div class="grid">
+          <label>Mata pelajaran *<input id="un_mp" placeholder="cth. Sains"></label>
+          <label>Tahun / Kelas<input id="un_tahun" placeholder="cth. Tahun 4 Bestari"></label>
+          <label>Topik *<input id="un_topik"></label>
+          <label>Tarikh kelas *<input type="date" id="un_date"></label>
+          <label class="full">Fail RPH (.docx atau .pdf) *<input type="file" id="un_file" accept=".docx,.pdf"></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button type="button" class="primary" id="upNew">Tambah RPH</button><span class="note" id="unMsg"></span></div>
+      </details>
       <div class="rlist" id="all"></div>
-      <p class="note">RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.</p>
+      <p class="note">Senarai disusun mengikut tarikh kelas. RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.</p>
     </div>
   </section>
 

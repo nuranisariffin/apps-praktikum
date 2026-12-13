@@ -369,6 +369,35 @@ export async function evImage(id) {
   return d.exists() ? d.data().d : null;
 }
 
+// ---------- Own lesson plan files (split into pieces under the 1 MiB document limit) ----------
+const PIECE = 700 * 1024;
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+export async function fileUpload(id, meta, bytes) {
+  if (!evReady()) throw new Error("offline");
+  const base = `users/${user.uid}`, s = b64(bytes), n = Math.ceil(s.length / PIECE) || 1;
+  for (let i = 0; i < n; i++) await setDoc(doc(db, base, "rphc", `${id}_${i}`), { d: s.slice(i * PIECE, (i + 1) * PIECE) });
+  await setDoc(doc(db, base, "rphf", id), { ...meta, n, u: Date.now() });
+}
+export async function fileDownload(id) {
+  if (!evReady()) return null;
+  const base = `users/${user.uid}`;
+  const m = await getDoc(doc(db, base, "rphf", id));
+  if (!m.exists()) return null;
+  const { n, ...meta } = m.data();
+  let s = "";
+  for (let i = 0; i < n; i++) { const c = await getDoc(doc(db, base, "rphc", `${id}_${i}`)); if (!c.exists()) return null; s += c.data().d; }
+  return { meta, bytes: unb64(s) };
+}
+export async function fileDelete(id) {
+  if (!evReady()) throw new Error("offline");
+  const base = `users/${user.uid}`;
+  const m = await getDoc(doc(db, base, "rphf", id));
+  const n = m.exists() ? m.data().n || 0 : 0;
+  await deleteDoc(doc(db, base, "rphf", id));
+  for (let i = 0; i < n; i++) await deleteDoc(doc(db, base, "rphc", `${id}_${i}`));
+}
+
 // ---------- Admin: student accounts ----------
 let adminAuth = null;
 function secondaryAuth() {

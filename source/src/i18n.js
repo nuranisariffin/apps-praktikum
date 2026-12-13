@@ -32,6 +32,10 @@ const D = {
   "Pilih RPH yang sudah diajar, kemudian isi Langkah 7: Pemerhatian, Penilaian dan Tindakan. Refleksi disimpan bersama RPH dan dimasukkan dalam Word/PDF.": "Choose a lesson plan you have taught, then fill in Step 7: Observation, Evaluation and Actions. The reflection is saved with the lesson plan and included in Word/PDF.",
   "Pemerhatian": "Observation", "Penilaian": "Evaluation", "Tindakan Jangka Pendek": "Short-term action", "Tindakan Jangka Panjang": "Long-term action",
   "Simpan refleksi": "Save reflection", "Lihat RPH": "View lesson plan", "Muat turun Jurnal Harian (Word)": "Download Daily Journal (Word)",
+  "📎 Muat naik RPH sendiri (Word atau PDF)": "📎 Upload my own lesson plan (Word or PDF)",
+  "Untuk RPH yang anda tulis atau edit sendiri. RPH ini masuk ke senarai dan ke e-Portfolio mengikut tarikh kelas. Untuk menggantikan draf AI, buka RPH itu dan guna butang \"Muat naik versi saya\".": "For lesson plans you wrote or edited yourself. It goes into the list and the e-Portfolio by class date. To replace an AI draft, open that lesson plan and use \"Upload my version\".",
+  "Mata pelajaran *": "Subject *", "Tahun / Kelas": "Year / Class", "Tarikh kelas *": "Class date *", "Fail RPH (.docx atau .pdf) *": "Lesson plan file (.docx or .pdf) *", "Tambah RPH": "Add lesson plan",
+  "Senarai disusun mengikut tarikh kelas. RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.": "Sorted by class date. Lesson plans are stored in this device's browser. Download Word/PDF to keep a permanent copy.",
   "Galeri Evidens": "Evidence Gallery", "📷 Galeri evidens": "📷 Evidence gallery", "← e-Portfolio": "← e-Portfolio",
   "Muat naik gambar PdP, BBM, hasil kerja murid atau borang yang telah ditandatangani. Gambar dikecilkan secara automatik, disimpan dalam akaun awan anda, dan dimasukkan ke dalam e-Portfolio di bawah item yang dipilih, bersama kapsyen.":
     "Upload photos of lessons, teaching materials, pupils' work or signed forms. Photos are shrunk automatically, stored in your cloud account and placed in the e-Portfolio under the chosen item, with a caption.",

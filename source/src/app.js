@@ -5,6 +5,8 @@ import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import { ITEMS as PF_ITEMS, portfolioDocx, skeletonHtml } from "./portfolio.js";
 import { PDFDocument } from "pdf-lib";
+import { fileSave, fileDrop, fileGet, filesClear, flush as filesFlush } from "./files.js";
+import { renderAsync as renderDocx } from "docx-preview";
 import { initEvidence, evList, evAdd, evUpdate, evRemove, evClear, flush as evFlush, applyRemote as evApplyRemote } from "./evidence.js";
 import { initI18n, uiLang } from "./i18n.js";
 import OUM_LOGO from "./oum-logo.png";
@@ -583,6 +585,7 @@ function saveNew(d, f) {
   current = Date.now().toString(36);
   h.unshift({ id: current, at: new Date().toISOString(), d, f, html: null });
   saveH(h.slice(0, 50));
+  setTimeout(renderMyVer);
 }
 function saveEdits() {
   if (!current) return;
@@ -593,8 +596,10 @@ function openItem(id) {
   const it = loadH().find((x) => x.id === id);
   if (!it) return;
   current = id;
+  if (it.upOnly) { $("#doc").innerHTML = "<p></p>"; show("result"); renderMyVer(); return; }
   fillForm(it.f);
   if (it.html) { $("#doc").innerHTML = it.html; show("result"); } else render(it.d, it.f);
+  renderMyVer();
 }
 function fillForm(f) {
   for (const id of FIELDS) if ($("#" + id) && f[id] !== undefined) $("#" + id).value = f[id];
@@ -605,14 +610,14 @@ function fillForm(f) {
 }
 const HARI = ["AHD", "ISN", "SEL", "RAB", "KHA", "JUM", "SAB"], BLN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
 function itemHtml(it) {
-  const dt = new Date(it.at);
+  const dt = pd(rphDay(it));
   const day = it.f.hari ? esc(it.f.hari.slice(0, 3).toUpperCase()) : HARI[dt.getDay()];
   const title = `RPH ${esc(it.f.mp)} ${esc(it.f.tahun)}`;
   const sub = esc([it.f.topik, it.f.tajuk].filter(Boolean).join(": "));
   return `<div class="ritem" data-id="${it.id}" role="button" tabindex="0">
     <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
     <div class="rtext"><b>${title}</b><span>${sub}</span></div>
-    <span class="chip">✓ ${isV3(it.f) ? "V2 English" : it.f.format === "v2" ? "V2 BM" : "Format 1"}</span>
+    <span class="chip">${it.upOnly ? "📎 Fail sendiri" : `✓ ${isV3(it.f) ? "V2 English" : it.f.format === "v2" ? "V2 BM" : "Format 1"}`}${it.up && !it.upOnly ? " · 📎 Versi saya" : ""}</span>
     <button type="button" class="dots" data-del="${it.id}" title="Padam" aria-label="Padam">🗑</button></div>`;
 }
 function weekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
@@ -631,7 +636,7 @@ function renderLists() {
       <span class="st ${done ? "" : "w"}">${done ? "✓ Refleksi siap" : "Refleksi belum diisi"}</span></div>`;
   }).join("") : `<div class="empty">Belum ada RPH minggu ini. Klik <b>Cipta RPH</b> untuk mula.</div>`;
   const q = ($("#search").value || "").toLowerCase();
-  const all = h.filter((it) => !q || JSON.stringify(it.f).toLowerCase().includes(q));
+  const all = h.filter((it) => !q || JSON.stringify(it.f).toLowerCase().includes(q)).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
   $("#all").innerHTML = all.length ? all.map(itemHtml).join("") : `<div class="empty">Tiada RPH dijumpai.</div>`;
 }
 const JK = ["pemerhatian", "penilaian", "jangka_pendek", "jangka_panjang"];
@@ -944,6 +949,145 @@ function initWeekly() {
   wLoad();
 }
 
+// ---------- Own (edited) lesson plans: Word or PDF uploaded by the student ----------
+const BLN_ALL = { jan: 1, feb: 2, mac: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, ogo: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dis: 12, dec: 12 };
+// Class date of a lesson plan, from the free-text "Tarikh" field (15 Januari 2027, 15/1/2027, 2027-01-15 ...)
+function parseTarikh(s) {
+  s = String(s || "").trim();
+  let m;
+  const out = (y, mo, d) => (y > 1999 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null);
+  if ((m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) return out(+m[1], +m[2], +m[3]);
+  if ((m = s.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/))) return out(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if ((m = s.match(/(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})/))) return out(+m[3], BLN_ALL[m[2].slice(0, 3).toLowerCase()] || 0, +m[1]);
+  return null;
+}
+const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+function renderMyVer() {
+  const it = loadH().find((x) => x.id === current);
+  const box = $("#myver");
+  $("#result").classList.toggle("uponly", !!it?.upOnly);
+  if (!it) { box.innerHTML = ""; return; }
+  const en = uiLang() === "en";
+  const head = it.upOnly ? `<p><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><br><span class="note">${en ? "Class date" : "Tarikh kelas"}: ${dmy(rphDay(it))}</span></p>` : "";
+  box.innerHTML = head + (it.up
+    ? `<div class="upfile">📎 <b>${esc(it.up.name)}</b> <span class="note">(${fmtSize(it.up.size)})</span>
+        <div class="row"><button type="button" class="sun" id="upGet">${en ? "Download" : "Muat turun"}</button>
+        <label class="btnlike teal">${en ? "Replace" : "Ganti"}<input type="file" id="upFile" accept=".docx,.pdf" hidden></label>
+        <button type="button" class="pink" id="upDel">${it.upOnly ? (en ? "Delete lesson plan" : "Padam RPH") : (en ? "Remove (use the AI version)" : "Buang (guna versi AI)")}</button></div>
+        <p class="note">${en ? "This version is used in the e-Portfolio." : "Versi ini yang akan digunakan dalam e-Portfolio."}</p></div>`
+    : `<p class="note">${en ? "Edited this lesson plan in Word? Upload your version (Word or PDF) so the e-Portfolio uses it instead of the AI draft." : "Sudah edit RPH ini dalam Word? Muat naik versi anda (Word atau PDF) supaya e-Portfolio guna versi anda, bukan draf AI."}</p>
+       <label class="btnlike teal">📎 ${en ? "Upload my version" : "Muat naik versi saya"}<input type="file" id="upFile" accept=".docx,.pdf" hidden></label>`)
+    + `<span class="note" id="upMsg"></span>`;
+}
+async function attachFile(id, file) {
+  const msg = (t) => { const m = $("#upMsg"); if (m) m.textContent = t; };
+  msg("⏳");
+  try {
+    const up = await fileSave(file);
+    const h = loadH(), it = h.find((x) => x.id === id);
+    if (!it) return;
+    const old = it.up?.id;
+    it.up = up;
+    saveH(h);
+    if (old) fileDrop(old);
+    renderMyVer();
+    msg(uiLang() === "en" ? "Uploaded ✓" : "Dimuat naik ✓");
+  } catch (e) { msg(e.message || String(e)); }
+}
+function downloadBytes(bytes, name, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function initUploads() {
+  $("#myver").addEventListener("change", (e) => { if (e.target.id === "upFile" && e.target.files[0]) attachFile(current, e.target.files[0]); });
+  $("#myver").addEventListener("click", async (e) => {
+    const it = loadH().find((x) => x.id === current);
+    if (!it?.up) return;
+    if (e.target.id === "upGet") {
+      const b = await fileGet(it.up.id);
+      if (b) downloadBytes(b, it.up.name, it.up.kind === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      else $("#upMsg").textContent = "Fail tidak dijumpai dalam peranti ini atau awan.";
+    }
+    if (e.target.id === "upDel") {
+      const b = e.target;
+      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = uiLang() === "en" ? "Sure?" : "Pasti?"; return; }
+      const h = loadH();
+      if (it.upOnly) { saveH(h.filter((x) => x.id !== it.id)); fileDrop(it.up.id); show("list"); return; }
+      const x = h.find((y) => y.id === it.id); fileDrop(x.up.id); delete x.up; saveH(h); renderMyVer();
+    }
+  });
+  $("#upNew").onclick = async () => {
+    const f = $("#un_file").files[0], en = uiLang() === "en";
+    const v = (id) => $("#" + id).value.trim();
+    if (!f || !v("un_mp") || !v("un_topik") || !v("un_date")) { $("#unMsg").textContent = en ? "Fill in subject, topic, class date and choose a file." : "Isi mata pelajaran, topik, tarikh kelas dan pilih fail."; return; }
+    $("#unMsg").textContent = "⏳";
+    try {
+      const up = await fileSave(f);
+      const h = loadH();
+      const d = pd(v("un_date"));
+      h.unshift({ id: Date.now().toString(36), at: new Date().toISOString(), upOnly: true, up, d: {}, html: null,
+        f: { format: "upload", mp: v("un_mp"), tahun: v("un_tahun"), topik: v("un_topik"), tajuk: "", tarikh: v("un_date"), hari: HARI_P[d.getDay()] } });
+      saveH(h);
+      for (const id of ["un_mp", "un_tahun", "un_topik"]) $("#" + id).value = "";
+      $("#un_file").value = "";
+      $("#unMsg").textContent = en ? "Lesson plan added ✓" : "RPH ditambah ✓";
+      renderLists();
+    } catch (e) { $("#unMsg").textContent = e.message || String(e); }
+  };
+}
+// PDF pages as pictures (for the Word portfolio). The PDF reader loads only when it is needed.
+let pdfjsP = null;
+function pdfjsLib() {
+  return (pdfjsP ||= new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+    s.onload = () => { const L = window.pdfjsLib; L.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; res(L); };
+    s.onerror = () => { pdfjsP = null; rej(new Error("Pembaca PDF tidak dapat dimuatkan (perlu internet).")); };
+    document.head.appendChild(s);
+  }));
+}
+async function pdfPageImages(bytes) {
+  const L = await pdfjsLib();
+  const pdf = await L.getDocument({ data: bytes.slice() }).promise;
+  const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const pg = await pdf.getPage(i);
+    const vp = pg.getViewport({ scale: 2 });
+    const c = document.createElement("canvas");
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    out.push({ bytes: b64ToBytes(c.toDataURL("image/jpeg", 0.88)), w: c.width, h: c.height });
+  }
+  return out;
+}
+// A Word file drawn as HTML (for the PDF portfolio)
+async function docxPdfBytes(bytes) {
+  const holder = document.createElement("div");
+  holder.style.cssText = "position:absolute;left:-10000px;top:0;background:#fff";
+  const box = document.createElement("div");
+  holder.appendChild(box);
+  document.body.appendChild(holder);
+  try {
+    await renderDocx(bytes, box, null, { inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: true, experimental: true, useBase64URL: true });
+    const st = document.createElement("style");
+    st.textContent = "section.docx{box-shadow:none!important;margin:0!important;page-break-after:always;overflow:hidden}";
+    box.prepend(st);
+    await Promise.all([...box.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+    const sec = box.querySelector("section.docx");
+    const wmm = sec ? sec.offsetWidth * 25.4 / 96 : 210;
+    holder.style.width = (sec ? sec.offsetWidth : 794) + "px";
+    return await html2pdf().set({
+      margin: 0, image: { type: "jpeg", quality: 0.95 },
+      html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+      jsPDF: { unit: "mm", format: wmm > 212 ? "letter" : "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"], avoid: ["tr"] },
+    }).from(box).outputPdf("arraybuffer");
+  } finally { holder.remove(); }
+}
+
 // ---------- Evidence gallery (Galeri Evidens) ----------
 let EV = [];
 const EV_ITEMS = [11, 8, 4, 3, 9, 10, 12, 13];
@@ -1033,7 +1177,7 @@ const evFigHtml = (list) => list.map(({ r, caption }) => {
 // ---------- e-Portfolio ----------
 const PKEY = "rph_portfolio";
 const rphHtml = (it) => it.html || (isV3(it.f) ? renderFormat3(it.d, it.f) : it.f.format === "v2" ? renderFormat2(it.d, it.f) : renderFormat1(it.d, it.f));
-const rphDay = (it) => (/^\d{4}-\d\d-\d\d/.test(it.f?.tarikh || "") ? it.f.tarikh : (it.at || "").slice(0, 10));
+const rphDay = (it) => parseTarikh(it.f?.tarikh) || (it.at || "").slice(0, 10);
 const hasJ = (it) => it.d?.jurnal && JK.some((k) => it.d.jurnal[k]);
 function pfData() {
   const p = loadJ(PKEY, {});
@@ -1100,8 +1244,16 @@ async function pfWord(e) {
       content[2].push({ bytes: await toBytes(await attendanceDocx(ws, attInfo(), logo)), translate: ms });
     }
     let i = 0;
+    const missing = [];
     for (const it of D.h) {
       btn.textContent = `⏳ RPH ${++i}/${D.h.length}…`;
+      if (it.up) {
+        const fb = await fileGet(it.up.id);
+        if (fb && it.up.kind === "docx") { content[5].push({ bytes: fb, title: rphTitle(it, ms) }); continue; }
+        if (fb && it.up.kind === "pdf") { content[5].push({ pages: await pdfPageImages(fb), title: rphTitle(it, ms) }); continue; }
+        missing.push(it.up.name);
+        if (it.upOnly) continue;
+      }
       content[5].push({ bytes: await toBytes(await htmlToDocx(rphHtml(it), it.f.format || "v1")), title: rphTitle(it, ms) });
     }
     for (const it of D.daily) content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
@@ -1115,7 +1267,7 @@ async function pfWord(e) {
     a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.docx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("#pfMsg").textContent = "Portfolio Word dimuat turun. Bila Word bertanya untuk mengemas kini medan, klik Yes supaya nombor halaman isi kandungan diisi.";
+    $("#pfMsg").textContent = "Portfolio Word dimuat turun. Bila Word bertanya untuk mengemas kini medan, klik Yes supaya nombor halaman isi kandungan diisi." + (missing.length ? ` Fail tidak dijumpai: ${missing.join(", ")}.` : "");
   } catch (err) { console.error(err); alert("Portfolio gagal dijana: " + (err?.message || err)); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -1169,7 +1321,7 @@ async function pfPdf(e) {
     const toc = [];
     const docsFor = {
       2: D.att.length ? [{ html: attendDoc() }] : [],
-      5: D.h.map((it) => ({ html: rphHtml(it), title: rphTitle(it, ms) })),
+      5: D.h.filter((it) => !it.upOnly || it.up).map((it) => (it.up ? { up: it, html: it.upOnly ? "" : rphHtml(it), title: rphTitle(it, ms) } : { html: rphHtml(it), title: rphTitle(it, ms) })),
       6: D.daily.map((it) => ({ html: dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms), title: rphTitle(it, ms) })),
       7: D.weekly.map((w) => ({ html: weeklyDocOf(w, ms), title: weekTitle(w, ms) })),
     };
@@ -1182,16 +1334,23 @@ async function pfPdf(e) {
       parts.push({ html: S.heads[i] + evFigHtml(evs[n] || []), o: SKEL });
       for (const d of docsFor[n] || []) {
         if (d.title) toc.push({ lvl: 2, title: d.title, part: parts.length });
-        parts.push({ html: d.html, o: {} });
+        parts.push({ html: d.html, up: d.up, o: {} });
       }
     });
     const bytes = [];
     for (let i = 0; i < parts.length; i++) {
       if (parts[i].toc) continue;
       btn.textContent = `⏳ PDF ${i + 1}/${parts.length}…`;
+      const pu = parts[i].up;
+      if (pu) {
+        const fb = await fileGet(pu.up.id).catch(() => null);
+        if (fb && pu.up.kind === "pdf") { bytes[i] = fb; continue; }
+        if (fb) { bytes[i] = await docxPdfBytes(fb); continue; }
+        if (pu.upOnly) { bytes[i] = await htmlPdfBytes(`<p>${esc(pu.up.name)}</p>`, parts[i].o); continue; }
+      }
       bytes[i] = await htmlPdfBytes(parts[i].html, parts[i].o);
     }
-    const counts = await Promise.all(bytes.map(async (b) => (b ? (await PDFDocument.load(b)).getPageCount() : 0)));
+    const counts = await Promise.all(bytes.map(async (b) => (b ? (await PDFDocument.load(b, { ignoreEncryption: true })).getPageCount() : 0)));
     let tocPages = 1;
     for (let round = 0; round < 3; round++) {
       counts[1] = tocPages;
@@ -1206,7 +1365,7 @@ async function pfPdf(e) {
     btn.textContent = "⏳ Menggabungkan…";
     const out = await PDFDocument.create();
     for (const b of bytes) {
-      const src = await PDFDocument.load(b);
+      const src = await PDFDocument.load(b, { ignoreEncryption: true });
       for (const pgx of await out.copyPages(src, src.getPageIndices())) out.addPage(pgx);
     }
     const blob = new Blob([await out.save()], { type: "application/pdf" });
@@ -1322,6 +1481,7 @@ function init() {
   initWeekly();
   initPortfolio();
   initEvidenceUi();
+  initUploads();
   initViews();
   initI18n();
   initCloudUi();
@@ -1456,8 +1616,8 @@ function initCloudUi() {
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,
     onEvidence: (ch) => evApplyRemote(ch),
-    onReady: () => evFlush(),
-    onWipe: () => { evClear().then(loadEv); },
+    onReady: () => { evFlush(); filesFlush(); },
+    onWipe: () => { evClear().then(loadEv); filesClear(); },
   });
 }
 
