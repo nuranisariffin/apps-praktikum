@@ -1012,13 +1012,67 @@ function weeklyDoc() {
   <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
   <tbody><tr>${WF.map((k) => `<td>${cell(k)}</td>`).join("")}</tr></tbody></table>`;
 }
+const hasW = (w) => WF.some((k) => w[k]);
 function renderWeeklyList() {
-  const list = loadJ(WKEY, []).slice().sort((a, b) => (a.week < b.week ? 1 : -1));
-  $("#wList").innerHTML = list.length ? list.map((w) => { const no = weekNo(w.week); return `<div class="wli" data-wk="${w.week}"><span><b>${no > 0 ? "Minggu " + no : "Minggu"}</b> · ${dmy(w.week)}</span><span class="note">${esc((w.obs || "").slice(0, 60))}…</span></div>`; }).join("") : `<div class="empty">Belum ada jurnal mingguan.</div>`;
+  const en = uiLang() === "en";
+  const list = loadJ(WKEY, []).filter((w) => hasW(w) || w.up).sort((a, b) => (a.week < b.week ? 1 : -1));
+  const cur = $("#w_week").value;
+  $("#wList").innerHTML = list.length ? list.map((w) => {
+    const no = weekNo(w.week), end = pd(w.week); end.setDate(end.getDate() + 4);
+    return `<div class="jli ${w.week === cur ? "on" : ""}" data-wk="${w.week}" role="button" tabindex="0">
+      <div class="date"><i>${en ? "WEEK" : "MINGGU"}</i><b>${no > 0 ? no : "–"}</b></div>
+      <div class="rtext"><b>${dmy(w.week)} – ${dmy(iso(end))}</b><span class="note">${w.up ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(w.up.name)}` : esc(w.obs || w.eva || "")}</span></div>
+      <div class="jbtns">${w.up ? `<button type="button" class="teal" data-wown="${w.week}">📎 ${w.up.kind === "pdf" ? "PDF" : "Word"}</button>` : ""}${hasW(w) ? `<button type="button" class="sun" data-wword="${w.week}">Word</button><button type="button" class="pink" data-wpdf="${w.week}">PDF</button>` : ""}</div></div>`;
+  }).join("") : `<div class="empty">${en ? "No weekly journal yet." : "Belum ada jurnal mingguan."}</div>`;
+  renderWVer();
+}
+function renderWVer() {
+  const w = loadJ(WKEY, []).find((x) => x.week === $("#w_week").value);
+  const box = $("#wver"), en = uiLang() === "en";
+  box.innerHTML = (w?.up
+    ? `<div class="upfile">📎 <b>${esc(w.up.name)}</b> <span class="note">(${fmtSize(w.up.size)})</span>
+        <div class="row"><button type="button" class="sun" id="wupGet">${en ? "Download" : "Muat turun"}</button>
+        <label class="btnlike teal">${en ? "Replace" : "Ganti"}<input type="file" id="wupFile" accept=".docx,.pdf" hidden></label>
+        <button type="button" class="pink" id="wupDel">${en ? "Remove (use the form above)" : "Buang (guna borang di atas)"}</button></div>
+        <p class="note">${en ? "Your edited journal for this week is used in the e-Portfolio." : "Jurnal yang anda edit untuk minggu ini akan digunakan dalam e-Portfolio."}</p></div>`
+    : `<p class="note">${en ? "Edited this weekly journal in Word? Upload your version (Word or PDF) for this week so the e-Portfolio uses it." : "Sudah edit jurnal mingguan ini dalam Word? Muat naik versi anda (Word atau PDF) untuk minggu ini supaya e-Portfolio guna versi anda."}</p>
+       <label class="btnlike teal">📎 ${en ? "Upload my journal" : "Muat naik jurnal saya"}<input type="file" id="wupFile" accept=".docx,.pdf" hidden></label>`)
+    + ` <span class="note" id="wupMsg"></span>`;
+}
+function initWVer() {
+  $("#wver").addEventListener("change", async (e) => {
+    if (e.target.id !== "wupFile" || !e.target.files[0]) return;
+    const wk = $("#w_week").value, en = uiLang() === "en";
+    $("#wupMsg").textContent = "⏳";
+    try {
+      const up = await fileSave(e.target.files[0]);
+      const list = loadJ(WKEY, []);
+      let w = list.find((x) => x.week === wk);
+      if (!w) { w = { week: wk, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, ""])) }; list.push(w); }
+      const old = w.up?.id;
+      w.up = up;
+      saveJ(WKEY, list);
+      if (old) fileDrop(old);
+      renderWeeklyList();
+      $("#wupMsg").textContent = en ? "Uploaded ✓" : "Dimuat naik ✓";
+    } catch (err) { $("#wupMsg").textContent = err.message || String(err); }
+  });
+  $("#wver").addEventListener("click", (e) => {
+    const list = loadJ(WKEY, []), w = list.find((x) => x.week === $("#w_week").value);
+    if (!w?.up) return;
+    if (e.target.id === "wupGet") downloadOwn(w.up);
+    if (e.target.id === "wupDel") {
+      const b = e.target;
+      if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = uiLang() === "en" ? "Sure?" : "Pasti?"; return; }
+      fileDrop(w.up.id); delete w.up;
+      saveJ(WKEY, hasW(w) ? list : list.filter((x) => x !== w));
+      renderWeeklyList();
+    }
+  });
 }
 function initWeekly() {
   $("#w_week").value = iso(monday(new Date()));
-  $("#w_week").onchange = () => { const v = $("#w_week").value; if (v) $("#w_week").value = iso(monday(pd(v))); wLoad(); };
+  $("#w_week").onchange = () => { const v = $("#w_week").value; if (v) $("#w_week").value = iso(monday(pd(v))); wLoad(); renderWeeklyList(); };
   $("#w_lang").onchange = wLabels;
   $("#wCopy").onclick = async () => {
     const p = wPrompt(); $("#w_prompt").value = p; $("#w_prompt").hidden = false; $("#w_pasteBox").hidden = false;
@@ -1030,15 +1084,24 @@ function initWeekly() {
     try { wFill(JSON.parse(t.slice(a, b + 1))); } catch { $("#wMsg").textContent = "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja."; }
   };
   $("#wSave").onclick = () => {
-    const list = loadJ(WKEY, []).filter((x) => x.week !== $("#w_week").value);
-    list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])) });
+    const all = loadJ(WKEY, []), prev = all.find((x) => x.week === $("#w_week").value);
+    const list = all.filter((x) => x !== prev);
+    list.push({ week: $("#w_week").value, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, $("#w_" + k).value.trim()])), ...(prev?.up ? { up: prev.up } : {}) });
     if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
   };
   const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
   $("#wWord").onclick = () => downloadBlob(() => weeklyDocx(WF.map((k) => $("#w_" + k).value.trim()), myLogo()), nm("docx"));
   $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
   $("#wPrint").onclick = () => printHtml(weeklyDoc());
-  $("#wList").addEventListener("click", (e) => { const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); scrollTo({ top: 0, behavior: "smooth" }); } });
+  initWVer();
+  $("#wList").addEventListener("click", (e) => {
+    const own = e.target.closest("[data-wown]"), ww = e.target.closest("[data-wword]"), wp = e.target.closest("[data-wpdf]");
+    const get = (k) => loadJ(WKEY, []).find((x) => x.week === k);
+    if (own) { const w = get(own.dataset.wown); if (w?.up) downloadOwn(w.up); return; }
+    if (ww) { const w = get(ww.dataset.wword); if (w) downloadBlob(() => weeklyDocx(WF.map((k) => w[k] || ""), myLogo()), `Jurnal_Mingguan_${w.week}.docx`); return; }
+    if (wp) { const w = get(wp.dataset.wpdf); if (w) exportPdf({ currentTarget: wp }, weeklyDocOf(w, w.lang === "ms"), `Jurnal_Mingguan_${w.week}.pdf`); return; }
+    const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); renderWeeklyList(); scrollTo({ top: 0, behavior: "smooth" }); }
+  });
   wLoad();
 }
 
@@ -1279,7 +1342,7 @@ function pfData() {
   const info = { name: ai.name || "", matric: ai.id || "", phone: p.phone || "", email: p.email || "", centre: p.centre || "", semester: p.semester || "" };
   const h = loadH().slice().sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? -1 : 1));
   const daily = h.filter(hasJAny);
-  const weekly = loadJ(WKEY, []).filter((w) => WF.some((k) => w[k])).sort((a, b) => (a.week < b.week ? -1 : 1));
+  const weekly = loadJ(WKEY, []).filter((w) => WF.some((k) => w[k]) || w.up).sort((a, b) => (a.week < b.week ? -1 : 1));
   const att = loadJ(AKEY, []);
   const count = { 2: att.length, 5: h.length, 6: daily.length, 7: weekly.length };
   const auto = { 1: true, 2: att.length > 0, 5: h.length > 0, 6: daily.length > 0, 7: weekly.length > 0 };
@@ -1360,7 +1423,16 @@ async function pfWord(e) {
       }
       content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
     }
-    for (const w of D.weekly) content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
+    for (const w of D.weekly) {
+      if (w.up) {
+        const fb = await fileGet(w.up.id);
+        if (fb && w.up.kind === "docx") { content[7].push({ bytes: fb, title: weekTitle(w, ms) }); continue; }
+        if (fb && w.up.kind === "pdf") { content[7].push({ pages: await pdfPageImages(fb), title: weekTitle(w, ms) }); continue; }
+        missing.push(w.up.name);
+        if (!hasW(w)) continue;
+      }
+      content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
+    }
     btn.textContent = "⏳ Menggabungkan…";
     const ev = evForPortfolio(ms), evidence = {};
     for (const [n, list] of Object.entries(ev)) evidence[n] = list.map(({ r, caption }) => ({ bytes: b64ToBytes(r.img), w: r.w, h: r.h, caption }));
@@ -1429,7 +1501,7 @@ async function pfPdf(e) {
         const html = hasJ(it) ? dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms) : "";
         return it.jup ? { up: { up: it.jup, upOnly: !hasJ(it) }, html, title: rphTitle(it, ms) } : { html, title: rphTitle(it, ms) };
       }),
-      7: D.weekly.map((w) => ({ html: weeklyDocOf(w, ms), title: weekTitle(w, ms) })),
+      7: D.weekly.map((w) => (w.up ? { up: { up: w.up, upOnly: !hasW(w) }, html: hasW(w) ? weeklyDocOf(w, ms) : "", title: weekTitle(w, ms) } : { html: weeklyDocOf(w, ms), title: weekTitle(w, ms) })),
     };
     S.titles.forEach((t, i) => {
       const n = i + 1;

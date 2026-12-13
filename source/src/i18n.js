@@ -38,6 +38,7 @@ const D = {
   "Senarai disusun mengikut tarikh kelas. RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.": "Sorted by class date. Lesson plans are stored in this device's browser. Download Word/PDF to keep a permanent copy.",
   "Jurnal refleksi saya": "My reflective journals", "Cari subjek, kelas, topik atau isi jurnal…": "Search subject, class, topic or journal text…",
   "Disusun mengikut tarikh kelas. Klik jurnal untuk menyemak atau menyunting semula di atas.": "Sorted by class date. Click a journal to review or edit it again above.",
+  "Disusun mengikut minggu. Klik jurnal untuk menyemak atau menyunting semula di atas.": "Sorted by week. Click a journal to review or edit it again above.",
   "Galeri Evidens": "Evidence Gallery", "📷 Galeri evidens": "📷 Evidence gallery", "← e-Portfolio": "← e-Portfolio",
   "Muat naik gambar PdP, BBM, hasil kerja murid atau borang yang telah ditandatangani. Gambar dikecilkan secara automatik, disimpan dalam akaun awan anda, dan dimasukkan ke dalam e-Portfolio di bawah item yang dipilih, bersama kapsyen.":
     "Upload photos of lessons, teaching materials, pupils' work or signed forms. Photos are shrunk automatically, stored in your cloud account and placed in the e-Portfolio under the chosen item, with a caption.",
