@@ -18,7 +18,6 @@ export const CATS = [
   ["portfolio", "e-Portfolio", "e-Portfolio"],
   ["evidens", "Evidens & Gambar", "Evidence & photos"],
   ["jadual", "Jadual Kelas", "Timetable"],
-  ["sandaran", "Sandaran Apps", "App backups"],
   ["lain", "Lain-lain", "Others"],
 ];
 const catName = (c) => (CATS.find((x) => x[0] === c) || CATS[CATS.length - 1])[1];
@@ -30,7 +29,7 @@ export function catOf(name) {
   if (/^Kehadiran/i.test(name)) return "hadir";
   if (/^e-Portfolio/i.test(name)) return "portfolio";
   if (/^Jadual/i.test(name)) return "jadual";
-  if (/^sandaran/i.test(name)) return "sandaran";
+  if (/^sandaran/i.test(name)) return null; // app backups stay on the device
   if (/^(Senarai|Kelas)/i.test(name)) return "lain";
   return "lain";
 }
@@ -191,9 +190,10 @@ export function hookDownloads() {
   const A = HTMLAnchorElement.prototype, click = A.click, disp = EventTarget.prototype.dispatchEvent;
   const take = (a) => {
     if (a.__drv || !a.download || !a.href.startsWith("blob:") || !blobs.has(a.href) || !connected()) return false;
-    const s = st(); if (!s.auto) return false;
+    const s = st(), cat = a.dataset.drive || catOf(a.download);
+    if (!s.auto || !cat) return false;
     a.__drv = true;
-    save(blobs.get(a.href), a.download, a.dataset.drive || catOf(a.download));
+    save(blobs.get(a.href), a.download, cat);
     return !!s.only; // true: Drive only, skip the download
   };
   A.click = function () { if (take(this)) return; return click.call(this); };

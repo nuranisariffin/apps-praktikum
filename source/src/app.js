@@ -1770,16 +1770,11 @@ function initDrive() {
       if (b.dataset.sure) { drive.disconnect(); renderDrive(); }
       else { b.dataset.sure = 1; b.textContent = en ? "Press again to disconnect" : "Tekan sekali lagi untuk putuskan"; }
     }
-    if (b.id === "drAll" || b.id === "drBackup") {
+    if (b.id === "drAll") {
       b.disabled = true;
       try {
         await drive.refresh();
-        if (b.id === "drBackup") {
-          const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
-          for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
-          const d = new Date();
-          await drive.save(new Blob([JSON.stringify(data)], { type: "application/json" }), `sandaran-apps-praktikum-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`, "sandaran");
-        } else {
+        {
           const jobs = [];
           for (const it of loadH()) { if (it.up) jobs.push([it.up, "rph"]); if (it.jup) jobs.push([it.jup, "jurnal"]); }
           for (const w of loadJ(WKEY, [])) if (w.up) jobs.push([w.up, "mingguan"]);
@@ -1827,7 +1822,6 @@ function renderDrive() {
     <label class="dopt"><input type="checkbox" id="drOnly" ${s.only ? "checked" : ""} ${s.auto ? "" : "disabled"}> <span>${en ? "Save to Drive only (do not download to this device)" : "Simpan ke Drive sahaja (tidak dimuat turun ke peranti ini)"}</span></label>
     <div class="row">
       <button type="button" class="sun" id="drAll">${en ? "Save all my uploaded files to Drive" : "Simpan semua fail yang saya muat naik ke Drive"}</button>
-      <button type="button" id="drBackup">${en ? "Save app backup to Drive" : "Simpan sandaran apps ke Drive"}</button>
     </div>
     <p class="note" id="drMsg" aria-live="polite"></p>
     <h3 style="margin:16px 0 4px">${en ? "Recently saved" : "Baru disimpan"}</h3>
