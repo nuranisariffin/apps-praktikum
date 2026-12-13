@@ -369,6 +369,11 @@ export async function evImage(id) {
   return d.exists() ? d.data().d : null;
 }
 
+// ---------- Small single-document records (pupils' photos) ----------
+export async function blobPut(col, id, data) { if (!evReady()) throw new Error("offline"); await setDoc(doc(db, `users/${user.uid}`, col, id), data); return true; }
+export async function blobGet(col, id) { if (!evReady()) return null; const d = await getDoc(doc(db, `users/${user.uid}`, col, id)); return d.exists() ? d.data() : null; }
+export async function blobDel(col, id) { if (!evReady()) throw new Error("offline"); await deleteDoc(doc(db, `users/${user.uid}`, col, id)); return true; }
+
 // ---------- Own lesson plan files (split into pieces under the 1 MiB document limit) ----------
 const PIECE = 700 * 1024;
 function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }

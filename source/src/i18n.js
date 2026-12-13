@@ -39,6 +39,20 @@ const D = {
   "Jurnal refleksi saya": "My reflective journals", "Cari subjek, kelas, topik atau isi jurnal…": "Search subject, class, topic or journal text…",
   "Disusun mengikut tarikh kelas. Klik jurnal untuk menyemak atau menyunting semula di atas.": "Sorted by class date. Click a journal to review or edit it again above.",
   "Disusun mengikut minggu. Klik jurnal untuk menyemak atau menyunting semula di atas.": "Sorted by week. Click a journal to review or edit it again above.",
+  "Jadual Kelas": "Class Timetable", "👀 Lihat": "👀 View", "✏️ Sunting": "✏️ Edit", "⚙️ Hari & waktu": "⚙️ Days & periods",
+  "Tekan mana-mana petak dalam jadual untuk isi mata pelajaran dan kelas. Waktu yang sama berturut-turut akan digabungkan secara automatik.": "Tap any box in the timetable to fill in the subject and class. Back-to-back identical periods are merged automatically.",
+  "Tajuk jadual": "Timetable title", "Hari persekolahan": "School days", "Jana waktu secara automatik": "Generate periods automatically",
+  "Masa mula": "Start time", "Minit setiap waktu": "Minutes per period", "Bilangan waktu": "Number of periods", "Rehat selepas waktu ke-": "Break after period no.",
+  "Minit rehat": "Break minutes", "Jana waktu": "Generate periods", "Isi jadual yang sedia ada dikekalkan mengikut kedudukan waktu.": "Existing entries are kept in period order.",
+  "Senarai waktu": "Periods", "+ Tambah waktu": "+ Add period", "Isi waktu": "Fill period", "Mata pelajaran": "Subject", "Kelas": "Class",
+  "Bilik / catatan": "Room / note", "Simpan": "Save", "Kosongkan": "Clear", "Tutup": "Close",
+  "Kenali Kelas Saya": "Know My Classes",
+  "Simpan senarai murid setiap kelas bersama gambar mereka supaya anda cepat mengenali nama setiap murid. Ambil gambar terus dengan kamera telefon.": "Keep each class list with the pupils' photos so you learn every name quickly. Take photos straight from your phone camera.",
+  "+ Tambah kelas": "+ Add class", "🔒 Gambar murid disimpan dalam peranti ini dan akaun awan anda sahaja, tidak dikongsi dengan sesiapa. Patuhi peraturan sekolah tentang mengambil gambar murid.": "🔒 Pupils' photos are kept on this device and in your own cloud account only, and are not shared with anyone. Follow your school's rules on photographing pupils.",
+  "← Semua kelas": "← All classes", "Cari nama murid…": "Search pupil name…", "Susun ikut nombor": "Sort by number", "Susun A–Z": "Sort A–Z",
+  "+ Tambah murid": "+ Add pupils", "Satu nama setiap baris (boleh tampal dari Excel atau senarai sekolah)": "One name per line (you can paste from Excel or the school list)",
+  "Tambah ke senarai": "Add to list", "⚙️ Tetapan kelas": "⚙️ Class settings", "Tukar nama kelas": "Rename class", "🗑 Padam kelas": "🗑 Delete class",
+  "📷 Kamera": "📷 Camera", "🖼 Galeri": "🖼 Gallery", "Buang gambar": "Remove photo", "Nama murid": "Pupil's name", "Catatan (pilihan)": "Note (optional)", "🗑 Padam murid": "🗑 Delete pupil",
   "Galeri Evidens": "Evidence Gallery", "📷 Galeri evidens": "📷 Evidence gallery", "← e-Portfolio": "← e-Portfolio",
   "Muat naik gambar PdP, BBM, hasil kerja murid atau borang yang telah ditandatangani. Gambar dikecilkan secara automatik, disimpan dalam akaun awan anda, dan dimasukkan ke dalam e-Portfolio di bawah item yang dipilih, bersama kapsyen.":
     "Upload photos of lessons, teaching materials, pupils' work or signed forms. Photos are shrunk automatically, stored in your cloud account and placed in the e-Portfolio under the chosen item, with a caption.",
@@ -129,7 +143,7 @@ const HTML_EN = {
   guideAtt: `<b>Attendance &amp; Hours:</b> record time in/out every day. The app counts total hours towards 240 hours (50 teaching + 190 activities) and prints the OUM Attendance Form by week. Sign it after printing.`,
   guideWk: `<b>Weekly Journal:</b> one journal per week. Fill in the daily Reflective Journal first, then ask the AI to draft the weekly one and check it before saving.`,
   t_create: "Create<br>lesson plan", t_list: "Lesson plan<br>list", t_last: "Latest<br>plan", t_journal: "Reflective<br>Journal", t_attend: "Attendance<br>&amp; Hours",
-  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_evidence: "Evidence<br>Gallery", t_kg: "Generic<br>Skills", t_guide: "How to use",
+  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_evidence: "Evidence<br>Gallery", t_timetable: "Class<br>Timetable", t_classes: "Know My<br>Classes", t_kg: "Generic<br>Skills", t_guide: "How to use",
 };
 const ATTRS = ["placeholder", "title", "aria-label", "alt"];
 const PH = {

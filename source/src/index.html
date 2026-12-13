@@ -360,6 +360,86 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
 .stu .off td{color:#9aa79f;text-decoration:line-through}
 .pwbtn{padding:2px 10px;font:600 13px "Nunito",monospace;min-height:0;box-shadow:none}
 .stu .off td:last-child{text-decoration:none}
+
+/* timetable */
+.seg{display:inline-flex;border:2px solid var(--gd);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;box-shadow:none;background:#fff;padding:8px 16px;margin:0}
+.seg button.on{background:var(--g);color:#fff}
+.tt-bar{margin:6px 0 12px}
+.tt-set{background:#f3f8ef;border:2px solid #c7d3c0;border-radius:18px;padding:10px 14px;margin:8px 0 14px}
+.tt-set summary{cursor:pointer;font:600 16px "Fredoka",sans-serif}
+.tt-slot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.tt-slot input[type=time]{width:auto}
+.tt-slot .n{min-width:64px;font-weight:700;color:var(--gd)}
+.tt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;border:2px solid #c3d4b6}
+table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;background:#f8f4ea;font-size:13px}
+.tt th{background:var(--g);color:#fff;border-radius:10px;padding:6px 4px;font:600 12px "Fredoka",sans-serif;white-space:nowrap}
+.tt th small{display:block;font:500 11px "Nunito",sans-serif;opacity:.9}
+.tt th.day{background:var(--gd);font-size:14px;min-width:66px;position:sticky;left:4px;z-index:2;box-shadow:-8px 0 0 #f8f4ea}
+.tt tr.today th.day{background:#f2a33a}
+.tt td{background:#fff;border-radius:10px;padding:6px 4px;text-align:center;vertical-align:middle;min-width:58px;height:54px;line-height:1.2}
+.tt td b{display:block;font:700 13px "Fredoka",sans-serif}
+.tt td span{display:block;font-size:12px;font-weight:700}
+.tt td i{display:block;font-size:11px;color:#55615a;font-style:normal}
+.tt td.brk{background:repeating-linear-gradient(45deg,#fdf1e2,#fdf1e2 6px,#f9e6cf 6px,#f9e6cf 12px);color:#9a6a2e;font:700 12px "Fredoka",sans-serif;letter-spacing:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.tt td.now{outline:3px solid #f2a33a;outline-offset:-1px}
+.tt td.tt-e{background:#fff;color:#9bb08f;font-weight:700}
+.tt.editing td:not(.brk){cursor:pointer}
+.tt.editing td:not(.brk):hover{outline:3px dashed var(--g);outline-offset:-2px}
+.tt td.sel{outline:3px solid var(--g)!important}
+.tt-title{text-align:center;margin:4px 0 10px}
+.tt-title:empty{display:none}
+.tt-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tt-legend span{border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;border:1.5px solid rgba(0,0,0,.08)}
+.tt-cell-ed{position:sticky;bottom:76px;background:#fff;border:2px solid var(--g);border-radius:20px;padding:12px 14px;margin-top:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);z-index:5}
+.tt-cell-ed h3{margin:0 0 8px}
+.tt-today{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px}
+.tt-today:empty{display:none}
+.tt-today .tdh{flex:none;align-self:center;font:700 15px "Fredoka",sans-serif;color:var(--gd);margin-right:4px}
+.tt-today .tdc{flex:none;border-radius:14px;padding:8px 12px;min-width:110px;border:2px solid transparent;cursor:pointer}
+.tt-today .tdc.now{border-color:#f2a33a;box-shadow:0 4px 12px rgba(242,163,58,.35)}
+.tt-today .tdc small{display:block;font-size:11px;color:#55615a}
+.tt-today .tdc b{display:block;font:700 14px "Fredoka",sans-serif}
+/* my classes */
+.kl-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
+.kl-card{background:linear-gradient(135deg,#edf3e5,#e1ebd5);border:2px solid #c3d4b6;border-radius:20px;padding:14px;cursor:pointer;text-align:left;box-shadow:0 5px 14px rgba(47,107,79,.1)}
+.kl-card:nth-child(even){background:linear-gradient(135deg,#fdf1e2,#f9e6cf);border-color:#ecd3b4}
+.kl-card b{font:700 20px "Fredoka",sans-serif;display:block}
+.kl-card .faces{display:flex;margin-top:10px;min-height:36px}
+.kl-card .faces .av{width:36px;height:36px;margin-left:-8px;border:2px solid #fff;font-size:13px}
+.kl-card .faces .av:first-child{margin-left:0}
+.av{border-radius:50%;background:#dfeacf;color:var(--gd);display:flex;align-items:center;justify-content:center;font:700 22px "Fredoka",sans-serif;overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
+.kl-head h2{margin:6px 0 0}
+.kl-tools{margin:8px 0}
+.kl-addbox,.kl-danger{background:#f3f8ef;border:2px solid #c7d3c0;border-radius:18px;padding:10px 14px;margin:10px 0}
+.kl-addbox summary,.kl-danger summary{cursor:pointer;font:600 16px "Fredoka",sans-serif}
+.kl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;margin:12px 0}
+.kl-pupil{position:relative;background:#fff;border:2px solid #c3d4b6;border-radius:18px;padding:10px 8px 8px;text-align:center;cursor:pointer;transition:transform .15s}
+.kl-pupil:hover{transform:translateY(-3px)}
+.kl-pupil .av{width:88px;height:88px;margin:0 auto 6px;border:3px solid #a8d5a2}
+.kl-pupil .av.none{border-style:dashed;background:#f8f4ea}
+.kl-pupil .no{position:absolute;top:6px;left:8px;background:var(--g);color:#fff;border-radius:999px;font:700 11px "Nunito",sans-serif;padding:1px 7px}
+.kl-pupil .nm{font-weight:700;font-size:13px;line-height:1.2;word-break:break-word}
+.kl-pupil .nt{font-size:11px;color:var(--muted);margin-top:2px}
+.kl-pupil .cam{position:absolute;top:66px;right:14px;width:30px;height:30px;border-radius:50%;padding:0;margin:0;min-height:0;font-size:15px;line-height:1;background:var(--yellow);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.kl-grid.quiz .kl-pupil:not(.show) .nm{filter:blur(7px);user-select:none}
+.kl-grid.quiz .kl-pupil:not(.show) .nt{visibility:hidden}
+.kl-ed{position:fixed;inset:0;background:rgba(20,35,28,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.kl-ed[hidden]{display:none}
+.kl-ed-in{background:#fff;border-radius:24px;padding:18px;width:min(420px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
+.kl-ed-ph .av{width:160px;height:160px;margin:0 auto;border:4px solid #a8d5a2;font-size:48px}
+@media print{
+  body.pr-tt .view#v-timetable,body.pr-kl .view#v-classes{display:block!important}
+  body.pr-tt .view#v-timetable .panel,body.pr-kl #klOne{border:0;box-shadow:none;padding:0;margin:0}
+  body.pr-kl #klHome{display:none!important}
+  body.pr-tt .tt-wrap{overflow:visible;border:0}
+  body.pr-tt table.tt{min-width:0}
+  body.pr-tt .tt td,body.pr-tt .tt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr-kl .kl-grid{grid-template-columns:repeat(5,1fr)}
+  body.pr-kl .kl-pupil{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr-kl .kl-pupil .cam{display:none}
+}
 </style>
 </head>
 <body>
@@ -417,7 +497,7 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
         <path d="M172 12l4-8M184 18l8-4M160 8V2" stroke="#f2c230"/></g></svg>
     </div>
 
-    <div class="tiles"><button type="button" class="tile g" data-go="create"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 8h26l8 8v40H12z" fill="#fff"/><path d="M18 22h18M18 30h20M18 38h14"/><path d="M50 20l8 8-20 20-10 2 2-10z" fill="#f7d45c"/><path d="M28 48l2-8 8 8z" fill="#fbe7d0"/></g></svg><b data-en="t_create">Cipta RPH</b></button><button type="button" class="tile p" data-go="list"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 16a4 4 0 0 1 4-4h14l6 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#f6c76a"/><path d="M12 22h40v6H12z" fill="#fff"/><path d="M6 28h52l-4 22a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#ffd98a"/></g></svg><b data-en="t_list">Senarai<br>RPH</b></button><button type="button" class="tile p" data-go="last"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6" fill="#fff"/><path d="M8 24a12 12 0 0 1 0 0V18a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v6z" fill="#ef6b6b"/><path d="M20 6v12M44 6v12"/><g fill="#6a5ae0" stroke="none"><rect x="16" y="30" width="7" height="7" rx="1.5"/><rect x="29" y="30" width="7" height="7" rx="1.5"/><rect x="42" y="30" width="7" height="7" rx="1.5"/><rect x="16" y="42" width="7" height="7" rx="1.5"/><rect x="29" y="42" width="7" height="7" rx="1.5"/></g></g></svg><b data-en="t_last">RPH<br>Terakhir</b></button><button type="button" class="tile g" data-go="journal"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 16c9-4 18-4 26 2v38c-8-6-17-6-26-2z" fill="#fff"/><path d="M30 18c8-6 17-6 26-2v38c-9-4-18-4-26 2z" fill="#fff"/><path d="M4 16v40l26 4 26-4V16" fill="none"/><path d="M10 26h14M10 33h14M10 40h14M36 26h14M36 33h10"/><path d="M58 8l4 4-16 18-6 2 2-6z" fill="#f7d45c"/></g></svg><b data-en="t_journal">Jurnal<br>Refleksi</b></button><button type="button" class="tile p" data-go="attend"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="34" r="24" fill="#fff"/><path d="M32 18v16l10 6"/><circle cx="32" cy="34" r="3" fill="#43a047"/><path d="M26 6h12" /></g></svg><b data-en="t_attend">Kehadiran<br>&amp; Jam</b></button><button type="button" class="tile g" data-go="weekly"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="10" width="48" height="46" rx="6" fill="#fff"/><path d="M8 22h48" /><path d="M20 4v12M44 4v12"/><path d="M16 32h32M16 40h24M16 48h28"/><path d="M58 30l4 4-14 16-6 2 2-6z" fill="#f7d45c"/></g></svg><b data-en="t_weekly">Jurnal<br>Mingguan</b></button><button type="button" class="tile p" data-go="portfolio"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18a4 4 0 0 1 4-4h14l5 5h25a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#8fc98a"/><rect x="14" y="24" width="36" height="26" rx="3" fill="#fff"/><path d="M20 32h24M20 38h18M20 44h12"/><circle cx="48" cy="46" r="9" fill="#f7d45c"/><path d="M44 46l3 3 5-6"/></g></svg><b data-en="t_portfolio">e-Portfolio</b></button><button type="button" class="tile g" data-go="evidence"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/><path d="M20 16l4-7h16l4 7" fill="#f7d45c"/><circle cx="32" cy="35" r="11" fill="#bfe3f2"/><circle cx="32" cy="35" r="5" fill="#fff"/><circle cx="49" cy="24" r="2" fill="#1f3a2f"/></g></svg><b data-en="t_evidence">Galeri<br>Evidens</b></button><button type="button" class="tile g" data-go="kg"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M32 6a18 18 0 0 1 10 33v7H22v-7A18 18 0 0 1 32 6z" fill="#f7d45c"/><path d="M24 52h16M27 58h10M32 22v10"/></g></svg><b data-en="t_kg">Kemahiran<br>Generik</b></button><button type="button" class="tile p" data-go="guide"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="12" y="10" width="40" height="48" rx="6" fill="#fff"/><rect x="24" y="5" width="16" height="9" rx="3" fill="#f7d45c"/><path d="M18 24l3 3 5-6M18 36l3 3 5-6M32 25h14M32 37h10"/><circle cx="46" cy="48" r="10" fill="#43a047"/><path d="M41 48l4 4 7-8" stroke="#fff"/></g></svg><b data-en="t_guide">Cara Guna</b></button></div>
+    <div class="tiles"><button type="button" class="tile g" data-go="create"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M12 8h26l8 8v40H12z" fill="#fff"/><path d="M18 22h18M18 30h20M18 38h14"/><path d="M50 20l8 8-20 20-10 2 2-10z" fill="#f7d45c"/><path d="M28 48l2-8 8 8z" fill="#fbe7d0"/></g></svg><b data-en="t_create">Cipta RPH</b></button><button type="button" class="tile p" data-go="list"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 16a4 4 0 0 1 4-4h14l6 6h22a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#f6c76a"/><path d="M12 22h40v6H12z" fill="#fff"/><path d="M6 28h52l-4 22a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#ffd98a"/></g></svg><b data-en="t_list">Senarai<br>RPH</b></button><button type="button" class="tile p" data-go="last"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6" fill="#fff"/><path d="M8 24a12 12 0 0 1 0 0V18a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v6z" fill="#ef6b6b"/><path d="M20 6v12M44 6v12"/><g fill="#6a5ae0" stroke="none"><rect x="16" y="30" width="7" height="7" rx="1.5"/><rect x="29" y="30" width="7" height="7" rx="1.5"/><rect x="42" y="30" width="7" height="7" rx="1.5"/><rect x="16" y="42" width="7" height="7" rx="1.5"/><rect x="29" y="42" width="7" height="7" rx="1.5"/></g></g></svg><b data-en="t_last">RPH<br>Terakhir</b></button><button type="button" class="tile g" data-go="journal"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 16c9-4 18-4 26 2v38c-8-6-17-6-26-2z" fill="#fff"/><path d="M30 18c8-6 17-6 26-2v38c-9-4-18-4-26 2z" fill="#fff"/><path d="M4 16v40l26 4 26-4V16" fill="none"/><path d="M10 26h14M10 33h14M10 40h14M36 26h14M36 33h10"/><path d="M58 8l4 4-16 18-6 2 2-6z" fill="#f7d45c"/></g></svg><b data-en="t_journal">Jurnal<br>Refleksi</b></button><button type="button" class="tile p" data-go="attend"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="34" r="24" fill="#fff"/><path d="M32 18v16l10 6"/><circle cx="32" cy="34" r="3" fill="#43a047"/><path d="M26 6h12" /></g></svg><b data-en="t_attend">Kehadiran<br>&amp; Jam</b></button><button type="button" class="tile g" data-go="weekly"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="10" width="48" height="46" rx="6" fill="#fff"/><path d="M8 22h48" /><path d="M20 4v12M44 4v12"/><path d="M16 32h32M16 40h24M16 48h28"/><path d="M58 30l4 4-14 16-6 2 2-6z" fill="#f7d45c"/></g></svg><b data-en="t_weekly">Jurnal<br>Mingguan</b></button><button type="button" class="tile p" data-go="portfolio"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18a4 4 0 0 1 4-4h14l5 5h25a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" fill="#8fc98a"/><rect x="14" y="24" width="36" height="26" rx="3" fill="#fff"/><path d="M20 32h24M20 38h18M20 44h12"/><circle cx="48" cy="46" r="9" fill="#f7d45c"/><path d="M44 46l3 3 5-6"/></g></svg><b data-en="t_portfolio">e-Portfolio</b></button><button type="button" class="tile g" data-go="evidence"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="16" width="52" height="38" rx="6" fill="#fff"/><path d="M20 16l4-7h16l4 7" fill="#f7d45c"/><circle cx="32" cy="35" r="11" fill="#bfe3f2"/><circle cx="32" cy="35" r="5" fill="#fff"/><circle cx="49" cy="24" r="2" fill="#1f3a2f"/></g></svg><b data-en="t_evidence">Galeri<br>Evidens</b></button><button type="button" class="tile p" data-go="timetable"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="10" width="52" height="44" rx="6" fill="#fff"/><path d="M6 22h52" /><path d="M18 4v12M46 4v12"/><g stroke="none"><rect x="12" y="27" width="11" height="8" rx="2" fill="#f6c76a"/><rect x="26" y="27" width="11" height="8" rx="2" fill="#a8d5a2"/><rect x="40" y="27" width="11" height="8" rx="2" fill="#bfe3f2"/><rect x="12" y="39" width="11" height="8" rx="2" fill="#f4b6c2"/><rect x="26" y="39" width="11" height="8" rx="2" fill="#f6c76a"/></g><circle cx="48" cy="46" r="10" fill="#f7d45c"/><path d="M48 40v6l4 3"/></g></svg><b data-en="t_timetable">Jadual<br>Kelas</b></button><button type="button" class="tile g" data-go="classes"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><circle cx="20" cy="22" r="8" fill="#fbe7d0"/><circle cx="44" cy="22" r="8" fill="#fbe7d0"/><path d="M6 50c0-9 6-15 14-15s14 6 14 15z" fill="#a8d5a2"/><path d="M30 50c0-9 6-15 14-15s14 6 14 15z" fill="#f6c76a"/><circle cx="32" cy="30" r="9" fill="#fff"/><path d="M18 58c0-9 6-15 14-15s14 6 14 15z" fill="#bfe3f2"/></g></svg><b data-en="t_classes">Kenali<br>Kelas Saya</b></button><button type="button" class="tile g" data-go="kg"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M32 6a18 18 0 0 1 10 33v7H22v-7A18 18 0 0 1 32 6z" fill="#f7d45c"/><path d="M24 52h16M27 58h10M32 22v10"/></g></svg><b data-en="t_kg">Kemahiran<br>Generik</b></button><button type="button" class="tile p" data-go="guide"><svg class="ray" viewBox="0 0 24 24"><path d="M4 10L1 6M9 6L8 1M14 9l4-3" stroke="#f2c230" stroke-width="2.6" stroke-linecap="round"/></svg><svg class="ic" viewBox="0 0 64 64"><g stroke="#1f3a2f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="12" y="10" width="40" height="48" rx="6" fill="#fff"/><rect x="24" y="5" width="16" height="9" rx="3" fill="#f7d45c"/><path d="M18 24l3 3 5-6M18 36l3 3 5-6M32 25h14M32 37h10"/><circle cx="46" cy="48" r="10" fill="#43a047"/><path d="M41 48l4 4 7-8" stroke="#fff"/></g></svg><b data-en="t_guide">Cara Guna</b></button></div>
 
     <div class="week">
       <div class="whead">
@@ -649,6 +729,100 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
       <h3>Gambar saya <small class="note" id="evCount"></small></h3>
       <div id="evList"></div>
     </div>
+  </section>
+
+
+  <!-- TIMETABLE -->
+  <section class="view" id="v-timetable" hidden>
+    <button type="button" class="back no-print" data-go="home">← Utama</button>
+    <div class="panel"><h2><span class="num">🗓</span> Jadual Kelas</h2>
+      <div class="tt-today no-print" id="ttToday"></div>
+      <div class="row no-print tt-bar">
+        <div class="seg"><button type="button" id="ttViewBtn" class="on">👀 Lihat</button><button type="button" id="ttEditBtn">✏️ Sunting</button></div>
+        <button type="button" class="pink" id="ttPdf">Muat turun PDF</button><button type="button" class="teal" id="ttPrint">Cetak</button>
+      </div>
+      <div id="ttEdit" class="no-print" hidden>
+        <p class="note">Tekan mana-mana petak dalam jadual untuk isi mata pelajaran dan kelas. Waktu yang sama berturut-turut akan digabungkan secara automatik.</p>
+        <details class="tt-set"><summary>⚙️ Hari & waktu</summary>
+          <div class="grid">
+            <label class="full">Tajuk jadual<input id="tt_title" placeholder="cth. Jadual Waktu Guru Pelatih · SK Taman Ilmu"></label>
+          </div>
+          <p class="note" style="margin:10px 0 4px">Hari persekolahan</p>
+          <div class="row" id="tt_days"></div>
+          <p class="note" style="margin:12px 0 4px">Jana waktu secara automatik</p>
+          <div class="grid tt-gen">
+            <label>Masa mula<input type="time" id="tt_g_start" value="07:30"></label>
+            <label>Minit setiap waktu<input type="number" id="tt_g_len" value="30" min="10" max="120"></label>
+            <label>Bilangan waktu<input type="number" id="tt_g_n" value="10" min="1" max="16"></label>
+            <label>Rehat selepas waktu ke-<input type="number" id="tt_g_after" value="5" min="0" max="16"></label>
+            <label>Minit rehat<input type="number" id="tt_g_brk" value="20" min="0" max="90"></label>
+          </div>
+          <div class="row" style="margin-top:8px"><button type="button" class="sun" id="tt_gen">Jana waktu</button><span class="note">Isi jadual yang sedia ada dikekalkan mengikut kedudukan waktu.</span></div>
+          <p class="note" style="margin:12px 0 4px">Senarai waktu</p>
+          <div id="tt_slots"></div>
+          <button type="button" id="tt_addSlot" style="margin-top:6px">+ Tambah waktu</button>
+        </details>
+      </div>
+      <div class="tt-print" id="ttPaper">
+        <h3 class="tt-title" id="ttTitle"></h3>
+        <div class="tt-wrap"><table class="tt" id="ttTable"></table></div>
+        <div class="tt-legend" id="ttLegend"></div>
+      </div>
+      <div class="tt-cell-ed no-print" id="ttCellEd" hidden>
+        <h3 id="tce_h">Isi waktu</h3>
+        <div class="grid">
+          <label>Mata pelajaran<input id="tce_mp" list="tt_mpList" placeholder="cth. Sains"></label>
+          <label>Kelas<input id="tce_kls" list="tt_klsList" placeholder="cth. 1 Bestari"></label>
+          <label class="full">Bilik / catatan<input id="tce_note" placeholder="cth. Makmal Sains"></label>
+        </div>
+        <datalist id="tt_mpList"></datalist><datalist id="tt_klsList"></datalist>
+        <div class="row" style="margin-top:10px"><button type="button" class="primary" id="tce_save">Simpan</button><button type="button" id="tce_clear">Kosongkan</button><button type="button" id="tce_close">Tutup</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY CLASSES -->
+  <section class="view" id="v-classes" hidden>
+    <button type="button" class="back no-print" data-go="home">← Utama</button>
+    <div class="panel" id="klHome"><h2><span class="num">👧🏻</span> Kenali Kelas Saya</h2>
+      <p>Simpan senarai murid setiap kelas bersama gambar mereka supaya anda cepat mengenali nama setiap murid. Ambil gambar terus dengan kamera telefon.</p>
+      <div class="row"><input id="kl_newName" placeholder="Nama kelas, cth. 1 Bestari" style="flex:1;min-width:180px"><button type="button" class="primary" id="kl_add">+ Tambah kelas</button></div>
+      <div class="kl-classes" id="klList"></div>
+      <p class="note">🔒 Gambar murid disimpan dalam peranti ini dan akaun awan anda sahaja, tidak dikongsi dengan sesiapa. Patuhi peraturan sekolah tentang mengambil gambar murid.</p>
+    </div>
+    <div class="panel" id="klOne" hidden>
+      <div class="kl-head">
+        <button type="button" class="back no-print" id="kl_back">← Semua kelas</button>
+        <h2 id="kl_title"></h2>
+        <p class="note" id="kl_stat"></p>
+      </div>
+      <div class="row no-print kl-tools">
+        <input id="kl_search" placeholder="Cari nama murid…" style="flex:1;min-width:160px">
+        <select id="kl_sort"><option value="no">Susun ikut nombor</option><option value="az">Susun A–Z</option></select>
+        <button type="button" class="sun" id="kl_quiz">🙈 Mod hafal nama</button>
+        <button type="button" class="teal" id="kl_print">Cetak</button>
+      </div>
+      <details class="no-print kl-addbox" id="kl_addBox"><summary>+ Tambah murid</summary>
+        <label>Satu nama setiap baris (boleh tampal dari Excel atau senarai sekolah)<textarea id="kl_names" rows="5" placeholder="Ahmad Danish bin Azman&#10;Nur Aisyah binti Hakim&#10;…"></textarea></label>
+        <div class="row" style="margin-top:8px"><button type="button" class="primary" id="kl_addNames">Tambah ke senarai</button><span class="note" id="kl_msg"></span></div>
+      </details>
+      <div class="kl-grid" id="klGrid"></div>
+      <details class="no-print kl-danger"><summary>⚙️ Tetapan kelas</summary>
+        <div class="row" style="margin-top:8px"><input id="kl_rename" style="flex:1;min-width:160px"><button type="button" id="kl_renameBtn">Tukar nama kelas</button><button type="button" class="pink" id="kl_del">🗑 Padam kelas</button></div>
+      </details>
+    </div>
+    <div class="kl-ed no-print" id="klEd" hidden>
+      <div class="kl-ed-in">
+        <div class="kl-ed-ph" id="kle_ph"></div>
+        <div class="row" style="justify-content:center"><button type="button" class="sun" id="kle_cam">📷 Kamera</button><button type="button" id="kle_gal">🖼 Galeri</button><button type="button" id="kle_rmph">Buang gambar</button></div>
+        <label>No.<input type="number" id="kle_no" min="1"></label>
+        <label>Nama murid<input id="kle_name"></label>
+        <label>Catatan (pilihan)<textarea id="kle_note" rows="2" placeholder="cth. duduk depan, ketua kumpulan, alahan kacang"></textarea></label>
+        <div class="row" style="margin-top:10px"><button type="button" class="primary" id="kle_save">Simpan</button><button type="button" id="kle_close">Tutup</button><button type="button" class="pink" id="kle_del">🗑 Padam murid</button></div>
+      </div>
+    </div>
+    <input type="file" id="kl_cam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="kl_gal" accept="image/*" hidden>
   </section>
 
   <!-- WEEKLY JOURNAL -->

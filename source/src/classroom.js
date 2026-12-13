@@ -1,0 +1,363 @@
+// Jadual Kelas (class timetable) and Kenali Kelas Saya (class lists with pupils' photos).
+// Timetable: localStorage "rph_jadual"; class lists: "rph_kelas" (both synced as settings).
+// Pupils' photos: kelas.js (IndexedDB + cloud users/{uid}/stp).
+import html2pdf from "html2pdf.js";
+import { uiLang } from "./i18n.js";
+import { squarePhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush } from "./kelas.js";
+
+export const TKEY = "rph_jadual", KKEY = "rph_kelas";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const en = () => uiLang() === "en";
+const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { alert("Storan pelayar penuh."); return false; } };
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const DAYS_MS = ["Ahad", "Isnin", "Selasa", "Rabu", "Khamis", "Jumaat", "Sabtu"];
+const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const dayName = (d, short) => { const n = (en() ? DAYS_EN : DAYS_MS)[d]; return short && en() ? n.slice(0, 3) : n; };
+const toMin = (t) => { const [h, m] = (t || "0:0").split(":").map(Number); return h * 60 + m; };
+const toT = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const t12 = (t) => { const m = toMin(t), h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return `${h > 12 ? h - 12 : h || 12}:${mm}`; };
+let go = () => {};
+
+// ---------- Timetable ----------
+function genSlots(start, len, n, after, brk, old = []) {
+  const oldTeach = old.filter((s) => !s.brk);
+  const out = [];
+  let t = toMin(start), ti = 0;
+  for (let i = 1; i <= n; i++) {
+    out.push({ k: oldTeach[ti++]?.k || rid(), s: toT(t), e: toT(t + len) });
+    t += len;
+    if (i === after && brk > 0 && i < n) { out.push({ k: old.find((s) => s.brk)?.k || rid(), s: toT(t), e: toT(t + brk), brk: true }); t += brk; }
+  }
+  return out;
+}
+const loadTT = () => {
+  const t = loadJ(TKEY, null);
+  if (t && Array.isArray(t.slots)) return { days: [1, 2, 3, 4, 5], cells: {}, title: "", ...t };
+  return (DEF ||= { days: [1, 2, 3, 4, 5], slots: genSlots("07:30", 30, 10, 5, 20), cells: {}, title: "" });
+};
+let DEF = null; // default timetable kept until first saved (so period keys stay the same)
+let TT = null, ttEditing = false, ttSel = null;
+const saveTT = () => { TT.u = Date.now(); saveJ(TKEY, TT); };
+const PALETTE = [["#fde2b8", "#8a5a12"], ["#cfe8c9", "#2f6b4f"], ["#cde6f5", "#1f5f86"], ["#f7d0da", "#93324d"], ["#e3d7f5", "#5b3d8f"], ["#fff1a8", "#7a6400"], ["#d3efe8", "#1d6b5a"], ["#f9d9c4", "#8f4520"], ["#dde3ea", "#3b4a5a"], ["#e9f1c2", "#566b12"]];
+const liveCells = () => { const ks = new Set(TT.slots.filter((s) => !s.brk).map((s) => s.k)); return Object.entries(TT.cells).filter(([key]) => { const [d, k] = key.split("_"); return TT.days.includes(Number(d)) && ks.has(k); }).map(([, c]) => c); };
+function subjColors() {
+  const subs = [...new Set(liveCells().map((c) => (c.mp || "").trim()).filter(Boolean).map((x) => x.toLowerCase()))].sort();
+  return Object.fromEntries(subs.map((s, i) => [s, PALETTE[i % PALETTE.length]]));
+}
+const cellOf = (d, k) => TT.cells[`${d}_${k}`];
+const same = (a, b) => a && b && (a.mp || "") === (b.mp || "") && (a.kls || "") === (b.kls || "") && (a.note || "") === (b.note || "");
+const filled = (c) => c && (c.mp || c.kls || c.note);
+
+function renderTT() {
+  TT = loadTT();
+  const days = [...TT.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  const col = subjColors(), now = new Date(), today = now.getDay(), nowM = now.getHours() * 60 + now.getMinutes();
+  $("#ttTitle").textContent = TT.title || "";
+  const head = `<tr><th class="day">${en() ? "Day" : "Hari"}</th>${TT.slots.map((s, i) => `<th>${s.brk ? (en() ? "Break" : "Rehat") : `${TT.slots.slice(0, i + 1).filter((x) => !x.brk).length}`}<small>${t12(s.s)}–${t12(s.e)}</small></th>`).join("")}</tr>`;
+  const rows = days.map((d, ri) => {
+    let tds = "";
+    for (let i = 0; i < TT.slots.length; i++) {
+      const s = TT.slots[i];
+      if (s.brk) { if (ri === 0) tds += `<td class="brk" rowspan="${days.length}">${en() ? "BREAK" : "REHAT"}</td>`; continue; }
+      const c = cellOf(d, s.k);
+      let span = 1;
+      if (!ttEditing && filled(c)) while (TT.slots[i + span] && !TT.slots[i + span].brk && same(c, cellOf(d, TT.slots[i + span].k))) span++;
+      const end = TT.slots[i + span - 1].e;
+      const isNow = d === today && nowM >= toMin(s.s) && nowM < toMin(end);
+      const cl = filled(c) ? col[(c.mp || "").trim().toLowerCase()] : null;
+      const st = cl ? ` style="background:${cl[0]};color:${cl[1]}"` : "";
+      const sel = ttSel && ttSel.d === d && ttSel.k === s.k ? " sel" : "";
+      tds += `<td data-d="${d}" data-k="${s.k}"${span > 1 ? ` colspan="${span}"` : ""} class="${filled(c) ? "" : "tt-e"}${isNow ? " now" : ""}${sel}"${st}>${filled(c) ? `<b>${esc(c.mp)}</b><span>${esc(c.kls)}</span>${c.note ? `<i>${esc(c.note)}</i>` : ""}` : ttEditing ? "+" : ""}</td>`;
+      i += span - 1;
+    }
+    return `<tr class="${d === today ? "today" : ""}"><th class="day">${dayName(d)}</th>${tds}</tr>`;
+  }).join("");
+  const tb = $("#ttTable");
+  tb.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+  tb.classList.toggle("editing", ttEditing);
+  $("#ttLegend").innerHTML = Object.entries(col).map(([s, c]) => {
+    const n = TT.slots.filter((x) => !x.brk).reduce((a, x) => a + days.filter((d) => (cellOf(d, x.k)?.mp || "").trim().toLowerCase() === s).length, 0);
+    const label = liveCells().find((x) => (x.mp || "").trim().toLowerCase() === s)?.mp.trim();
+    return `<span style="background:${c[0]};color:${c[1]}">${esc(label)} · ${n} ${en() ? "periods" : "waktu"}</span>`;
+  }).join("");
+  renderToday(col);
+  if (ttEditing) renderTTSettings();
+}
+function todayItems(d) {
+  const out = [];
+  for (let i = 0; i < TT.slots.length; i++) {
+    const s = TT.slots[i]; if (s.brk) continue;
+    const c = cellOf(d, s.k); if (!filled(c)) continue;
+    let j = i; while (TT.slots[j + 1] && !TT.slots[j + 1].brk && same(c, cellOf(d, TT.slots[j + 1].k))) j++;
+    out.push({ c, s: s.s, e: TT.slots[j].e }); i = j;
+  }
+  return out;
+}
+function renderToday(col) {
+  const box = $("#ttToday"), now = new Date(), d = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
+  if (!TT.days.includes(d)) { box.innerHTML = ""; return; }
+  const items = todayItems(d);
+  if (!items.length) { box.innerHTML = ""; return; }
+  const nextI = items.findIndex((x) => m < toMin(x.e));
+  box.innerHTML = `<span class="tdh">${en() ? "Today" : "Hari ini"}</span>` + items.map((x, i) => {
+    const cl = col[(x.c.mp || "").trim().toLowerCase()] || PALETTE[8];
+    const tag = i === nextI ? (m >= toMin(x.s) ? (en() ? " · now" : " · sekarang") : (en() ? " · next" : " · seterusnya")) : "";
+    return `<div class="tdc${i === nextI ? " now" : ""}" data-kls="${esc(x.c.kls || "")}" style="background:${cl[0]};color:${cl[1]}"><small>${t12(x.s)}–${t12(x.e)}${tag}</small><b>${esc(x.c.mp)}</b>${esc(x.c.kls || "")}</div>`;
+  }).join("");
+}
+function renderTTSettings() {
+  $("#tt_title").value = TT.title || "";
+  $("#tt_days").innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="chk"><input type="checkbox" data-ttday="${d}" ${TT.days.includes(d) ? "checked" : ""}> ${dayName(d)}</label>`).join("");
+  let n = 0;
+  $("#tt_slots").innerHTML = TT.slots.map((s, i) => `<div class="tt-slot" data-i="${i}"><span class="n">${s.brk ? (en() ? "Break" : "Rehat") : `${en() ? "Period" : "Waktu"} ${++n}`}</span><input type="time" data-f="s" value="${s.s}"> – <input type="time" data-f="e" value="${s.e}"><label class="chk"><input type="checkbox" data-f="brk" ${s.brk ? "checked" : ""}> ${en() ? "Break" : "Rehat"}</label><button type="button" data-slotdel="${i}" title="Buang">🗑</button></div>`).join("");
+}
+function openCell(d, k) {
+  ttSel = { d, k };
+  const c = cellOf(d, k) || {}, s = TT.slots.find((x) => x.k === k);
+  $("#tce_h").textContent = `${dayName(d)} · ${t12(s.s)}–${t12(s.e)}`;
+  $("#tce_mp").value = c.mp || ""; $("#tce_kls").value = c.kls || ""; $("#tce_note").value = c.note || "";
+  const mps = [...new Set(Object.values(TT.cells).map((x) => x.mp).filter(Boolean))];
+  const kls = [...new Set([...loadKL().classes.map((x) => x.name), ...Object.values(TT.cells).map((x) => x.kls).filter(Boolean)])];
+  $("#tt_mpList").innerHTML = mps.map((x) => `<option value="${esc(x)}">`).join("");
+  $("#tt_klsList").innerHTML = kls.map((x) => `<option value="${esc(x)}">`).join("");
+  $("#ttCellEd").hidden = false;
+  renderTT();
+  $("#tce_mp").focus({ preventScroll: true });
+}
+function closeCell() { ttSel = null; $("#ttCellEd").hidden = true; renderTT(); }
+function saveCell(clear) {
+  if (!ttSel) return;
+  const key = `${ttSel.d}_${ttSel.k}`;
+  const v = { mp: $("#tce_mp").value.trim(), kls: $("#tce_kls").value.trim(), note: $("#tce_note").value.trim() };
+  if (clear || !filled(v)) delete TT.cells[key]; else TT.cells[key] = v;
+  saveTT();
+  // move on to the next period of the same day so a whole day can be filled quickly
+  const teach = TT.slots.filter((s) => !s.brk), i = teach.findIndex((s) => s.k === ttSel.k);
+  if (!clear && teach[i + 1]) openCell(ttSel.d, teach[i + 1].k); else closeCell();
+}
+function setMode(edit) {
+  ttEditing = edit;
+  $("#ttEditBtn").classList.toggle("on", edit); $("#ttViewBtn").classList.toggle("on", !edit);
+  $("#ttEdit").hidden = !edit;
+  if (!edit) { ttSel = null; $("#ttCellEd").hidden = true; }
+  renderTT();
+}
+function pruneCells() { const ks = new Set(TT.slots.filter((s) => !s.brk).map((s) => s.k)); for (const key of Object.keys(TT.cells)) if (!ks.has(key.split("_")[1])) delete TT.cells[key]; }
+function landscapePrint(cls) {
+  const st = document.createElement("style");
+  st.textContent = cls === "pr-tt" ? "@page{size:A4 landscape;margin:1cm}" : "@page{size:A4;margin:1.2cm}";
+  document.head.appendChild(st);
+  document.body.classList.add(cls);
+  const done = () => { document.body.classList.remove(cls); st.remove(); removeEventListener("afterprint", done); };
+  addEventListener("afterprint", done);
+  try { window.print(); } catch { alert("Cetakan disekat di sini. Guna butang Muat turun PDF."); }
+  setTimeout(() => { if (!matchMedia("print").matches) done(); }, 1500);
+}
+async function ttPdf() {
+  const was = ttEditing; if (was) setMode(false);
+  const src = $("#ttPaper"), holder = document.createElement("div");
+  holder.style.cssText = "position:absolute;left:-10000px;top:0;width:1100px;background:#fff";
+  holder.innerHTML = `<div style="padding:10px;background:#fff">${src.innerHTML}</div>`;
+  holder.querySelector(".tt-wrap").style.overflow = "visible";
+  holder.querySelectorAll("th.day").forEach((x) => (x.style.position = "static"));
+  holder.querySelectorAll("td.brk").forEach((x) => { x.style.writingMode = "horizontal-tb"; x.style.transform = "none"; x.style.letterSpacing = "0"; x.textContent = en() ? "BREAK" : "REHAT"; });
+  document.body.appendChild(holder);
+  try {
+    await html2pdf().set({ margin: 8, filename: `Jadual_Kelas.pdf`, image: { type: "jpeg", quality: 0.96 }, html2canvas: { scale: 2, backgroundColor: "#ffffff", windowWidth: 1200 }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" }, pagebreak: { mode: ["avoid-all"] } }).from(holder.firstElementChild).save();
+  } finally { holder.remove(); if (was) setMode(true); }
+}
+function initTT() {
+  $("#ttViewBtn").onclick = () => setMode(false);
+  $("#ttEditBtn").onclick = () => setMode(true);
+  $("#ttPrint").onclick = () => { if (ttEditing) setMode(false); landscapePrint("pr-tt"); };
+  $("#ttPdf").onclick = ttPdf;
+  $("#ttTable").addEventListener("click", (e) => {
+    const td = e.target.closest("td[data-k]"); if (!td) return;
+    const d = Number(td.dataset.d), k = td.dataset.k;
+    if (ttEditing) return openCell(d, k);
+    const c = cellOf(d, k);
+    if (c?.kls && openClassByName(c.kls)) return;
+    setMode(true); openCell(d, k);
+  });
+  $("#ttToday").addEventListener("click", (e) => { const c = e.target.closest("[data-kls]"); if (c?.dataset.kls) openClassByName(c.dataset.kls); });
+  $("#tce_save").onclick = () => saveCell(false);
+  $("#tce_clear").onclick = () => saveCell(true);
+  $("#tce_close").onclick = closeCell;
+  for (const id of ["#tce_mp", "#tce_kls", "#tce_note"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveCell(false); } });
+  $("#tt_title").onchange = () => { TT.title = $("#tt_title").value.trim(); saveTT(); renderTT(); };
+  $("#tt_days").onchange = (e) => {
+    const d = Number(e.target.dataset.ttday);
+    TT.days = e.target.checked ? [...new Set([...TT.days, d])] : TT.days.filter((x) => x !== d);
+    saveTT(); renderTT();
+  };
+  $("#tt_gen").onclick = () => {
+    TT.slots = genSlots($("#tt_g_start").value || "07:30", Number($("#tt_g_len").value) || 30, Math.min(16, Number($("#tt_g_n").value) || 10), Number($("#tt_g_after").value) || 0, Number($("#tt_g_brk").value) || 0, TT.slots);
+    pruneCells(); saveTT(); renderTT();
+  };
+  $("#tt_slots").addEventListener("change", (e) => {
+    const row = e.target.closest("[data-i]"); if (!row) return;
+    const s = TT.slots[Number(row.dataset.i)], f = e.target.dataset.f;
+    if (f === "brk") s.brk = e.target.checked; else s[f] = e.target.value;
+    if (f === "s" || f === "e") TT.slots.sort((a, b) => toMin(a.s) - toMin(b.s));
+    pruneCells(); saveTT(); renderTT();
+  });
+  $("#tt_slots").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-slotdel]"); if (!b) return;
+    TT.slots.splice(Number(b.dataset.slotdel), 1); pruneCells(); saveTT(); renderTT();
+  });
+  $("#tt_addSlot").onclick = () => {
+    const last = TT.slots[TT.slots.length - 1], len = last ? toMin(last.e) - toMin(last.s) : 30, st = last ? last.e : "07:30";
+    TT.slots.push({ k: rid(), s: st, e: toT(toMin(st) + (last?.brk ? 30 : len)) }); saveTT(); renderTT();
+  };
+}
+
+// ---------- Kenali Kelas Saya ----------
+const loadKL = () => { const k = loadJ(KKEY, null); return k && Array.isArray(k.classes) ? k : { classes: [] }; };
+let KL = { classes: [] }, PH = {}, curId = null, quiz = false, edId = null, camFor = null;
+const asked = new Set();
+const saveKL = () => { KL.u = Date.now(); saveJ(KKEY, KL); };
+const cur = () => KL.classes.find((c) => c.id === curId);
+const SKIP = new Set(["bin", "binti", "bt", "b.", "a/l", "a/p", "al", "ap", "@"]);
+const initials = (n) => (n || "?").split(/\s+/).filter((w) => w && !SKIP.has(w.toLowerCase())).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+const photoOf = (p) => (p.ph && PH[p.id] ? PH[p.id].img : null);
+const avatar = (p, extra = "") => { const img = photoOf(p); return `<div class="av${img ? "" : " none"}${extra}">${img ? `<img src="${img}" alt="">` : esc(initials(p.name))}</div>`; };
+function wantPhotos(list) {
+  const need = list.filter((p) => p.ph && (!PH[p.id] || (PH[p.id].u || 0) < p.ph) && !asked.has(p.id + ":" + p.ph));
+  if (!need.length) return;
+  Promise.all(need.map(async (p) => { asked.add(p.id + ":" + p.ph); const r = await photoFetch(p.id, p.ph); if (r) PH[p.id] = r; return r; }))
+    .then((rs) => { if (rs.some(Boolean) && location.hash === "#classes") renderKL(); });
+}
+function renderKL() {
+  KL = loadKL();
+  if (curId && !cur()) curId = null;
+  $("#klHome").hidden = !!curId; $("#klOne").hidden = !curId;
+  if (!curId) {
+    $("#klList").innerHTML = KL.classes.length ? KL.classes.map((c) => {
+      const withPh = c.students.filter((p) => photoOf(p)).length;
+      return `<div class="kl-card" role="button" tabindex="0" data-cls="${c.id}"><b>${esc(c.name)}</b><span class="note">${c.students.length} ${en() ? "pupils" : "murid"} · ${withPh} ${en() ? "with photo" : "bergambar"}</span><div class="faces">${c.students.slice(0, 7).map((p) => avatar(p)).join("")}</div></div>`;
+    }).join("") : `<div class="empty">${en() ? "No classes yet. Add your first class above." : "Belum ada kelas. Tambah kelas pertama anda di atas."}</div>`;
+    wantPhotos(KL.classes.flatMap((c) => c.students.slice(0, 7)));
+    return;
+  }
+  const c = cur();
+  $("#kl_title").textContent = c.name;
+  $("#kl_rename").value = c.name;
+  const withPh = c.students.filter((p) => photoOf(p)).length;
+  $("#kl_stat").textContent = en() ? `${c.students.length} pupils · ${withPh} with photo` : `${c.students.length} murid · ${withPh} ada gambar`;
+  const q = $("#kl_search").value.trim().toLowerCase();
+  let list = c.students.filter((p) => !q || p.name.toLowerCase().includes(q));
+  list = [...list].sort($("#kl_sort").value === "az" ? (a, b) => a.name.localeCompare(b.name) : (a, b) => (a.no || 999) - (b.no || 999));
+  const g = $("#klGrid");
+  g.classList.toggle("quiz", quiz);
+  $("#kl_quiz").textContent = quiz ? (en() ? "👀 Show names" : "👀 Tunjuk nama") : (en() ? "🙈 Name practice" : "🙈 Mod hafal nama");
+  g.innerHTML = list.length ? list.map((p) => `<div class="kl-pupil" data-pid="${p.id}">${p.no ? `<span class="no">${p.no}</span>` : ""}${avatar(p)}<button type="button" class="cam" data-cam="${p.id}" title="${en() ? "Take photo" : "Ambil gambar"}">📷</button><div class="nm">${esc(p.name)}</div>${p.note ? `<div class="nt">${esc(p.note)}</div>` : ""}</div>`).join("")
+    : `<div class="empty" style="grid-column:1/-1">${c.students.length ? (en() ? "No match." : "Tiada padanan.") : (en() ? "No pupils yet. Use “+ Add pupils” above." : "Belum ada murid. Tekan “+ Tambah murid” di atas.")}</div>`;
+  if (!c.students.length) $("#kl_addBox").open = true;
+  wantPhotos(c.students);
+}
+export function openClassByName(name) {
+  const n = name.trim().toLowerCase(), c = loadKL().classes.find((x) => x.name.trim().toLowerCase() === n);
+  if (!c) return false;
+  curId = c.id; quiz = false; go("classes");
+  return true;
+}
+function openEd(pid) {
+  const p = cur()?.students.find((x) => x.id === pid); if (!p) return;
+  edId = pid;
+  $("#kle_ph").innerHTML = avatar(p);
+  $("#kle_no").value = p.no || ""; $("#kle_name").value = p.name; $("#kle_note").value = p.note || "";
+  $("#kle_rmph").hidden = !p.ph;
+  const del = $("#kle_del"); delete del.dataset.confirm; del.textContent = en() ? "🗑 Delete pupil" : "🗑 Padam murid";
+  $("#klEd").hidden = false;
+}
+const closeEd = () => { edId = null; $("#klEd").hidden = true; };
+async function setPhoto(pid, file) {
+  const c = cur(), p = c?.students.find((x) => x.id === pid); if (!p) return;
+  try {
+    const img = await squarePhoto(file);
+    const u = await photoPut(pid, img);
+    PH[pid] = { id: pid, img, u };
+    KL = loadKL(); const p2 = KL.classes.find((x) => x.id === curId)?.students.find((x) => x.id === pid);
+    if (p2) { p2.ph = u; saveKL(); }
+  } catch (e) { console.error(e); alert(en() ? "Could not read this photo." : "Gambar ini tidak dapat dibaca."); }
+  renderKL();
+  if (edId === pid) openEd(pid);
+}
+function initKL() {
+  $("#kl_add").onclick = () => {
+    const name = $("#kl_newName").value.trim(); if (!name) { $("#kl_newName").focus(); return; }
+    KL = loadKL();
+    const ex = KL.classes.find((c) => c.name.trim().toLowerCase() === name.toLowerCase());
+    if (ex) curId = ex.id; else { const c = { id: rid(), name, students: [] }; KL.classes.push(c); saveKL(); curId = c.id; }
+    $("#kl_newName").value = ""; renderKL(); scrollTo({ top: 0 });
+  };
+  $("#kl_newName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#kl_add").click(); });
+  $("#klList").addEventListener("click", (e) => { const c = e.target.closest("[data-cls]"); if (c) { curId = c.dataset.cls; quiz = false; $("#kl_search").value = ""; renderKL(); scrollTo({ top: 0 }); } });
+  $("#klList").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.closest("[data-cls]")?.click(); });
+  $("#kl_back").onclick = () => { curId = null; renderKL(); };
+  $("#kl_search").oninput = renderKL;
+  $("#kl_sort").onchange = renderKL;
+  $("#kl_quiz").onclick = () => { quiz = !quiz; renderKL(); };
+  $("#kl_print").onclick = () => { quiz = false; renderKL(); landscapePrint("pr-kl"); };
+  $("#kl_addNames").onclick = () => {
+    KL = loadKL(); const c = cur(); if (!c) return;
+    const names = $("#kl_names").value.split(/\r?\n/).map((x) => x.replace(/^\s*\d+[.)\-\s]+/, "").replace(/\t.*/, "").trim()).filter(Boolean);
+    if (!names.length) { $("#kl_msg").textContent = en() ? "Type at least one name." : "Taip sekurang-kurangnya satu nama."; return; }
+    let no = c.students.reduce((m, p) => Math.max(m, p.no || 0), 0);
+    for (const n of names) c.students.push({ id: rid(), name: n, no: ++no, note: "", ph: 0 });
+    saveKL(); $("#kl_names").value = "";
+    $("#kl_msg").textContent = en() ? `${names.length} pupil(s) added ✓` : `${names.length} murid ditambah ✓`;
+    $("#kl_addBox").open = false;
+    renderKL();
+  };
+  $("#kl_renameBtn").onclick = () => { const n = $("#kl_rename").value.trim(); if (!n) return; KL = loadKL(); cur().name = n; saveKL(); renderKL(); };
+  $("#kl_del").onclick = async (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = en() ? "Delete this class and all its pupils?" : "Padam kelas ini dan semua muridnya?"; setTimeout(() => { delete b.dataset.confirm; b.textContent = en() ? "🗑 Delete class" : "🗑 Padam kelas"; }, 4000); return; }
+    KL = loadKL(); const c = cur();
+    for (const p of c.students) if (p.ph) { photoDel(p.id); delete PH[p.id]; }
+    KL.classes = KL.classes.filter((x) => x.id !== curId); saveKL(); curId = null; renderKL();
+  };
+  $("#klGrid").addEventListener("click", (e) => {
+    const cam = e.target.closest("[data-cam]");
+    if (cam) { camFor = cam.dataset.cam; $("#kl_cam").click(); return; }
+    const card = e.target.closest("[data-pid]"); if (!card) return;
+    if (quiz) { card.classList.toggle("show"); return; }
+    openEd(card.dataset.pid);
+  });
+  for (const id of ["#kl_cam", "#kl_gal"]) $(id).onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f && camFor) setPhoto(camFor, f); };
+  $("#kle_cam").onclick = () => { camFor = edId; $("#kl_cam").click(); };
+  $("#kle_gal").onclick = () => { camFor = edId; $("#kl_gal").click(); };
+  $("#kle_rmph").onclick = async () => {
+    KL = loadKL(); const p = cur()?.students.find((x) => x.id === edId); if (!p) return;
+    p.ph = 0; saveKL(); delete PH[p.id]; await photoDel(p.id); renderKL(); openEd(p.id);
+  };
+  $("#kle_save").onclick = () => {
+    KL = loadKL(); const p = cur()?.students.find((x) => x.id === edId); if (!p) return closeEd();
+    p.name = $("#kle_name").value.trim() || p.name; p.no = Number($("#kle_no").value) || null; p.note = $("#kle_note").value.trim();
+    saveKL(); closeEd(); renderKL();
+  };
+  $("#kle_close").onclick = closeEd;
+  $("#klEd").addEventListener("click", (e) => { if (e.target.id === "klEd") closeEd(); });
+  $("#kle_del").onclick = (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = en() ? "Delete?" : "Padam?"; return; }
+    KL = loadKL(); const c = cur();
+    const p = c.students.find((x) => x.id === edId);
+    if (p?.ph) { photoDel(p.id); delete PH[p.id]; }
+    c.students = c.students.filter((x) => x.id !== edId); saveKL(); closeEd(); renderKL();
+  };
+}
+
+export async function initClassroom(goFn) {
+  go = goFn;
+  initTT(); initKL();
+  try { PH = await photoAll(); } catch (e) { console.error(e); PH = {}; }
+  if (location.hash === "#classes") renderKL();
+}
+export function showTimetable() { renderTT(); }
+export function showClasses() { closeEd(); renderKL(); }
+export const classroomReady = () => photoFlush();
+export const classroomWipe = () => { PH = {}; DEF = null; curId = null; return photoClear().catch(() => {}); };
