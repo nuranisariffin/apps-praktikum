@@ -143,6 +143,7 @@ function userPrompt(f) {
     f.nota && `Maklumat tambahan daripada guru: ${f.nota}`,
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
     `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
+    f.format === "v2" && `Format: RPH Harian OUM V2 (Bahasa Melayu). Hasil Pembelajaran MESTI dipecahkan kepada tiga domain: hasil_kognitif (pengetahuan/pemikiran, cth. menyatakan, menerangkan, membanding), hasil_psikomotor (kemahiran fizikal/amali, cth. melukis, mengukur, membina, menulis) dan hasil_afektif (sikap/nilai, cth. menghargai, bekerjasama, menunjukkan minat). Setiap domain sekurang-kurangnya satu hasil yang boleh diukur, bermula dengan "Pada akhir PdP, murid dapat ...".`,
     isV3(f) && `Format: OUM Practicum Lesson Plan V2 (2026). Write ALL content in English. Learning outcomes start with "By the end of the lesson, pupils will be able to ...". Put all measurable learning outcomes in hasil_kognitif/hasil_psikomotor/hasil_afektif (they are shown together as one "Learning Outcomes" list). Organisation values: Whole class, Groups, Pairs, Individual. kemahiran_generik: choose 2-4 skills that fit the subject from this OUM list:\n${GS_EN}`,
   ].filter(Boolean);
   const gaya = f.gaya
@@ -259,7 +260,8 @@ function renderFormat1(d, f) {
 }
 
 function renderFormat2(d, f) {
-  const hp = [...(d.hasil_kognitif || []), ...(d.hasil_psikomotor || []), ...(d.hasil_afektif || [])];
+  const hp = [["Kognitif", d.hasil_kognitif], ["Psikomotor", d.hasil_psikomotor], ["Afektif", d.hasil_afektif]]
+    .filter(([, x]) => x && x.length).map(([k, x]) => x.length === 1 ? `<p><b>${k}:</b> ${esc(x[0])}</p>` : `<p><b>${k}:</b></p>${list(x)}`).join("");
   const row = (a, b) => `<tr><td class="lbl">${a}</td><td class="c">:</td><td>${b}</td></tr>`;
   return `${logoHtml("v2")}
   <div class="r-title plain">RANCANGAN PENGAJARAN HARIAN</div>
@@ -276,7 +278,7 @@ function renderFormat2(d, f) {
     ${row("Standard Kandungan", esc(d.standard_kandungan))}
     ${row("Standard Pengajaran", esc(d.standard_pembelajaran))}
     ${row("Objektif Pembelajaran", list(d.objektif_pembelajaran))}
-    ${row("Hasil Pembelajaran", list(hp))}
+    ${row("Hasil Pembelajaran", hp)}
     ${row("Pengetahuan Sedia Ada", esc(d.pengetahuan_sedia_ada))}
   </table>
   ${stepsTable(d, f, true)}`;
