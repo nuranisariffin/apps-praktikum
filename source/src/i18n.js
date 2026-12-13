@@ -146,7 +146,7 @@ const HTML_EN = {
   guideAtt: `<b>Attendance &amp; Hours:</b> record time in/out every day. The app counts total hours towards 240 hours (50 teaching + 190 activities) and prints the OUM Attendance Form by week. Sign it after printing.`,
   guideWk: `<b>Weekly Journal:</b> one journal per week. Fill in the daily Reflective Journal first, then ask the AI to draft the weekly one and check it before saving.`,
   t_create: "Create<br>lesson plan", t_list: "Lesson plan<br>list", t_last: "Latest<br>plan", t_journal: "Reflective<br>Journal", t_attend: "Attendance<br>&amp; Hours",
-  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_evidence: "Evidence<br>Gallery", t_timetable: "Class<br>Timetable", t_classes: "Know My<br>Classes", t_kg: "Generic<br>Skills", t_guide: "How to use",
+  t_weekly: "Weekly<br>Journal", t_portfolio: "e-Portfolio", t_evidence: "Evidence<br>Gallery", t_timetable: "Class<br>Timetable", t_classes: "Know My<br>Classes", t_drive: "My Google<br>Drive", dr_title: "Save to Google Drive", t_kg: "Generic<br>Skills", t_guide: "How to use",
 };
 const ATTRS = ["placeholder", "title", "aria-label", "alt"];
 const PH = {

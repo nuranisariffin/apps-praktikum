@@ -13,6 +13,7 @@ import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
 import THUMBS from "./thumbs.json";
 import * as cloud from "./cloud.js";
+import * as drive from "./drive.js";
 import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
@@ -765,6 +766,7 @@ function initJVer() {
     $("#jupMsg").textContent = "⏳";
     try {
       const up = await fileSave(e.target.files[0]);
+      toDrive(e.target.files[0], "jurnal");
       const h = loadH(), it = h.find((x) => x.id === id);
       if (!it) return;
       const old = it.jup?.id;
@@ -881,8 +883,9 @@ const KG = [
 function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
+  if (v === "drive" && !drive.configured()) v = "home";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") { renderHomeTop(); renderHomeTT(); }
@@ -894,6 +897,7 @@ function show(v) {
   if (v === "evidence") renderEvidence();
   if (v === "timetable") showTimetable();
   if (v === "classes") showClasses();
+  if (v === "drive") renderDrive();
   if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
   scrollTo({ top: 0 });
 }
@@ -1120,6 +1124,7 @@ function initWVer() {
     $("#wupMsg").textContent = "⏳";
     try {
       const up = await fileSave(e.target.files[0]);
+      toDrive(e.target.files[0], "mingguan");
       const list = loadJ(WKEY, []);
       let w = list.find((x) => x.week === wk);
       if (!w) { w = { week: wk, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, ""])) }; list.push(w); }
@@ -1214,6 +1219,7 @@ async function attachFile(id, file) {
   msg("⏳");
   try {
     const up = await fileSave(file);
+    toDrive(file, "rph");
     const h = loadH(), it = h.find((x) => x.id === id);
     if (!it) return;
     const old = it.up?.id;
@@ -1255,6 +1261,7 @@ function initUploads() {
     $("#unMsg").textContent = "⏳";
     try {
       const up = await fileSave(f);
+      toDrive(f, "rph");
       const h = loadH();
       const d = pd(v("un_date"));
       h.unshift({ id: Date.now().toString(36), at: new Date().toISOString(), upOnly: true, up, d: {}, html: null,
@@ -1374,7 +1381,7 @@ function initEvidenceUi() {
     let ok = 0;
     for (const f of files) {
       $("#evMsg").textContent = `⏳ ${ok + 1}/${files.length}…`;
-      try { await evAdd(fields, f); ok++; } catch (e) { console.error(e); }
+      try { await evAdd(fields, f); ok++; toDrive(f, "evidens"); } catch (e) { console.error(e); }
     }
     btn.disabled = false;
     $("#ev_file").value = ""; $("#ev_cap").value = "";
@@ -1739,6 +1746,94 @@ function init() {
   initViews(); initWeekFeed();
   initI18n();
   initCloudUi();
+  initDrive();
+}
+
+// ---------- Google Drive (each student's own Drive) ----------
+function toDrive(file, cat) {
+  if (drive.connected() && drive.state().auto) drive.save(file, file.name, cat);
+}
+function initDrive() {
+  if (!drive.configured()) return;
+  drive.hookDownloads();
+  $("#driveTile").hidden = false;
+  drive.onChange(() => { if (!$("#v-drive").hidden) renderDrive(); });
+  $("#driveBox").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const en = uiLang() === "en", m = (t, err) => { $("#drMsg").textContent = t; $("#drMsg").className = "note" + (err ? " err" : ""); };
+    if (b.id === "drConnect") {
+      b.disabled = true; m(en ? "⏳ Waiting for Google…" : "⏳ Menunggu Google…");
+      try { await drive.connect(); renderDrive(); }
+      catch (er) { m("⚠ " + (er.message || er), true); b.disabled = false; }
+    }
+    if (b.id === "drOff") {
+      if (b.dataset.sure) { drive.disconnect(); renderDrive(); }
+      else { b.dataset.sure = 1; b.textContent = en ? "Press again to disconnect" : "Tekan sekali lagi untuk putuskan"; }
+    }
+    if (b.id === "drAll" || b.id === "drBackup") {
+      b.disabled = true;
+      try {
+        await drive.refresh();
+        if (b.id === "drBackup") {
+          const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
+          for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
+          const d = new Date();
+          await drive.save(new Blob([JSON.stringify(data)], { type: "application/json" }), `sandaran-apps-praktikum-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`, "sandaran");
+        } else {
+          const jobs = [];
+          for (const it of loadH()) { if (it.up) jobs.push([it.up, "rph"]); if (it.jup) jobs.push([it.jup, "jurnal"]); }
+          for (const w of loadJ(WKEY, [])) if (w.up) jobs.push([w.up, "mingguan"]);
+          if (!jobs.length) m(en ? "You have not uploaded any of your own files yet." : "Anda belum memuat naik fail sendiri.");
+          let ok = 0;
+          for (const [up, cat] of jobs) {
+            m(`⏳ ${ok + 1}/${jobs.length}…`);
+            const bytes = await fileGet(up.id);
+            if (!bytes) continue;
+            const r = await drive.save(new Blob([bytes], { type: up.kind === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), up.name, cat);
+            if (r) ok++; else break;
+          }
+          if (jobs.length) m(en ? `${ok} of ${jobs.length} files saved to Drive.` : `${ok} daripada ${jobs.length} fail disimpan ke Drive.`);
+        }
+      } catch (er) { m("⚠ " + (er.message || er), true); }
+      b.disabled = false;
+    }
+  });
+  $("#driveBox").addEventListener("change", (e) => {
+    if (e.target.id === "drAuto") drive.setPref({ auto: e.target.checked });
+    if (e.target.id === "drOnly") drive.setPref({ only: e.target.checked });
+  });
+}
+function renderDrive() {
+  const box = $("#driveBox"), en = uiLang() === "en";
+  if (!drive.configured()) { box.innerHTML = `<p class="note">${en ? "Google Drive saving is not set up yet." : "Simpanan Google Drive belum disediakan."}</p>`; return; }
+  const s = drive.state();
+  if (!drive.connected()) {
+    box.innerHTML = `<p>${en ? "Keep every lesson plan, journal, attendance form and e-Portfolio in <b>your own Google Drive</b>, neatly sorted in an <b>Apps Praktikum</b> folder." : "Simpan semua RPH, jurnal, borang kehadiran dan e-Portfolio dalam <b>Google Drive anda sendiri</b>, tersusun dalam folder <b>Apps Praktikum</b>."}</p>
+      <ol class="note" style="padding-left:20px;line-height:1.6">
+        <li>${en ? "Press <b>Connect Google Drive</b>." : "Tekan <b>Sambung Google Drive</b>."}</li>
+        <li>${en ? "Choose your Google account and press <b>Allow</b> (once only)." : "Pilih akaun Google anda dan tekan <b>Benarkan</b> (sekali sahaja)."}</li>
+        <li>${en ? "From then on, every Word/PDF you download is also saved in the right folder." : "Selepas itu, setiap Word/PDF yang anda muat turun turut disimpan dalam folder yang betul."}</li>
+      </ol>
+      <div class="row"><button type="button" class="gbtn primary" id="drConnect">☁ ${en ? "Connect Google Drive" : "Sambung Google Drive"}</button></div>
+      <p class="note">🔒 ${en ? "The app can only see the files it saves itself, not anything else in your Drive." : "Apps hanya boleh melihat fail yang disimpannya sendiri, bukan fail lain dalam Drive anda."}</p>
+      <p class="note" id="drMsg" aria-live="polite"></p>`;
+    return;
+  }
+  const log = s.log || [];
+  box.innerHTML = `<p style="margin-top:0">✅ ${en ? "Connected to" : "Disambung ke"} <b>${esc(s.email)}</b></p>
+    <div class="row"><a class="btnlike teal" href="${drive.folderUrl()}" target="_blank" rel="noopener">📂 ${en ? "Open the Apps Praktikum folder" : "Buka folder Apps Praktikum"}</a></div>
+    <div class="dfold">${drive.CATS.map(([k, bm, eng]) => `<a href="${drive.folderUrl(k) || drive.folderUrl()}" target="_blank" rel="noopener">📁 ${esc(en ? eng : bm)}</a>`).join("")}</div>
+    <label class="dopt"><input type="checkbox" id="drAuto" ${s.auto ? "checked" : ""}> <span>${en ? "Automatically save a copy in Drive every time I download a Word/PDF, upload my own file or add an evidence photo" : "Simpan salinan dalam Drive secara automatik setiap kali saya muat turun Word/PDF, muat naik fail sendiri atau tambah gambar evidens"}</span></label>
+    <label class="dopt"><input type="checkbox" id="drOnly" ${s.only ? "checked" : ""} ${s.auto ? "" : "disabled"}> <span>${en ? "Save to Drive only (do not download to this device)" : "Simpan ke Drive sahaja (tidak dimuat turun ke peranti ini)"}</span></label>
+    <div class="row">
+      <button type="button" class="sun" id="drAll">${en ? "Save all my uploaded files to Drive" : "Simpan semua fail yang saya muat naik ke Drive"}</button>
+      <button type="button" id="drBackup">${en ? "Save app backup to Drive" : "Simpan sandaran apps ke Drive"}</button>
+    </div>
+    <p class="note" id="drMsg" aria-live="polite"></p>
+    <h3 style="margin:16px 0 4px">${en ? "Recently saved" : "Baru disimpan"}</h3>
+    ${log.length ? `<ul class="dlog">${log.map((x) => `<li><a href="${esc(x.l || drive.folderUrl(x.c))}" target="_blank" rel="noopener">${esc(x.n)}</a><span class="note">${new Date(x.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></li>`).join("")}</ul>`
+      : `<p class="note">${en ? "Nothing yet. Download any Word or PDF from the app and it will appear here." : "Belum ada. Muat turun mana-mana Word atau PDF dari apps dan ia akan muncul di sini."}</p>`}
+    <div class="row" style="margin-top:14px"><button type="button" class="pink" id="drOff">${en ? "Disconnect Google Drive" : "Putuskan sambungan Google Drive"}</button></div>`;
 }
 
 // ---------- Cloud account & sync ----------
@@ -1873,7 +1968,7 @@ function initCloudUi() {
     onStatus: onCloudStatus,
     onEvidence: (ch) => evApplyRemote(ch),
     onReady: () => { evFlush(); filesFlush(); classroomReady(); },
-    onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); },
+    onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); drive.disconnect(); },
   });
 }
 
