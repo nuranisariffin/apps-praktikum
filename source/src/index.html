@@ -536,7 +536,10 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
   <section class="view" id="v-create" hidden>
     <button type="button" class="back no-print" data-go="home">← Utama</button>
     <form class="panel no-print" id="form">
-    <h2><span class="num">1</span> Maklumat RPH</h2>
+    <h2><span class="num">1</span> Pilih format RPH</h2>
+    <div class="fmt-h"><small>Pilih format dahulu. Kod dokumen dan bahasa ditetapkan mengikut format.</small></div>
+    <div class="fmtcards" id="fmtCards"></div>
+    <h2 style="margin-top:20px"><span class="num">2</span> Maklumat RPH</h2>
     <div class="dskp" id="dskpBox">
       <div class="dskp-h"><b>📘 Pilih SK &amp; SP terus dari DSKP</b><small>Sains, Matematik, Bahasa Melayu · Tahun 1–6 &amp; Tingkatan 1–5</small></div>
       <div class="grid">
@@ -548,8 +551,6 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       <div id="dk_sp"></div>
       <div class="dskp-f"><button type="button" id="dk_isi" disabled>Masukkan ke borang</button><small id="dk_src"></small></div>
     </div>
-    <div class="fmt-h"><b>Pilih format dokumen</b><small>Kod dokumen dan bahasa ditetapkan mengikut format.</small></div>
-    <div class="fmtcards" id="fmtCards"></div>
     <div class="grid">
       <label hidden>Format RPH
         <select id="format">
@@ -580,11 +581,11 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       <label class="full">Contoh gaya penulisan saya (pilihan) <small>Tampal satu atau dua perenggan RPH atau tulisan anda sendiri. AI akan hasilkan RPH mengikut gaya anda. Contoh ini disimpan untuk RPH seterusnya.</small>
         <textarea id="gaya" placeholder="cth. Guru menayangkan video pendek tentang... Murid diminta memerhati dan menyatakan..."></textarea></label>
     </div>
-    <h2 style="margin-top:20px"><span class="num">2</span> Peruntukan masa (minit)</h2>
+    <h2 style="margin-top:20px"><span class="num">3</span> Peruntukan masa (minit)</h2>
     <div id="minit"></div>
     <div id="jumlah"></div>
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="refleksi"> Cadangkan draf Jurnal Harian / refleksi (biasanya diisi selepas mengajar)</label>
-    <h2 style="margin-top:20px"><span class="num">3</span> Jana RPH</h2>
+    <h2 style="margin-top:20px"><span class="num">4</span> Jana RPH</h2>
     <div id="freeBox">
       <ol class="steps-free" data-en="steps">
         <li>Klik <b>Salin prompt</b>.</li>

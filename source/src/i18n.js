@@ -10,7 +10,7 @@ const D = {
   "📘 Pilih SK & SP terus dari DSKP": "📘 Pick Content & Learning Standards from the DSKP",
   "Sains, Matematik, Bahasa Melayu · Tahun 1–6 & Tingkatan 1–5": "Science, Mathematics, Bahasa Melayu · Year 1–6 & Form 1–5",
   "Subjek": "Subject", "— pilih —": "— choose —", "Tahun / Tingkatan": "Year / Form", "Tajuk": "Topic",
-  "Standard Kandungan": "Content Standard", "Masukkan ke borang": "Add to form", "Pilih format dokumen": "Choose document format",
+  "Standard Kandungan": "Content Standard", "Masukkan ke borang": "Add to form", "Pilih format dokumen": "Choose document format", "Pilih format RPH": "Choose lesson plan format", "Pilih format dahulu. Kod dokumen dan bahasa ditetapkan mengikut format.": "Choose the format first. Document code and language follow the format.",
   "Kod dokumen dan bahasa ditetapkan mengikut format.": "The document code and language follow the format.",
   "Format RPH": "Lesson plan format", "Bahasa RPH": "Lesson plan language", "Bahasa Melayu": "Bahasa Melayu", "English": "English",
   "Mata Pelajaran *": "Subject *", "Tahun / Tingkatan / Kelas *": "Year / Form / Class *", "Topik *": "Topic *",
