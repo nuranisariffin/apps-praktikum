@@ -650,6 +650,43 @@ function fillJournal() {
   if (current && h.some((x) => x.id === current)) $("#jSel").value = current;
   loadJournal();
 }
+const jMs = (it) => !(isV3(it.f) || (it.f.format !== "v2" && it.f.bahasa === "en"));
+const jName = (it, ext) => `Jurnal_Harian_${(it.f.mp || "").replace(/\W+/g, "_")}_${rphDay(it)}.${ext}`.replace(/_+\./, ".");
+function renderJList() {
+  const en = uiLang() === "en";
+  const q = ($("#jSearch").value || "").toLowerCase();
+  const all = loadH().filter(hasJ).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
+  const list = all.filter((it) => !q || (JSON.stringify(it.f) + JSON.stringify(it.d.jurnal)).toLowerCase().includes(q));
+  $("#jCount").textContent = `(${all.length})`;
+  const sel = $("#jSel").value;
+  $("#jList").innerHTML = list.length ? list.map((it) => {
+    const dt = pd(rphDay(it)), j = it.d.jurnal;
+    const day = it.f.hari ? esc(it.f.hari.slice(0, 3).toUpperCase()) : HARI[dt.getDay()];
+    return `<div class="jli ${it.id === sel ? "on" : ""}" data-jid="${it.id}" role="button" tabindex="0">
+      <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
+      <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><span class="note">${esc(j.pemerhatian || j.penilaian || "")}</span></div>
+      <div class="jbtns"><button type="button" class="sun" data-jword="${it.id}">Word</button><button type="button" class="pink" data-jpdf="${it.id}">PDF</button></div></div>`;
+  }).join("") : `<div class="empty">${q ? (en ? "No journal found." : "Tiada jurnal dijumpai.") : (en ? "No reflective journal yet. Fill one in above and press Save." : "Belum ada jurnal refleksi. Isi di atas dan tekan Simpan refleksi.")}</div>`;
+}
+function initJList() {
+  $("#jSearch").addEventListener("input", renderJList);
+  $("#jList").addEventListener("click", (e) => {
+    const w = e.target.closest("[data-jword]"), p = e.target.closest("[data-jpdf]");
+    const id = (w || p)?.dataset.jword || (w || p)?.dataset.jpdf;
+    if (id) {
+      e.stopPropagation();
+      const it = loadH().find((x) => x.id === id); if (!it) return;
+      const j = JK.map((k) => it.d.jurnal[k] || "");
+      if (w) downloadBlob(() => dailyDocx(j, myLogo()), jName(it, "docx"));
+      else exportPdf({ currentTarget: p }, dailyDoc(j, jMs(it)), jName(it, "pdf"));
+      return;
+    }
+    const row = e.target.closest("[data-jid]"); if (!row) return;
+    $("#jSel").value = row.dataset.jid; loadJournal(); renderJList();
+    scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("#jList").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.jid) e.target.click(); });
+}
 function loadJournal() {
   const it = loadH().find((x) => x.id === $("#jSel").value);
   const j = it?.d?.jurnal || {};
@@ -671,6 +708,7 @@ function saveJournal() {
   }
   saveH(h);
   $("#jMsg").textContent = "Refleksi disimpan ✓";
+  renderJList();
 }
 let avatarSvg = null;
 function renderAvatar() {
@@ -723,7 +761,7 @@ function show(v) {
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
-  if (v === "journal") fillJournal();
+  if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "attend") renderAttend();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
@@ -752,7 +790,7 @@ function initViews() {
   $("#avatarIn").onchange = (e) => { if (e.target.files[0]) setAvatar(e.target.files[0]); e.target.value = ""; };
   $("#clearAvatar").onclick = () => { try { localStorage.removeItem("rph_avatar"); } catch {} renderAvatar(); $("#settingsMsg").textContent = "Gambar profil dibuang."; };
   $("#backupIn").onchange = (e) => { if (e.target.files[0]) backupIn(e.target.files[0]); e.target.value = ""; };
-  $("#jSel").onchange = loadJournal;
+  $("#jSel").onchange = () => { loadJournal(); renderJList(); };
   $("#jSave").onclick = saveJournal;
   $("#jWord").onclick = () => {
     const it = loadH().find((x) => x.id === $("#jSel").value);
@@ -1482,6 +1520,7 @@ function init() {
   initPortfolio();
   initEvidenceUi();
   initUploads();
+  initJList();
   initViews();
   initI18n();
   initCloudUi();
@@ -1495,7 +1534,7 @@ function onCloudRemote() {
   if (a && a.matches?.("input,textarea,select,[contenteditable]") && a.closest("#v-" + v)) return; // don't disturb typing
   if (v === "home" || v === "list") renderLists();
   if (v === "home") renderHomeTop();
-  if (v === "journal") fillJournal();
+  if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "portfolio") renderPortfolio();

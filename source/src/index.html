@@ -253,6 +253,15 @@ label.pfi{display:flex;flex-direction:row;align-items:flex-start;gap:10px;paddin
 .pfi .tx{display:flex;flex-direction:column;gap:2px}
 .pfi .tx small{font-size:.82rem}
 #v-portfolio h3{margin:16px 0 6px}
+.jli{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #d5e2c9;border-radius:18px;padding:10px 12px;cursor:pointer;transition:transform .15s,border-color .15s}
+.jli:hover{transform:translateX(4px);border-color:var(--g)}
+.jli.on{border-color:var(--g);background:#f3f9ee}
+.jli .rtext{flex:1;min-width:0}
+.jli .rtext span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jli .jbtns{display:flex;gap:6px;flex:none}
+.jli .jbtns button{min-height:36px;padding:4px 12px;font-size:14px}
+#v-journal h3{margin:18px 0 8px}
+@media (max-width:640px){.jli{flex-wrap:wrap}.jli .jbtns{width:100%;justify-content:flex-end}}
 .myver{border:2px dashed #a9cf98;border-radius:16px;padding:10px 14px;margin:8px 0 14px;background:#f6fbf2}
 .myver p{margin:4px 0}.myver .row{margin-top:8px}
 .btnlike{display:inline-flex;align-items:center;gap:6px;position:relative;font-size:16px;font-weight:600;min-height:46px;padding:10px 20px;border-radius:16px;border:3px solid var(--gd,#1f3a2f);cursor:pointer;color:var(--ink);background:#fff;box-shadow:0 5px 0 var(--gd,#1f3a2f)}
@@ -534,6 +543,10 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
         <label>Tindakan Jangka Panjang<textarea id="j_jangka_panjang" placeholder="cth. Sediakan lebih banyak BBM konkrit."></textarea></label>
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="jSave">Simpan refleksi</button><button type="button" class="teal" id="jOpen">Lihat RPH</button><button type="button" class="sun" id="jWord">Muat turun Jurnal Harian (Word)</button><span class="note" id="jMsg"></span></div>
+      <h3>Jurnal refleksi saya <small class="note" id="jCount"></small></h3>
+      <input id="jSearch" placeholder="Cari subjek, kelas, topik atau isi jurnal…" style="width:100%;margin-bottom:10px">
+      <div class="rlist" id="jList"></div>
+      <p class="note">Disusun mengikut tarikh kelas. Klik jurnal untuk menyemak atau menyunting semula di atas.</p>
     </div>
   </section>
 

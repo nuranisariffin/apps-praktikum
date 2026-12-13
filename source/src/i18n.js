@@ -36,6 +36,8 @@ const D = {
   "Untuk RPH yang anda tulis atau edit sendiri. RPH ini masuk ke senarai dan ke e-Portfolio mengikut tarikh kelas. Untuk menggantikan draf AI, buka RPH itu dan guna butang \"Muat naik versi saya\".": "For lesson plans you wrote or edited yourself. It goes into the list and the e-Portfolio by class date. To replace an AI draft, open that lesson plan and use \"Upload my version\".",
   "Mata pelajaran *": "Subject *", "Tahun / Kelas": "Year / Class", "Tarikh kelas *": "Class date *", "Fail RPH (.docx atau .pdf) *": "Lesson plan file (.docx or .pdf) *", "Tambah RPH": "Add lesson plan",
   "Senarai disusun mengikut tarikh kelas. RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.": "Sorted by class date. Lesson plans are stored in this device's browser. Download Word/PDF to keep a permanent copy.",
+  "Jurnal refleksi saya": "My reflective journals", "Cari subjek, kelas, topik atau isi jurnal…": "Search subject, class, topic or journal text…",
+  "Disusun mengikut tarikh kelas. Klik jurnal untuk menyemak atau menyunting semula di atas.": "Sorted by class date. Click a journal to review or edit it again above.",
   "Galeri Evidens": "Evidence Gallery", "📷 Galeri evidens": "📷 Evidence gallery", "← e-Portfolio": "← e-Portfolio",
   "Muat naik gambar PdP, BBM, hasil kerja murid atau borang yang telah ditandatangani. Gambar dikecilkan secara automatik, disimpan dalam akaun awan anda, dan dimasukkan ke dalam e-Portfolio di bawah item yang dipilih, bersama kapsyen.":
     "Upload photos of lessons, teaching materials, pupils' work or signed forms. Photos are shrunk automatically, stored in your cloud account and placed in the e-Portfolio under the chosen item, with a caption.",
