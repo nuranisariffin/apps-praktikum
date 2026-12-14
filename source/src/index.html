@@ -150,6 +150,21 @@ button.primary::after{content:"";position:absolute;top:0;left:-80%;width:45%;hei
 .gh{margin:10px 0 0;font-weight:800;color:var(--ga)}
 .gcard ol{margin:4px 0 8px}
 .gtip{background:#fff;border:1.5px dashed var(--ga);border-radius:12px;padding:7px 10px;margin:8px 0 0;font-size:.92rem}
+.sm{position:fixed;inset:0;z-index:60}
+.sm-bg{position:absolute;inset:0;background:rgba(20,40,30,.45);opacity:0;transition:opacity .2s}
+.sm-panel{position:absolute;left:0;top:0;bottom:0;width:min(300px,84vw);background:#fffdf6;box-shadow:6px 0 24px rgba(0,0,0,.18);padding:14px 12px 24px;overflow-y:auto;transform:translateX(-104%);transition:transform .22s ease;border-radius:0 22px 22px 0}
+.sm.open .sm-bg{opacity:1}.sm.open .sm-panel{transform:none}
+.sm-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 10px;border-bottom:2px solid #e6eedf}
+.sm-head b{font-family:"Fredoka",sans-serif;font-size:20px;color:#2f6b4f}
+.sm-x{width:38px;height:38px;border-radius:50%;border:0!important;background:#eef4e9;box-shadow:none!important;font-size:16px;min-height:0;padding:0}
+.sm-h{margin:14px 8px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7b8a80}
+.sm-list{display:flex;flex-direction:column;gap:2px}
+.sm-list>button,.sm-list>a{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 10px;border:0!important;box-shadow:none!important;background:transparent;border-radius:12px;font:600 15px "Nunito",sans-serif;color:#1f2d26;text-decoration:none;min-height:0;cursor:pointer}
+.sm-list>button:hover,.sm-list>a:hover,.sm-list>button:focus-visible{background:#eef4e9;outline:none}
+.sm-list>button.on{background:#dcebd3;color:#1f5a3f}
+.sm-list span{width:26px;text-align:center;font-size:18px}
+.sm-out{color:#b23a3a!important}
+.sm-note{margin:14px 8px 0;font-size:12px;color:#7b8a80;line-height:1.45}
 .simbox{background:#fff4d6;border:2px solid #e8b64a;border-radius:16px;padding:12px 14px;margin:14px 0;font-size:.95rem;line-height:1.5}.simbox>b{color:#8a5a00;font-family:"Fredoka",sans-serif;font-weight:600}.simbox p{margin:6px 0}.simbox ol{margin:6px 0 0;padding-left:20px}.simbox li{margin:3px 0}
 .kgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .kgc{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 12px 12px;border-radius:20px;border:2px solid rgba(0,0,0,.08);background:linear-gradient(150deg,var(--a),var(--b));color:#1f2d26;cursor:pointer;box-shadow:0 4px 0 var(--s),0 8px 18px rgba(0,0,0,.07);transition:transform .15s,box-shadow .15s;overflow:hidden}
@@ -550,7 +565,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 <div class="icons" id="icons"></div>
 <div class="wrap">
   <div class="top no-print">
-    <button class="circle" type="button" data-go="home" title="Utama" aria-label="Utama"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button class="circle" type="button" id="menuBtn" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="sideMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="circle langBtn" type="button" id="langBtn" title="Switch to English">EN</button>
     <button class="circle bell" type="button" data-go="list" title="RPH saya" aria-label="RPH saya"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></button>
   </div>
@@ -1105,6 +1120,30 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
   <a href="#guide" data-go="guide"><svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 6-1.5 8 1 2-2.5 5-2.5 8-1v14c-3-1.5-6-1.5-8 1-2-2.5-5-2.5-8-1z"/><path d="M12 6v14"/></svg>Panduan</a>
   <a href="#settings" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
 </div></nav>
+
+<div id="sideMenu" class="sm no-print" hidden>
+  <div class="sm-bg" data-smclose></div>
+  <aside class="sm-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="sm-head"><b>Apps Praktikum</b><button type="button" class="sm-x" data-smclose aria-label="Tutup">✕</button></div>
+    <p class="sm-h">Pintasan</p>
+    <nav class="sm-list"><button type="button" data-sm="home"><span>🏠</span>Utama</button><button type="button" data-sm="create"><span>📝</span>Cipta RPH</button><button type="button" data-sm="list"><span>📁</span>Senarai RPH</button><button type="button" data-sm="journal"><span>✎</span>Jurnal Harian</button><button type="button" data-sm="weekly"><span>🗓</span>Jurnal Mingguan</button><button type="button" data-sm="attend"><span>⏱</span>Kehadiran &amp; Jam</button><button type="button" data-sm="portfolio"><span>📂</span>e-Portfolio</button><button type="button" data-sm="evidence"><span>📷</span>Galeri Evidens</button><button type="button" data-sm="timetable"><span>📅</span>Jadual Kelas</button><button type="button" data-sm="classes"><span>👧🏻</span>Kenali Kelas Saya</button><button type="button" data-sm="kg"><span>💡</span>Kemahiran Generik</button><button type="button" data-sm="drive"><span>☁️</span>Google Drive Saya</button></nav>
+    <p class="sm-h">Akaun &amp; tetapan</p>
+    <nav class="sm-list">
+      <button type="button" data-sm="settings" data-smto="#cloudPanel"><span>👤</span>Akaun &amp; Sync</button>
+      <button type="button" data-sm="settings" data-smto="#backupOut"><span>💾</span>Backup</button>
+      <button type="button" data-sm="settings" data-smto="#v-settings .panel:not(#cloudPanel)"><span>⚙️</span>Tetapan &amp; Logo</button>
+      <button type="button" data-sm="admin" id="smAdmin" hidden><span>🛡</span>Akaun Pelajar</button>
+    </nav>
+    <p class="sm-h">Bantuan</p>
+    <nav class="sm-list">
+      <button type="button" data-sm="guide"><span>📖</span>Panduan</button>
+      <a href="pasang.html"><span>📲</span>Pasang di Skrin Utama</a>
+      <button type="button" id="smReload"><span>🔄</span>Muat semula apps</button>
+      <button type="button" id="smLogout" class="sm-out" hidden><span>🚪</span>Log keluar</button>
+    </nav>
+    <p class="sm-note">Muat semula apps mendapatkan versi terkini jika apps tersangkut. Data anda tidak terpadam.</p>
+  </aside>
+</div>
 <div id="gate" hidden><div class="box"><button type="button" class="langBtn gateLang" title="Switch to English">EN</button>
   <h1>Apps Praktikum</h1><span class="tagg">Teman Digital Guru Pelatih</span>
   <p class="note" style="text-align:center">Log masuk dengan nama pengguna dan kata laluan yang diberikan oleh pensyarah anda.</p>

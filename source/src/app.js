@@ -1911,7 +1911,7 @@ function init() {
   initClassroom(show);
   initUploads();
   initJList();
-  initViews(); initWeekFeed();
+  initViews(); initWeekFeed(); initSideMenu();
   initI18n();
   initCloudUi();
   initDrive();
@@ -1996,6 +1996,59 @@ function renderDrive() {
     ${log.length ? `<ul class="dlog">${log.map((x) => `<li><a href="${esc(x.l || drive.folderUrl(x.c))}" target="_blank" rel="noopener">${esc(x.n)}</a><span class="note">${new Date(x.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></li>`).join("")}</ul>`
       : `<p class="note">${en ? "Nothing yet. Download any Word or PDF from the app and it will appear here." : "Belum ada. Muat turun mana-mana Word atau PDF dari apps dan ia akan muncul di sini."}</p>`}
     <div class="row" style="margin-top:14px"><button type="button" class="pink" id="drOff">${en ? "Disconnect Google Drive" : "Putuskan sambungan Google Drive"}</button></div>`;
+}
+
+// ---------- Side menu (☰) ----------
+function initSideMenu() {
+  const sm = $("#sideMenu"), btn = $("#menuBtn");
+  let outT;
+  const open = () => {
+    const cur = location.hash.slice(1) || "home";
+    sm.querySelectorAll("[data-sm]").forEach((b) => b.classList.toggle("on", b.dataset.sm === cur && !b.dataset.smto));
+    sm.querySelector('[data-sm="drive"]').hidden = !drive.configured();
+    $("#smAdmin").hidden = !cloud.isAdmin();
+    $("#smLogout").hidden = !$("#acctIn") || $("#acctIn").hidden;
+    sm.hidden = false; btn.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => sm.classList.add("open"));
+    sm.querySelector(".sm-x").focus();
+  };
+  const close = () => {
+    if (sm.hidden) return;
+    sm.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
+    setTimeout(() => { sm.hidden = true; }, 220);
+  };
+  btn.onclick = open;
+  sm.addEventListener("click", (e) => {
+    if (e.target.closest("[data-smclose]")) return close();
+    const b = e.target.closest("[data-sm]");
+    if (!b) return;
+    close();
+    const to = b.dataset.smto;
+    if ((location.hash.slice(1) || "home") !== b.dataset.sm) show(b.dataset.sm);
+    if (to) setTimeout(() => document.querySelector(to)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("popstate", close);
+  // Get the newest version without touching saved data (localStorage / IndexedDB stay).
+  $("#smReload").onclick = async (e) => {
+    e.currentTarget.lastChild.textContent = "Memuat semula…";
+    try {
+      const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      if (window.caches) for (const k of await caches.keys()) if (k.startsWith("apps-praktikum")) await caches.delete(k);
+    } catch {}
+    location.reload();
+  };
+  $("#smLogout").onclick = (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.confirm) {
+      b.dataset.confirm = "1"; b.lastChild.textContent = "Tekan lagi untuk log keluar";
+      clearTimeout(outT); outT = setTimeout(() => { delete b.dataset.confirm; b.lastChild.textContent = "Log keluar"; }, 4000);
+      return;
+    }
+    clearTimeout(outT); delete b.dataset.confirm; b.lastChild.textContent = "Log keluar";
+    close(); show("settings"); $("#cLogout")?.click();
+  };
 }
 
 // ---------- Cloud account & sync ----------
