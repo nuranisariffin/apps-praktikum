@@ -573,6 +573,11 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 .pinfo{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0 4px;font-size:15px}
 .pinfo dt{color:var(--muted);font-weight:700}
 .pinfo dd{margin:0;font-weight:600;word-break:break-word;display:flex;align-items:center;gap:6px}
+.pinfo dd input{width:100%;padding:6px 10px}
+.pinfo dd{flex-wrap:wrap}
+@media (max-width:520px){.pinfo{grid-template-columns:1fr;gap:2px}.pinfo dt{margin-top:8px}}
+.pinfo dt label{display:inline;font:inherit;margin:0}
+#pAvatar{cursor:pointer}
 .pinfo .pweye{position:static;margin:0!important}
 </style>
 </head>
@@ -1094,7 +1099,10 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       <div class="pcard"><span class="avatar" id="pAvatar"></span>
         <div><h2 id="pName">Guru Pelatih</h2><span class="note" id="pRole"></span></div></div>
       <dl class="pinfo" id="pInfo"></dl>
-      <p class="note" style="margin:6px 0 0">Maklumat ini untuk semakan sahaja. Nama, No. Matrik, sekolah dan tarikh mula diisi di <a href="#attend" data-go="attend">Kehadiran &amp; Jam</a>. Gambar ditukar di Utama.</p>
+      <div class="row"><button type="button" class="primary" id="pEdit">✏️ Edit profil</button>
+        <span id="pSaveRow" hidden><button type="button" class="primary" id="pSave">Simpan</button> <button type="button" id="pCancel">Batal</button></span>
+        <span class="note" id="pMsg" aria-live="polite"></span></div>
+      <p class="note" style="margin:6px 0 0">Tekan gambar untuk menukarnya. Nama pengguna dan kata laluan tidak boleh diubah. Maklumat ini juga digunakan dalam Kehadiran &amp; Jam dan e-Portfolio.</p>
     </div>
     <div class="panel" id="cloudPanel" hidden><h2><span class="num">☁</span> Akaun &amp; Sync</h2>
       <p class="note">Log masuk supaya RPH, refleksi, kehadiran, jurnal mingguan, profil dan gambar anda disimpan di awan dan muncul sendiri di telefon dan laptop. Tanpa log masuk, data kekal dalam peranti ini sahaja.</p>

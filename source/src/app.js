@@ -898,6 +898,7 @@ function renderAvatar() {
   if (avatarSvg === null) avatarSvg = box.innerHTML;
   let src = null; try { src = localStorage.getItem("rph_avatar"); } catch {}
   box.innerHTML = src ? `<img src="${src}" alt="Gambar profil">` : avatarSvg;
+  if ($("#pAvatar")) $("#pAvatar").innerHTML = box.innerHTML;
 }
 function setAvatar(file) {
   const r = new FileReader();
@@ -1823,25 +1824,44 @@ function initPwEyes() {
 }
 
 // ---------- Profile card (read only) ----------
-let profPw = null;
+let profPw = null, profEdit = false;
+const PROF = [["name", "Nama penuh", "a"], ["id", "No. Matrik", "a"], ["phone", "No. Telefon", "p", "tel"], ["email", "E-mel", "p", "email"], ["school", "Sekolah", "a"], ["centre", "Pusat Pembelajaran", "p"], ["semester", "Semester", "p"], ["start", "Tarikh mula praktikum", "a", "date"]];
 async function renderProfile() {
   renderAvatar();
   $("#pAvatar").innerHTML = $("#avatarBox").innerHTML;
-  const i = attInfo(), u = cloud.cloudUser?.();
+  const i = attInfo(), pf = loadJ(PKEY, {}), u = cloud.cloudUser?.();
+  const val = (f) => (f[2] === "a" ? i[f[0]] : pf[f[0]]) || "";
   $("#pName").textContent = i.name || "Guru Pelatih";
   $("#pRole").textContent = u ? (cloud.isAdmin() ? "Pentadbir / Pensyarah" : "Guru Pelatih") : "Belum log masuk";
-  const dmy2 = (v) => (v ? dmy(v) : "");
-  const rows = [["No. Matrik", i.id], ["Sekolah", i.school], ["Tarikh mula praktikum", dmy2(i.start)], ["Nama pengguna", u ? cloud.displayId(u) : ""]];
-  let html = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || "—")}</dd>`).join("");
-  if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk kata laluan">👁</button>` : ""}</dd>`;
+  let html;
+  if (profEdit) {
+    html = PROF.map((f) => `<dt><label for="pe_${f[0]}">${esc(f[1])}</label></dt><dd><input id="pe_${f[0]}" type="${f[3] || "text"}" value="${esc(val(f))}"></dd>`).join("");
+  } else {
+    html = PROF.filter((f) => f[0] !== "name").map((f) => `<dt>${esc(f[1])}</dt><dd>${esc((f[3] === "date" && val(f) ? dmy(val(f)) : val(f)) || "—")}</dd>`).join("");
+  }
+  html += `<dt>Nama pengguna</dt><dd>${esc((u && cloud.displayId(u)) || "—")}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
+  if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk kata laluan">👁</button>` : ""}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
   $("#pInfo").innerHTML = html;
+  $("#pEdit").hidden = profEdit; $("#pSaveRow").hidden = !profEdit;
   if (u && cloud.restricted() && !cloud.isAdmin() && !profPw) {
     profPw = await cloud.myIssuedPassword();
     if (profPw) renderProfile(); else if ($("#pPw")) $("#pPw").textContent = "— (tanya pensyarah anda)";
   }
 }
+function saveProfile() {
+  const ai = loadJ(AIKEY, {}), pf = loadJ(PKEY, {});
+  for (const f of PROF) { const v = $("#pe_" + f[0]).value.trim(); (f[2] === "a" ? ai : pf)[f[0]] = v; }
+  if (!saveJ(AIKEY, ai) || !saveJ(PKEY, pf)) return;
+  for (const k of ["name", "id", "school", "start"]) if ($("#ai_" + k)) $("#ai_" + k).value = ai[k] || "";
+  profEdit = false; renderProfile();
+  $("#pMsg").textContent = "Profil disimpan ✓";
+}
 document.addEventListener("click", (e) => {
   if (e.target.closest("#pPwEye")) { const s = $("#pPw"); s.textContent = s.textContent === profPw ? "••••••••" : profPw; }
+  if (e.target.closest("#pEdit")) { profEdit = true; $("#pMsg").textContent = ""; renderProfile(); $("#pe_name")?.focus(); }
+  if (e.target.closest("#pCancel")) { profEdit = false; $("#pMsg").textContent = ""; renderProfile(); }
+  if (e.target.closest("#pSave")) saveProfile();
+  if (e.target.closest("#pAvatar")) $("#avatarIn").click();
 });
 
 function init() {
