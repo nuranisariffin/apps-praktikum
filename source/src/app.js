@@ -916,6 +916,8 @@ function initViews() {
       else { del.dataset.confirm = "1"; del.textContent = "Padam?"; setTimeout(() => { delete del.dataset.confirm; del.textContent = "🗑"; }, 3000); }
       return;
     }
+    const gto = e.target.closest("[data-gto]");
+    if (gto) { document.getElementById(gto.dataset.gto)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const go = e.target.closest("[data-go]");
     if (go) { e.preventDefault(); show(go.dataset.go); return; }
     const fa = e.target.closest("[data-act]");
