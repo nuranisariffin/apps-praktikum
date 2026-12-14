@@ -1,3 +1,4 @@
+import { jsonrepair } from "jsonrepair";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
 import DSKP_EN from "./dskp_en.json";
@@ -176,15 +177,61 @@ PENTING: Balas dengan SATU blok JSON sahaja (tiada penerangan lain), ikut strukt
 
 ${exampleJson()}
 
+ARAHAN FORMAT: Tulis JSON terus dalam chat sebagai satu blok kod (jangan guna Canvas, fail atau dokumen). Jangan guna tanda petikan berganda (") di dalam teks; guna petikan tunggal (') jika perlu. Pastikan JSON lengkap hingga kurungan } terakhir.
+
 ${f.bahasa === "en" ? "Reminder: all values in English." : "Peringatan: semua nilai dalam JSON mesti dalam Bahasa Melayu."}`;
 }
+// Make a pasted AI answer usable even when the AI broke the JSON a little:
+// code fences, smart quotes, unescaped quotes inside text, trailing commas,
+// a cut-off answer, several answers pasted together, strings instead of lists.
+const STEP_KEYS = STEPS.map((s) => s.key);
+const asArr = (v) => (Array.isArray(v) ? v.map((x) => String(x ?? "").trim()).filter(Boolean) : v == null || v === "" ? [] : String(v).split(/\n+/).map((x) => x.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, "").trim()).filter(Boolean));
+const asStr = (v) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : typeof v === "object" ? Object.values(v).join(" ") : String(v));
+function normRph(d) {
+  if (!d || typeof d !== "object") return null;
+  if (!d.langkah && d.rph && typeof d.rph === "object") d = d.rph;
+  let L = d.langkah;
+  if (Array.isArray(L)) L = Object.fromEntries(L.slice(0, STEP_KEYS.length).map((x, i) => [STEP_KEYS[i], x]));
+  if (!L || typeof L !== "object") L = Object.fromEntries(STEP_KEYS.filter((k) => d[k]).map((k) => [k, d[k]]));
+  if (!STEP_KEYS.some((k) => L[k])) return null;
+  const langkah = Object.fromEntries(STEP_KEYS.map((k) => {
+    const st = L[k] || {};
+    return [k, { aktiviti_guru: asArr(st.aktiviti_guru), aktiviti_murid: asArr(st.aktiviti_murid), bahan: asArr(st.bahan), organisasi: asStr(st.organisasi) }];
+  }));
+  const j = d.jurnal && typeof d.jurnal === "object" ? d.jurnal : {};
+  return {
+    standard_kandungan: asStr(d.standard_kandungan), standard_pembelajaran: asStr(d.standard_pembelajaran),
+    objektif_pembelajaran: asArr(d.objektif_pembelajaran),
+    hasil_kognitif: asArr(d.hasil_kognitif), hasil_psikomotor: asArr(d.hasil_psikomotor), hasil_afektif: asArr(d.hasil_afektif),
+    kemahiran_generik: asStr(d.kemahiran_generik), pengetahuan_sedia_ada: asStr(d.pengetahuan_sedia_ada),
+    langkah,
+    jurnal: Object.fromEntries(["pemerhatian", "penilaian", "jangka_pendek", "jangka_panjang"].map((k) => [k, asStr(j[k])])),
+  };
+}
+function parseLoose(text) {
+  // Returns { d, cut } where cut = the answer looked cut off and was closed by the app.
+  let t = String(text || "").replace(/```(?:json)?/gi, "").replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/\u00A0/g, " ");
+  // Several answers pasted together: use the last one that starts the RPH.
+  const k = t.lastIndexOf('"standard_kandungan"');
+  let a = k > 0 ? t.lastIndexOf("{", k) : t.indexOf("{");
+  if (a < 0) a = t.indexOf("{");
+  if (a < 0) return null;
+  t = t.slice(a);
+  const b = t.lastIndexOf("}");
+  try { return { d: JSON.parse(t.slice(0, b + 1)), cut: false }; } catch {}
+  try { return { d: JSON.parse(jsonrepair(t.slice(0, b + 1))), cut: false }; } catch {}
+  try { return { d: JSON.parse(jsonrepair(t)), cut: true }; } catch {}
+  return null;
+}
+let lastParseCut = false;
 function parsePasted(text) {
-  const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("Tiada JSON dijumpai. Pastikan anda menampal keseluruhan jawapan AI.");
-  let d;
-  try { d = JSON.parse(text.slice(a, b + 1)); }
-  catch { throw new Error("Jawapan AI tidak lengkap atau rosak. Minta AI: \"Ulang jawapan dalam JSON yang sah sahaja\"."); }
-  if (!d.langkah) throw new Error("Format jawapan tidak sepadan. Cuba salin prompt semula dan tanya AI sekali lagi.");
+  if (!String(text || "").trim()) throw new Error("Kotak jawapan masih kosong. Tampal jawapan AI dahulu.");
+  if (!text.includes("{")) throw new Error("Tiada JSON dijumpai. Pastikan anda menyalin jawapan AI (tekan butang Salin / Copy pada jawapan AI), bukan prompt.");
+  const r = parseLoose(text);
+  if (!r) throw new Error("Jawapan AI rosak dan tidak dapat dibaiki. Tekan Salin prompt semula, buka CHAT BAHARU di AI dan cuba sekali lagi.");
+  const d = normRph(r.d);
+  if (!d) throw new Error("Jawapan AI tiada bahagian langkah PdP. Buka chat baharu, tampal prompt semula dan pastikan AI membalas dalam JSON.");
+  lastParseCut = r.cut || STEP_KEYS.some((k) => !d.langkah[k].aktiviti_guru.length);
   return d;
 }
 
@@ -1173,8 +1220,9 @@ function initWeekly() {
     catch { $("#w_prompt").select(); $("#wMsg").textContent = "Salin teks prompt dalam kotak (Ctrl+C)."; }
   };
   $("#wArrange").onclick = () => {
-    const t = $("#w_paste").value, a = t.indexOf("{"), b = t.lastIndexOf("}");
-    try { wFill(JSON.parse(t.slice(a, b + 1))); } catch { $("#wMsg").textContent = "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja."; }
+    let t = $("#w_paste").value.replace(/```(?:json)?/gi, "").replace(/[\u201C\u201D]/g, '"');
+    const a = t.indexOf("{"); t = a < 0 ? "" : t.slice(a);
+    try { wFill(JSON.parse(jsonrepair(t))); } catch { $("#wMsg").textContent = "Jawapan AI tidak dapat dibaca. Minta AI ulang dalam JSON sahaja."; }
   };
   $("#wSave").onclick = () => {
     const all = loadJ(WKEY, []), prev = all.find((x) => x.week === $("#w_week").value);
@@ -1751,7 +1799,8 @@ function init() {
       const d = parsePasted($("#pasted").value);
       saveNew(d, f);
       render(d, f);
-      setStatus("Siap!", "ok");
+      if (lastParseCut) setStatus("Siap, tetapi jawapan AI nampak terpotong: ada langkah yang kosong. Taip \"teruskan\" di AI dan tampal semula jawapan penuh, atau isi sendiri dengan menekan teks dalam RPH.", "err");
+      else setStatus("Siap!", "ok");
     } catch (err) { setStatus("Ralat: " + err.message, "err"); }
   };
   // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version

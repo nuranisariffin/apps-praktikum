@@ -141,6 +141,7 @@ const RX = [
 ];
 // Mixed text + markup blocks, translated as a whole.
 const HTML_EN = {
+  aiTips: `💡 To keep the AI from getting slow or laggy: open a <b>new chat</b> for each lesson plan (do not continue a long old chat). Use the <b>Copy</b> button on the AI answer. If the answer stops halfway, type <b>continue</b> and paste the complete answer.`,
   steps: `<li>Click <b>Copy prompt</b>.</li><li>Open <b>claude.ai</b> or <b>chatgpt.com</b> (free version), paste (Ctrl+V) and send.</li><li>Copy the whole AI answer, paste it in the box below, then click <b>Arrange lesson plan</b>.</li>`,
   attendIntro: `Record your time in and time out every day. Total hours are counted automatically towards <b>240 hours</b> (50 teaching hours + 190 activity hours) over 12 weeks, and can be printed on the OUM Attendance Form.`,
   guideIntro: `Explanation of every card on the Home page: what it does and how to use it, step by step.`,
