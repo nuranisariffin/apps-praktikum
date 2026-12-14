@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8 } from "fflate";
 import { jsonrepair } from "jsonrepair";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
@@ -1337,6 +1338,31 @@ function initUploads() {
   };
 }
 // PDF pages as pictures (for the Word portfolio). The PDF reader loads only when it is needed.
+// Plain text of an uploaded .docx / .pdf / .txt (for the writing-style sample).
+async function fileText(file) {
+  const name = file.name.toLowerCase(), bytes = new Uint8Array(await file.arrayBuffer());
+  if (name.endsWith(".txt") || file.type === "text/plain") return new TextDecoder().decode(bytes);
+  if (name.endsWith(".docx")) {
+    const z = unzipSync(bytes, { filter: (f) => f.name === "word/document.xml" });
+    const xml = z["word/document.xml"]; if (!xml) throw new Error("Fail Word tidak dapat dibaca.");
+    const doc = new DOMParser().parseFromString(strFromU8(xml), "application/xml");
+    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    return [...doc.getElementsByTagNameNS(W, "p")].map((p) => [...p.getElementsByTagNameNS(W, "t")].map((t) => t.textContent).join("")).filter((x) => x.trim()).join("\n");
+  }
+  if (name.endsWith(".pdf") || file.type === "application/pdf") {
+    const L = await pdfjsLib();
+    const pdf = await L.getDocument({ data: bytes }).promise;
+    const out = [];
+    for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
+      const c = await (await pdf.getPage(i)).getTextContent();
+      out.push(c.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join(""));
+    }
+    return out.join("\n");
+  }
+  if (name.endsWith(".doc")) throw new Error("Fail .doc lama tidak disokong. Buka dalam Word dan simpan sebagai .docx.");
+  throw new Error("Jenis fail tidak disokong. Guna .docx, .pdf atau .txt.");
+}
+
 let pdfjsP = null;
 function pdfjsLib() {
   return (pdfjsP ||= new Promise((res, rej) => {
@@ -1780,6 +1806,22 @@ function init() {
   initFx();
   try { $("#gaya").value = localStorage.getItem("rph_gaya") || ""; } catch {}
   $("#gaya").addEventListener("input", () => { try { localStorage.setItem("rph_gaya", $("#gaya").value); } catch {} });
+  $("#gayaUpBtn").onclick = () => $("#gayaUp").click();
+  $("#gayaUp").onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    const msg = $("#gayaMsg"); msg.textContent = "Membaca fail…";
+    try {
+      let text = await fileText(file);
+      text = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+      if (text.length < 40) throw new Error("Tiada teks yang boleh dibaca dalam fail ini (mungkin PDF imbasan/gambar).");
+      // A long sample makes the prompt heavy and the AI slow, so keep about 3,000 characters.
+      const MAX = 3000, cut = text.length > MAX;
+      if (cut) { text = text.slice(0, MAX); text = text.slice(0, Math.max(text.lastIndexOf("\n"), text.lastIndexOf(". ") + 1, 2000)); }
+      $("#gaya").value = text;
+      $("#gaya").dispatchEvent(new Event("input"));
+      msg.textContent = `✓ Teks daripada "${file.name}" dimasukkan${cut ? " (bahagian awal sahaja, supaya AI tidak lambat)" : ""}. Semak dan buang bahagian yang tidak berkaitan.`;
+    } catch (err) { msg.textContent = "Ralat: " + err.message; }
+  };
   { const l = localStorage.getItem(LS.logo); if (l) measureLogo(l); }
   initSteps();
   initSettings();
