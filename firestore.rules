@@ -14,6 +14,11 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if allowed() && request.auth.uid == uid;
     }
+    // Announcements: everyone allowed can read, only the admin writes.
+    match /notis/{id} {
+      allow read: if allowed();
+      allow write: if isAdmin();
+    }
     // Student list: the admin manages it; a student may read only their own entry.
     match /allowed/{em} {
       allow read: if isAdmin() || (signedIn() && email() == em);

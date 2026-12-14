@@ -1967,7 +1967,7 @@ function init() {
   initRujukan();
   initUploads();
   initJList();
-  initViews(); initWeekFeed(); initSideMenu();
+  initViews(); initWeekFeed(); initSideMenu(); initNoti();
   initI18n();
   initCloudUi();
   initDrive();
@@ -2054,6 +2054,109 @@ function renderDrive() {
     <div class="row" style="margin-top:14px"><button type="button" class="pink" id="drOff">${en ? "Disconnect Google Drive" : "Putuskan sambungan Google Drive"}</button></div>`;
 }
 
+// ---------- Notifications (🔔) ----------
+// Work reminders and progress are worked out from the user's own data; announcements
+// come from the admin through Firestore (notis/{id}). The red dot shows only for items
+// the user has not seen yet (ids kept in rph_noti_seen on this device).
+const NSEEN = "rph_noti_seen", NCACHE = "rph_notis_cache";
+let notiAnn = loadJ(NCACHE, []);
+function buildNoti() {
+  const en = uiLang() === "en", out = [];
+  const h = loadH(), att = loadJ(AKEY, []), wl = loadJ(WKEY, []);
+  const now = new Date(), today = iso(now), dow = now.getDay();
+  const rn = (it) => `${it.f.mp || ""} ${it.f.tahun || ""}${it.f.topik ? ": " + it.f.topik : ""}`.trim();
+  for (const a of notiAnn) out.push({ id: "an:" + a.id, kind: "an", ic: "📢", t: a.t, sub: a.at ? new Date(a.at).toLocaleDateString(en ? "en-GB" : "ms-MY", { day: "numeric", month: "long", year: "numeric" }) : "", aid: a.id });
+  if (dow >= 1 && dow <= 5 && !att.some((r) => r.date === today)) out.push({ id: "att:" + today, ic: "🕒", t: en ? "Today's attendance not recorded yet" : "Kehadiran hari ini belum direkod", act: "attend" });
+  // Next school day in the timetable: classes without an RPH yet
+  try {
+    const tt = loadJ(TT_KEY, null);
+    if (tt && tt.cells && Object.keys(tt.cells).length) {
+      const days = tt.days || [1, 2, 3, 4, 5];
+      const d = new Date(now); for (let i = 0; i < 7; i++) { d.setDate(d.getDate() + 1); if (days.includes(d.getDay())) break; }
+      const ds = iso(d), dn = d.getDay();
+      const lbl = d.toLocaleDateString(en ? "en-GB" : "ms-MY", { weekday: "long", day: "numeric", month: "short" });
+      const seen = new Set();
+      for (const [k, c] of Object.entries(tt.cells)) {
+        if (!k.startsWith(dn + "_") || !c?.mp) continue;
+        const key = (c.mp + "|" + (c.kls || "")).toLowerCase(); if (seen.has(key)) continue; seen.add(key);
+        const has = h.some((it) => rphDay(it) === ds && (it.f.mp || "").toLowerCase().includes(c.mp.toLowerCase().slice(0, 4)));
+        if (!has) out.push({ id: `rph:${ds}:${key}`, ic: "📝", t: (en ? "Lesson plan not created yet: " : "RPH belum dibuat: ") + `${c.mp}${c.kls ? " " + c.kls : ""}`, sub: lbl, act: "create" });
+      }
+    }
+  } catch {}
+  // Daily journals still empty for lessons in the last 14 days
+  const from = new Date(now); from.setDate(from.getDate() - 14);
+  for (const it of h) { const ds = rphDay(it); if (ds && ds < today && ds >= iso(from) && !it.jurnalSaved) out.push({ id: "jr:" + it.id, ic: "💭", t: (en ? "Daily Journal not written yet: " : "Jurnal Harian belum ditulis: ") + rn(it), sub: dmy(ds), act: "journal:" + it.id }); }
+  const monS = iso(monday(now));
+  if ((dow >= 4 || dow === 0) && !wl.some((w) => w.week === monS && (hasW(w) || w.up))) out.push({ id: "wk:" + monS, ic: "📅", t: en ? "This week's Weekly Journal is not done yet" : "Jurnal Mingguan minggu ini belum siap", act: "weekly:" + monS });
+  return out;
+}
+function notiSeen() { return new Set(loadJ(NSEEN, [])); }
+function notiDot() {
+  const seen = notiSeen();
+  $("#bellBtn")?.classList.toggle("has-new", buildNoti().some((x) => !seen.has(x.id)));
+}
+function renderNoti() {
+  const en = uiLang() === "en", items = buildNoti(), seen = notiSeen();
+  const att = loadJ(AKEY, []);
+  let tot = 0, teach = 0; for (const r of att) { tot += hrs(r.tin, r.tout); teach += r.teach || 0; }
+  const pct = Math.min(100, Math.round((tot / 240) * 100));
+  const ann = items.filter((x) => x.kind === "an"), rem = items.filter((x) => x.kind !== "an");
+  const it = (x) => `<div class="nt ${x.kind === "an" ? "an" : ""} ${seen.has(x.id) ? "" : "new"}" ${x.act ? `data-nact="${esc(x.act)}" role="button" tabindex="0"` : ""}><span class="ic">${x.ic}</span><span>${esc(x.t)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>${x.aid && cloud.isAdmin() ? `<button type="button" class="del" data-ndel="${esc(x.aid)}" title="${en ? "Delete" : "Padam"}">🗑</button>` : ""}</div>`;
+  $("#notiBody").innerHTML =
+    (ann.length ? `<p class="sm-h">${en ? "Announcements" : "Pengumuman"}</p>` + ann.map(it).join("") : "") +
+    `<p class="sm-h">${en ? "Reminders" : "Peringatan kerja"}</p>` +
+    (rem.length ? rem.map(it).join("") : `<div class="nempty">✅ ${en ? "All caught up. Nothing pending." : "Semua beres. Tiada kerja tertunggak."}</div>`) +
+    `<p class="sm-h">${en ? "Practicum progress" : "Kemajuan praktikum"}</p>
+     <div class="nprog" data-nact="attend" role="button" tabindex="0">⏱ ${en ? "Practicum hours" : "Jam praktikum"}: <b>${fmtH(tot)} / 240</b> (${pct}%)<div class="nbar"><i style="width:${pct}%"></i></div><small class="note">${en ? "Teaching" : "Mengajar"}: ${fmtH(teach)} / 50 ${en ? "h" : "jam"} · RPH: ${loadH().length}</small></div>`;
+  $("#notiAdmin").hidden = !cloud.isAdmin();
+}
+async function refreshAnn() {
+  const r = await cloud.listNotis();
+  if (r) { notiAnn = r.map(({ id, t, at }) => ({ id, t, at })); saveJ(NCACHE, notiAnn); }
+  notiDot();
+  if (!$("#notiPanel").hidden) renderNoti();
+}
+function initNoti() {
+  const P = $("#notiPanel"), btn = $("#bellBtn");
+  const open = () => {
+    renderNoti();
+    P.hidden = false; requestAnimationFrame(() => P.classList.add("open"));
+    // Everything shown now counts as seen (the yellow highlight stays until next time)
+    saveJ(NSEEN, [...new Set([...loadJ(NSEEN, []), ...buildNoti().map((x) => x.id)])].slice(-400));
+    btn.classList.remove("has-new");
+    P.querySelector(".sm-x").focus();
+  };
+  const close = () => { if (P.hidden) return; P.classList.remove("open"); setTimeout(() => { P.hidden = true; }, 220); };
+  btn.onclick = open;
+  P.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-nclose]")) return close();
+    const del = e.target.closest("[data-ndel]");
+    if (del) {
+      if (!del.dataset.confirm) { del.dataset.confirm = "1"; del.textContent = uiLang() === "en" ? "Delete?" : "Padam?"; return; }
+      const r = await cloud.delNotis(del.dataset.ndel);
+      if (!r.ok) { $("#notiMsg").textContent = r.msg; return; }
+      return refreshAnn();
+    }
+    const a = e.target.closest("[data-nact]");
+    if (a) { close(); feedAct(a.dataset.nact); }
+  });
+  P.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.nact) e.target.click(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  window.addEventListener("popstate", close);
+  $("#notiSend").onclick = async () => {
+    const t = $("#notiText").value.trim(); if (!t) return;
+    $("#notiMsg").textContent = "…";
+    const r = await cloud.addNotis(t);
+    if (!r.ok) { $("#notiMsg").textContent = r.msg; return; }
+    $("#notiText").value = ""; $("#notiMsg").textContent = uiLang() === "en" ? "Announcement sent ✓" : "Notis dihantar ✓";
+    await refreshAnn();
+  };
+  notiDot();
+  setInterval(notiDot, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { notiDot(); refreshAnn(); } });
+}
+
 // ---------- Side menu (☰) ----------
 function initSideMenu() {
   const sm = $("#sideMenu"), btn = $("#menuBtn");
@@ -2109,6 +2212,7 @@ function initSideMenu() {
 
 // ---------- Cloud account & sync ----------
 function onCloudRemote() {
+  notiDot();
   logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
   const v = location.hash.slice(1) || "home";
   const a = document.activeElement;
@@ -2129,8 +2233,11 @@ function cloudMsg(t, err) {
   for (const id of ["#cloudMsg", "#gateMsg"]) { $(id).textContent = t || ""; $(id).className = "note" + (err ? " err" : ""); }
 }
 let wantAdmin = false; // opened the admin link before logging in
+let annLoaded = false;
 function onCloudStatus({ state, msg, user }) {
-  if (!user) profPw = null;
+  if (!user) { profPw = null; annLoaded = false; }
+  if (user && state === "ok" && !annLoaded) { annLoaded = true; refreshAnn(); }
+  if (state === "out") { notiAnn = []; try { localStorage.removeItem(NCACHE); } catch {} notiDot(); }
   if (location.hash === "#settings" && (state === "ok" || state === "out")) renderProfile();
   const chip = $("#cloudChip"), on = !!user, lock = cloud.restricted() && !on;
   chip.hidden = state === "off" || cloud.restricted();

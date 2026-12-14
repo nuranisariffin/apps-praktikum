@@ -464,3 +464,21 @@ export async function myIssuedPassword() {
   try { const d = await getDoc(doc(db, "allowed", (user.email || "").toLowerCase())); return d.exists() ? d.data().pw || null : null; }
   catch { return null; }
 }
+
+// ---------- Announcements (notis/{id}: { t, at }) ----------
+// Every allowed user can read; only the admin can write (see firestore.rules).
+export async function listNotis() {
+  if (!user || !db) return null;
+  try { const s = await getDocs(collection(db, "notis")); return s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+  catch { return null; }
+}
+export async function addNotis(t) {
+  if (!isAdmin()) return { ok: false, msg: "Hanya pentadbir boleh menghantar notis." };
+  try { const id = Date.now().toString(36); await setDoc(doc(db, "notis", id), { t: String(t).slice(0, 2000), at: Date.now() }); return { ok: true }; }
+  catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+export async function delNotis(id) {
+  if (!isAdmin()) return { ok: false, msg: "Hanya pentadbir boleh memadam notis." };
+  try { await deleteDoc(doc(db, "notis", id)); return { ok: true }; }
+  catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
