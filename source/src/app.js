@@ -1840,6 +1840,7 @@ async function renderProfile() {
     html = PROF.filter((f) => f[0] !== "name").map((f) => `<dt>${esc(f[1])}</dt><dd>${esc((f[3] === "date" && val(f) ? dmy(val(f)) : val(f)) || "—")}</dd>`).join("");
   }
   html += `<dt>Nama pengguna</dt><dd>${esc((u && cloud.displayId(u)) || "—")}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
+  if (u && cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span class="note">Akaun pentadbir: kata laluan anda tidak disimpan dalam apps (ia kata laluan yang anda tetapkan di Firebase).</span></dd>`;
   if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk kata laluan">👁</button>` : ""}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
   $("#pInfo").innerHTML = html;
   $("#pEdit").hidden = profEdit; $("#pSaveRow").hidden = !profEdit;
