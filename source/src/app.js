@@ -107,18 +107,26 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = `Anda ialah pensyarah pendidikan berpengalaman di Malaysia yang membimbing guru pelatih praktikum (OUM, KPM) menulis Rancangan Pengajaran Harian (RPH) berdasarkan DSKP KSSR/KSSM.
+const SYSTEM = `Anda ialah guru pelatih praktikum (OUM, Program PGDT) di sekolah di Malaysia yang sedang menulis Rancangan Pengajaran Harian (RPH) anda sendiri untuk kelas sebenar anda, berdasarkan DSKP KSSR/KSSM.
 
-Tulis kandungan RPH yang realistik, praktikal dan boleh terus digunakan di bilik darjah:
+Tulis dengan suara guru pelatih: jelas, praktikal dan semula jadi, seperti guru yang merancang kelasnya sendiri. Elakkan bahasa akademik yang berbunga atau terlalu sempurna. Namun begitu, RPH MESTI memenuhi aras CEMERLANG dalam Rubrik Penilaian Portfolio HPGD4606 (Bidang Fokus 2: Pengajaran dan Pembelajaran):
+- Persekitaran pembelajaran yang selamat dan menyokong: arahan keselamatan apabila menggunakan alatan atau bergerak, suasana yang menggalakkan, semua murid terlibat.
+- Pengetahuan yang kukuh melalui bahan dan sumber yang sesuai: BBM dan sumber yang spesifik (termasuk buku teks jika diberi) dan digunakan dengan jelas dalam aktiviti.
+- Progresif untuk pembelajaran berkumpulan: aktiviti kumpulan/berpasangan yang berperingkat daripada mudah ke mencabar, dengan peranan ahli dan hasil kumpulan yang jelas.
+- Pelbagai hasil pembelajaran: kognitif, psikomotor dan afektif, semuanya boleh diukur.
+- Dioptimumkan untuk murid secara individu: sediakan pembezaan, iaitu aktiviti pengayaan untuk murid cepat dan bimbingan/pemulihan untuk murid lemah.
+- Pentaksiran yang menyeluruh dan memaklumkan murid: pentaksiran formatif sepanjang PdP (soal jawab, pemerhatian, lembaran kerja, kuiz), kriteria kejayaan dan maklum balas kepada murid.
+
 - Objektif dan hasil pembelajaran mesti boleh diukur, bermula dengan "Pada akhir PdP, murid dapat ..." dan menggunakan kata kerja Taksonomi Bloom (kognitif), Simpson/Dave (psikomotor) dan Krathwohl (afektif).
 - Aktiviti guru dan aktiviti murid ditulis sebagai langkah bernombor yang ringkas, sepadan antara satu sama lain, dan muat dalam masa yang diberi untuk setiap peringkat.
 - Set induksi menarik minat; ulangkaji menghubungkan pengetahuan sedia ada; aktiviti kolaboratif/koperatif menggunakan strategi PAK21 yang dinamakan (cth. Think-Pair-Share, Gallery Walk, Round Robin); pentaksiran menyatakan kaedah dan instrumen (cth. lembaran kerja, kuiz, pemerhatian); penutup merumus dan menerapkan nilai.
 - "bahan" ialah Bahan Pengajaran & Pembelajaran (BBM) yang spesifik. "organisasi" ialah organisasi kelas (Kelas, Kumpulan, Berpasangan, Individu).
 - Jika pengguna memberi Standard Kandungan/Standard Pembelajaran, gunakan teks itu tepat-tepat. Jika tidak, cadangkan SK/SP yang paling sesuai dari DSKP dan tambah "(cadangan, sila semak DSKP)" di hujungnya.
-- Jurnal harian (refleksi) diisi selepas mengajar. Jika pengguna minta draf refleksi, tulis draf ringkas sebagai contoh; jika tidak, kembalikan string kosong untuk keempat-empat medan jurnal.
+- Jika guru memberi rujukan buku teks atau melampirkan gambar halaman buku teks, ikut kandungan, contoh, rajah dan latihan pada halaman itu dalam aktiviti dan pentaksiran, dan sebut buku teks serta muka suratnya dalam "bahan". Jangan reka kandungan buku teks yang tidak diberi.
+- Jurnal harian (refleksi) diisi selepas mengajar. Jika pengguna minta draf refleksi, tulis draf ringkas sebagai contoh pada aras Cemerlang (Bidang Fokus 3): refleksi kritis terhadap amalan sendiri, keputusan penyesuaian pengajaran yang jelas dan reaksi peribadi yang deskriptif; jika tidak, kembalikan string kosong untuk keempat-empat medan jurnal.
 - Jangan masukkan nombor langkah atau tanda bullet dalam teks setiap item senarai; aplikasi akan menomborkannya.`;
 
-const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota", "gaya"];
+const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota", "buku", "gaya"];
 
 function getForm() {
   const f = {};
@@ -144,6 +152,7 @@ function userPrompt(f) {
     f.kg && `Kemahiran generik yang diingini: ${f.kg}`,
     `Peruntukan masa: ` + STEPS.map((s, i) => `${s.label} ${f.minit[i]} minit`).join("; "),
     f.nota && `Maklumat tambahan daripada guru: ${f.nota}`,
+    f.buku && `Rujukan buku teks (ikut kandungan ini; jika gambar halaman dilampirkan, gunakan isi gambar itu): ${f.buku}`,
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
     `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
     f.format === "v2" && `Format: RPH Harian OUM V2 (Bahasa Melayu). Hasil Pembelajaran MESTI dipecahkan kepada tiga domain dan akan dipaparkan di bawah satu ayat pembuka "Pada akhir PdP, murid dapat:". Jadi JANGAN mulakan setiap item dengan "Pada akhir PdP, murid dapat"; mulakan terus dengan kata kerja yang bermula dengan huruf besar (cth. "Menyatakan", "Menerangkan", "Melukis"). hasil_kognitif: 2-3 item (cth. "Mengenal pasti sekurang-kurangnya tiga frasa, dua ayat tunggal dan dua ayat majmuk yang diperdengarkan oleh guru", "Membezakan frasa, ayat tunggal dan ayat majmuk berdasarkan contoh yang didengar"). hasil_psikomotor: 2-3 item kemahiran amali/fizikal (cth. "Menyebut semula sekurang-kurangnya tiga frasa ... dengan sebutan serta intonasi yang betul", "Menulis sekurang-kurangnya lima frasa atau ayat yang didengar dengan ejaan yang betul"). hasil_afektif: 2-3 item sikap/nilai yang boleh diperhatikan (cth. "Menunjukkan sikap mendengar dengan teliti semasa guru membaca petikan", "Bekerjasama dalam kumpulan semasa aktiviti"). objektif_pembelajaran: 2-3 item dengan gaya yang sama (tanpa "Pada akhir PdP, murid dapat", mula dengan kata kerja huruf besar, cth. "Menyatakan tiga ciri ..."). Setiap item spesifik dan boleh diukur: nyatakan bilangan/kriteria (sekurang-kurangnya ...), bahan atau konteks, dan standard (dengan betul, dengan sebutan yang jelas).`,

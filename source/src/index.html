@@ -702,6 +702,9 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <textarea id="sp" placeholder="cth. 1.1.1 Menyatakan organ yang terlibat dalam sistem pernafasan manusia"></textarea></label>
       <label class="full">Maklumat tambahan (pilihan) <small>Tahap murid, BBM yang ada, strategi pilihan, nilai murni, dll.</small>
         <textarea id="nota" placeholder="cth. Murid kelas sederhana. Ada TV pintar dan model paru-paru. Mahu guna Gallery Walk."></textarea></label>
+      <label class="full">Rujukan buku teks (pilihan) <small>Judul buku, muka surat dan tajuk. AI akan ikut kandungan buku teks ini.</small>
+        <input id="buku" placeholder="cth. Buku Teks Sains Tahun 4, ms. 23-27, Sistem Pernafasan"></label>
+      <p class="full gtip" style="margin-top:-2px">📸 Mahu AI ikut isi buku teks dengan tepat? Ambil gambar halaman buku teks, kemudian lampirkan gambar itu (butang 📎 atau +) bersama prompt semasa menampal di ChatGPT atau Claude.</p>
       <label class="full">Contoh gaya penulisan saya (pilihan) <small>Tampal satu atau dua perenggan RPH atau tulisan anda sendiri. AI akan hasilkan RPH mengikut gaya anda. Contoh ini disimpan untuk RPH seterusnya.</small>
         <textarea id="gaya" placeholder="cth. Guru menayangkan video pendek tentang... Murid diminta memerhati dan menyatakan..."></textarea></label>
       <div class="full row" style="margin-top:-4px;align-items:center;gap:8px"><button type="button" class="sun" id="gayaUpBtn">📤 Muat naik tulisan saya</button><input type="file" id="gayaUp" accept=".docx,.pdf,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden><small class="note" id="gayaMsg">Word (.docx), PDF atau .txt: RPH atau tugasan yang anda tulis sendiri sebelum ini.</small></div>
