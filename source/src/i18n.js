@@ -114,6 +114,8 @@ const D = {
   "Logo OUM sudah disediakan dan digunakan secara automatik dalam semua dokumen.": "The OUM logo is built in and used automatically in all documents.",
   "Guna logo lain (bukan pelajar OUM)": "Use another logo (not an OUM student)", "Logo institusi / sekolah": "Institution / school logo", "Guna semula logo OUM": "Use the OUM logo again",
   "Apps ini bukan apps rasmi OUM. Logo OUM digunakan pada borang praktikum OUM sahaja.": "This is not an official OUM app. The OUM logo is used on OUM practicum forms only.",
+  "Hak cipta terpelihara.": "All rights reserved.",
+  "Dilarang menjual semula, berkongsi akaun, menyalin atau menciplak apps ini (termasuk reka bentuk, kandungan dan kod) tanpa kebenaran bertulis daripada Nur Anis Ariffin.": "Reselling, sharing accounts, copying or plagiarising this app (including its design, content and code) without written permission from Nur Anis Ariffin is prohibited.",
   "✓ Dipilih": "✓ Selected", "Tarikh mula": "Start date", "Masuk": "In", "Keluar": "Out", "Jam": "Hours", "Mengajar": "Teaching", "Aktiviti": "Activities",
   "Belum ada rekod kehadiran.": "No attendance records yet.", "Belum ada jurnal mingguan.": "No weekly journals yet.", "Tiada RPH dijumpai.": "No lesson plans found.",
   "Belum ada akaun pelajar.": "No student accounts yet.", "Belum ada RPH": "No lesson plans yet",
