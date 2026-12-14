@@ -241,14 +241,25 @@ function landscapePrint(cls) {
 async function ttPdf() {
   const was = ttEditing; if (was) setMode(false);
   const src = $("#ttPaper"), holder = document.createElement("div");
-  holder.style.cssText = "position:absolute;left:-10000px;top:0;width:1100px;background:#fff";
-  holder.innerHTML = `<div style="padding:10px;background:#fff">${src.innerHTML}</div>`;
-  holder.querySelector(".tt-wrap").style.overflow = "visible";
+  // Fill one A4 landscape page (297 x 210 mm less 8 mm margins = 281 x 194 mm).
+  // html2pdf lays the page out at 96 dpi: 281 mm = 1062 px, 194 mm = 733 px
+  const W = 1060, H = 728;
+  holder.style.cssText = `position:absolute;left:-10000px;top:0;width:${W}px;background:#fff`;
+  holder.innerHTML = `<div class="tt-pdf" style="box-sizing:border-box;width:${W}px;height:${H}px;padding:6px;background:#fff;display:flex;flex-direction:column">${src.innerHTML}</div>`;
+  const wrap = holder.querySelector(".tt-wrap");
+  wrap.style.cssText = "overflow:visible;flex:1;display:flex;min-height:0";
+  const tbl = holder.querySelector("table.tt");
+  tbl.removeAttribute("id"); tbl.style.cssText = "width:100%;min-width:0;table-layout:fixed";
+  holder.querySelectorAll("tr.today").forEach((x) => x.classList.remove("today"));
+  holder.querySelectorAll("td.now").forEach((x) => x.classList.remove("now"));
   holder.querySelectorAll("th.day").forEach((x) => (x.style.position = "static"));
   holder.querySelectorAll("td.brk").forEach((x) => { x.style.writingMode = "horizontal-tb"; x.style.transform = "none"; x.style.letterSpacing = "0"; x.textContent = en() ? "BREAK" : "REHAT"; });
   document.body.appendChild(holder);
+  // stretch the rows so the timetable fills the page
+  const box = holder.firstElementChild, free = H - 12 - [...box.children].filter((x) => x !== wrap).reduce((a, x) => a + x.offsetHeight + 10, 0);
+  tbl.style.height = Math.max(tbl.offsetHeight, free) + "px";
   try {
-    await html2pdf().set({ margin: 8, filename: `Jadual_Kelas.pdf`, image: { type: "jpeg", quality: 0.96 }, html2canvas: { scale: 2, backgroundColor: "#ffffff", windowWidth: 1200 }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" }, pagebreak: { mode: ["avoid-all"] } }).from(holder.firstElementChild).save();
+    await html2pdf().set({ margin: 8, filename: `Jadual_Kelas.pdf`, image: { type: "jpeg", quality: 0.96 }, html2canvas: { scale: 2, backgroundColor: "#ffffff", windowWidth: 1100 }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" }, pagebreak: { mode: ["avoid-all"] } }).from(holder.firstElementChild).save();
   } finally { holder.remove(); if (was) setMode(true); }
 }
 function initTT() {

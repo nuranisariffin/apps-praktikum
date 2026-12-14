@@ -434,7 +434,15 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
   body.pr-tt .view#v-timetable .panel,body.pr-kl #klOne{border:0;box-shadow:none;padding:0;margin:0}
   body.pr-kl #klHome{display:none!important}
   body.pr-tt .tt-wrap{overflow:visible;border:0}
-  body.pr-tt table.tt{min-width:0}
+  body.pr-tt table.tt{min-width:0;height:15.2cm;font-size:14px}
+  body.pr-tt .tt th{font-size:14px}body.pr-tt .tt th.day{font-size:16px}
+  body.pr-tt .tt td{height:auto}body.pr-tt .tt td b{font-size:15px}body.pr-tt .tt td span{font-size:14px}
+  body.pr-tt .tt tr.today th.day{background:var(--gd)}body.pr-tt .tt td.now{outline:0}
+  body.pr-tt .tt-title{font-size:22px;margin:0 0 6px}
+  body.pr-tt #ttCellEd{display:none!important}
+  body.pr-tt .panel,body.pr-kl .panel,body.pr-tt .view,body.pr-kl .view{animation:none!important;opacity:1!important;transform:none!important}
+  body.pr-tt .leaf,body.pr-tt .blobg,body.pr-tt #v-timetable h2,body.pr-tt #ttToday{display:none!important}
+  body.pr-tt table.tt{table-layout:fixed;width:100%}
   body.pr-tt .tt td,body.pr-tt .tt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.pr-kl .kl-grid{grid-template-columns:repeat(5,1fr)}
   body.pr-kl .kl-pupil{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -442,6 +450,13 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 }
 
 /* home timetable box (same width as the hero) */
+.tt-pdf .tt-title{font-size:24px;margin:0 0 8px}
+.tt-pdf table.tt{font-size:15px;border-spacing:5px}
+.tt-pdf .tt th{font-size:15px;padding:8px 4px}.tt-pdf .tt th small{font-size:13px}
+.tt-pdf .tt th.day{font-size:17px;min-width:0;width:92px}
+.tt-pdf .tt td{height:auto}.tt-pdf .tt td b{font-size:16px}.tt-pdf .tt td span{font-size:15px}.tt-pdf .tt td i{font-size:13px}
+.tt-pdf .tt td.brk{font-size:16px}
+.tt-pdf .tt-legend{margin-top:8px}.tt-pdf .tt-legend span{font-size:14px}
 .home-tt{background:#fff;border:2px solid #c9d9bb;border-radius:30px;box-shadow:0 8px 22px rgba(47,107,79,.12);padding:16px 16px 14px;margin:16px 0 4px}
 .home-tt:empty{display:none}
 .home-tt .hh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
