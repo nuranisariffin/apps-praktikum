@@ -143,7 +143,7 @@ function userPrompt(f) {
     f.nota && `Maklumat tambahan daripada guru: ${f.nota}`,
     `Draf refleksi/jurnal harian: ${f.refleksi ? "Ya, tuliskan draf" : "Tidak, biarkan kosong"}`,
     `Bahasa penulisan RPH: ${f.bahasa === "en" ? "English (the whole lesson plan content in English)" : "Bahasa Melayu"}`,
-    f.format === "v2" && `Format: RPH Harian OUM V2 (Bahasa Melayu). Hasil Pembelajaran MESTI dipecahkan kepada tiga domain dan akan dipaparkan di bawah satu ayat pembuka "Pada akhir PdP, murid dapat:". Jadi JANGAN mulakan setiap item dengan "Pada akhir PdP, murid dapat"; mulakan terus dengan kata kerja yang bermula dengan huruf besar (cth. "Menyatakan", "Menerangkan", "Melukis"). hasil_kognitif: 2-3 item (cth. "Mengenal pasti sekurang-kurangnya tiga frasa, dua ayat tunggal dan dua ayat majmuk yang diperdengarkan oleh guru", "Membezakan frasa, ayat tunggal dan ayat majmuk berdasarkan contoh yang didengar"). hasil_psikomotor: 2-3 item kemahiran amali/fizikal (cth. "Menyebut semula sekurang-kurangnya tiga frasa ... dengan sebutan serta intonasi yang betul", "Menulis sekurang-kurangnya lima frasa atau ayat yang didengar dengan ejaan yang betul"). hasil_afektif: 2-3 item sikap/nilai yang boleh diperhatikan (cth. "Menunjukkan sikap mendengar dengan teliti semasa guru membaca petikan", "Bekerjasama dalam kumpulan semasa aktiviti"). Setiap item spesifik dan boleh diukur: nyatakan bilangan/kriteria (sekurang-kurangnya ...), bahan atau konteks, dan standard (dengan betul, dengan sebutan yang jelas).`,
+    f.format === "v2" && `Format: RPH Harian OUM V2 (Bahasa Melayu). Hasil Pembelajaran MESTI dipecahkan kepada tiga domain dan akan dipaparkan di bawah satu ayat pembuka "Pada akhir PdP, murid dapat:". Jadi JANGAN mulakan setiap item dengan "Pada akhir PdP, murid dapat"; mulakan terus dengan kata kerja yang bermula dengan huruf besar (cth. "Menyatakan", "Menerangkan", "Melukis"). hasil_kognitif: 2-3 item (cth. "Mengenal pasti sekurang-kurangnya tiga frasa, dua ayat tunggal dan dua ayat majmuk yang diperdengarkan oleh guru", "Membezakan frasa, ayat tunggal dan ayat majmuk berdasarkan contoh yang didengar"). hasil_psikomotor: 2-3 item kemahiran amali/fizikal (cth. "Menyebut semula sekurang-kurangnya tiga frasa ... dengan sebutan serta intonasi yang betul", "Menulis sekurang-kurangnya lima frasa atau ayat yang didengar dengan ejaan yang betul"). hasil_afektif: 2-3 item sikap/nilai yang boleh diperhatikan (cth. "Menunjukkan sikap mendengar dengan teliti semasa guru membaca petikan", "Bekerjasama dalam kumpulan semasa aktiviti"). objektif_pembelajaran: 2-3 item dengan gaya yang sama (tanpa "Pada akhir PdP, murid dapat", mula dengan kata kerja huruf besar, cth. "Menyatakan tiga ciri ..."). Setiap item spesifik dan boleh diukur: nyatakan bilangan/kriteria (sekurang-kurangnya ...), bahan atau konteks, dan standard (dengan betul, dengan sebutan yang jelas).`,
     isV3(f) && `Format: OUM Practicum Lesson Plan V2 (2026). Write ALL content in English. Learning outcomes start with "By the end of the lesson, pupils will be able to ...". Put all measurable learning outcomes in hasil_kognitif/hasil_psikomotor/hasil_afektif (they are shown together as one "Learning Outcomes" list). Organisation values: Whole class, Groups, Pairs, Individual. kemahiran_generik: choose 2-4 skills that fit the subject from this OUM list:\n${GS_EN}`,
   ].filter(Boolean);
   const gaya = f.gaya
@@ -264,6 +264,8 @@ function renderFormat2(d, f) {
   const strip = (t) => String(t).replace(/^\s*(pada akhir (pdp|pengajaran( dan pembelajaran)?|pembelajaran|sesi)[^,:]*[,:]?\s*)?(murid|pelajar)( akan)? dapat\s*:?\s*/i, "");
   const hpd = [["Kognitif", d.hasil_kognitif], ["Psikomotor", d.hasil_psikomotor], ["Afektif", d.hasil_afektif]].filter(([, x]) => x && x.length);
   const hp = hpd.length ? `<p>Pada akhir PdP, murid dapat:</p>` + hpd.map(([k, x]) => `<p><b>${k}:</b></p><ol>${x.map((t) => `<li>${esc(cap1(strip(t)))}</li>`).join("")}</ol>`).join("") : "";
+  const obl = (d.objektif_pembelajaran || []).filter(Boolean);
+  const ob = obl.length ? `<p>Pada akhir PdP, murid dapat:</p><ol>${obl.map((t) => `<li>${esc(cap1(strip(t)))}</li>`).join("")}</ol>` : "";
   const row = (a, b) => `<tr><td class="lbl">${a}</td><td class="c">:</td><td>${b}</td></tr>`;
   return `${logoHtml("v2")}
   <div class="r-title plain">RANCANGAN PENGAJARAN HARIAN</div>
@@ -279,7 +281,7 @@ function renderFormat2(d, f) {
   <table class="r-head bare">
     ${row("Standard Kandungan", esc(d.standard_kandungan))}
     ${row("Standard Pengajaran", esc(d.standard_pembelajaran))}
-    ${row("Objektif Pembelajaran", list(d.objektif_pembelajaran))}
+    ${row("Objektif Pembelajaran", ob)}
     ${row("Hasil Pembelajaran", hp)}
     ${row("Pengetahuan Sedia Ada", esc(d.pengetahuan_sedia_ada))}
   </table>
