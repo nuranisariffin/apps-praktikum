@@ -1668,7 +1668,7 @@ function backupOut() {
   a.download = `sandaran-apps-praktikum-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  $("#backupMsg").textContent = `Sandaran ${n} RPH dimuat turun.`;
+  $("#backupMsg").textContent = `Backup ${n} RPH dimuat turun.`;
 }
 function backupIn(file) {
   const r = new FileReader();
@@ -1691,7 +1691,7 @@ function backupIn(file) {
       $("#backupMsg").textContent = `${merged.length - have.length} RPH dipulihkan (jumlah ${merged.length}).`;
       initSettings();
     } catch {
-      $("#backupMsg").textContent = "Fail ini bukan sandaran Apps Praktikum.";
+      $("#backupMsg").textContent = "Fail ini bukan backup Apps Praktikum.";
     }
   };
   r.readAsText(file);

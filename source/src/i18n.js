@@ -100,9 +100,9 @@ const D = {
   "Kata laluan sekarang": "Current password", "Kata laluan baharu": "New password", "Simpan kata laluan baharu": "Save new password",
   "Tetapan & Logo": "Settings & Logo", "Nama anda (untuk ucapan di Utama)": "Your name (for the greeting on Home)",
   "Logo institusi / sekolah (pilihan)": "Institution / school logo (optional)", "Simpan tetapan": "Save settings", "Buang logo": "Remove logo",
-  "Buang gambar profil": "Remove profile photo", "Sandaran RPH": "Lesson plan backup",
-  "Simpan semua RPH, refleksi dan tetapan dalam satu fail. Buat sandaran sebelum membuang ikon apps, menukar telefon atau mengosongkan pelayar.": "Save all lesson plans, reflections and settings in one file. Back up before removing the app icon, changing phones or clearing the browser.",
-  "Muat turun sandaran": "Download backup", "Pulihkan dari fail": "Restore from file",
+  "Buang gambar profil": "Remove profile photo", "Backup RPH": "Lesson plan backup",
+  "Simpan semua RPH, refleksi dan tetapan dalam satu fail backup. Buat backup sebelum membuang ikon apps, menukar telefon atau mengosongkan pelayar.": "Save all lesson plans, reflections and settings in one file. Back up before removing the app icon, changing phones or clearing the browser.",
+  "Muat turun Backup": "Download backup", "Pulihkan dari Backup": "Restore from file",
   "Kandungan AI ialah draf. Sila semak dengan DSKP dan sesuaikan dengan murid anda.": "AI content is a draft. Please check it against the DSKP and adapt it to your pupils.",
   "Utama": "Home", "Panduan": "Guide", "Profil": "Profile", "RPH": "Plans", "Senarai": "List", "Cara Guna": "How to use",
   "Log masuk dengan nama pengguna dan kata laluan yang diberikan oleh pensyarah anda.": "Sign in with the username and password given by your lecturer.",
@@ -129,7 +129,7 @@ const D = {
   "Prompt disalin. Tampal ke Claude.ai atau ChatGPT, kemudian tampal jawapannya di bawah.": "Prompt copied. Paste it into Claude.ai or ChatGPT, then paste the answer below.",
   "Salin teks prompt dalam kotak (Ctrl+C).": "Copy the prompt text in the box (Ctrl+C).",
   "Salin teks prompt dalam kotak di bawah (Ctrl+C), kemudian tampal ke AI.": "Copy the prompt text in the box below (Ctrl+C), then paste it into the AI.",
-  "Fail ini bukan sandaran Apps Praktikum.": "This file is not a Practicum App backup.", "Storan pelayar penuh. Padam beberapa RPH lama.": "Browser storage is full. Delete some old lesson plans.",
+  "Fail ini bukan backup Apps Praktikum.": "This file is not a Practicum App backup.", "Storan pelayar penuh. Padam beberapa RPH lama.": "Browser storage is full. Delete some old lesson plans.",
   "Tandakan sekurang-kurangnya satu SP.": "Tick at least one Learning Standard.", "Padam?": "Delete?", "Tandakan semua SP": "Tick all standards",
   "Tiada jurnal harian diisi untuk minggu ini. AI akan menulis draf umum; lebih baik isi Jurnal Refleksi dahulu.": "No daily journals filled in for this week. The AI will write a general draft; it is better to fill in the Reflective Journal first.",
   "Mencipta…": "Creating…", "⏳ Menjana PDF…": "⏳ Creating PDF…", "Tidak dapat memuatkan senarai. Semak sambungan internet.": "Could not load the list. Check your internet connection.",
@@ -137,7 +137,7 @@ const D = {
 const RX = [
   [/^Minggu (\d+) · ([\d.]+) jam$/, "Week $1 · $2 hours"], [/^Minggu (\d+)$/, "Week $1"], [/^Disimpan: ([\d.]+) jam ✓$/, "Saved: $1 hours ✓"],
   [/^Jumlah: (\d+) minit$/, "Total: $1 minutes"], [/^(\d+) jurnal harian \(Langkah 7\) dijumpai untuk minggu ini dan akan digunakan oleh AI\.$/, "$1 daily journals (Step 7) found for this week; the AI will use them."],
-  [/^Sandaran (\d+) RPH dimuat turun\.$/, "Backup of $1 lesson plans downloaded."], [/^SK (.+) dan (\d+) SP dimasukkan dari DSKP\.$/, "Content Standard $1 and $2 Learning Standards added from the DSKP."],
+  [/^Backup (\d+) RPH dimuat turun\.$/, "Backup of $1 lesson plans downloaded."], [/^SK (.+) dan (\d+) SP dimasukkan dari DSKP\.$/, "Content Standard $1 and $2 Learning Standards added from the DSKP."],
   [/^Ralat: (.*)$/, "Error: $1"], [/^Sumber: (.*)$/, "Source: $1"], [/^\((\d+) minit\)$/, "($1 minutes)"],
 ];
 // Mixed text + markup blocks, translated as a whole.
