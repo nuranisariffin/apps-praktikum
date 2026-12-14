@@ -12,7 +12,7 @@ const KEY = "rph_drive", TOK = "rph_drive_tok";
 // [category key, folder name BM, label EN]
 export const CATS = [
   ["rph", "RPH", "Lesson plans"],
-  ["jurnal", "Jurnal Refleksi (Harian)", "Daily reflective journals"],
+  ["jurnal", "Jurnal Harian", "Daily reflective journals"],
   ["mingguan", "Jurnal Mingguan", "Weekly journals"],
   ["hadir", "Kehadiran", "Attendance"],
   ["portfolio", "e-Portfolio", "e-Portfolio"],

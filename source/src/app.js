@@ -647,7 +647,7 @@ function renderWeekFeed() {
     if (inW(it.at)) add(it.at, it.upOnly ? "📎" : "📝", it.upOnly ? (en ? "Uploaded my own RPH" : "Muat naik RPH sendiri") : (en ? "Created RPH" : "Cipta RPH"), rn(it), "open:" + it.id);
     if (it.up && !it.upOnly && inW(it.up.at)) add(it.up.at, "📎", en ? "Uploaded my edited RPH" : "Muat naik versi RPH saya", rn(it), "open:" + it.id);
     const jt = it.jAt || (it.jurnalSaved ? rphDay(it) + "T23:00:00" : null);
-    if (it.jurnalSaved && inW(jt)) add(jt, "💭", it.jup ? (en ? "Uploaded my reflective journal" : "Muat naik jurnal refleksi saya") : (en ? "Wrote reflective journal" : "Tulis jurnal refleksi"), rn(it), "journal:" + it.id);
+    if (it.jurnalSaved && inW(jt)) add(jt, "💭", it.jup ? (en ? "Uploaded my reflective journal" : "Muat naik jurnal harian saya") : (en ? "Wrote reflective journal" : "Tulis jurnal harian"), rn(it), "journal:" + it.id);
   }
   let days = 0, hours = 0, teach = 0;
   for (const r of att) if (inWd(r.date)) {
@@ -742,7 +742,7 @@ function renderJList() {
       <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
       <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><span class="note">${it.jup ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(it.jup.name)}` : esc(j.pemerhatian || j.penilaian || "")}</span></div>
       <div class="jbtns">${it.jup ? `<button type="button" class="teal" data-jown="${it.id}">📎 ${it.jup.kind === "pdf" ? "PDF" : "Word"}</button>` : ""}${hasJ(it) ? `<button type="button" class="sun" data-jword="${it.id}">Word</button><button type="button" class="pink" data-jpdf="${it.id}">PDF</button>` : ""}</div></div>`;
-  }).join("") : `<div class="empty">${q ? (en ? "No journal found." : "Tiada jurnal dijumpai.") : (en ? "No reflective journal yet. Fill one in above and press Save." : "Belum ada jurnal refleksi. Isi di atas dan tekan Simpan refleksi.")}</div>`;
+  }).join("") : `<div class="empty">${q ? (en ? "No journal found." : "Tiada jurnal dijumpai.") : (en ? "No reflective journal yet. Fill one in above and press Save." : "Belum ada jurnal harian. Isi di atas dan tekan Simpan refleksi.")}</div>`;
 }
 function downloadOwn(up) {
   return fileGet(up.id).then((b) => {
@@ -1066,7 +1066,7 @@ function weekNo(mon) {
 function wLabels() { const L = WL[$("#w_lang").value] || WL.en; WF.forEach((k, i) => ($("#wl_" + k).textContent = L[i])); }
 function wSrc() {
   const its = weekItems($("#w_week").value);
-  $("#w_src").textContent = its.length ? `${its.length} jurnal harian (Langkah 7) dijumpai untuk minggu ini dan akan digunakan oleh AI.` : "Tiada jurnal harian diisi untuk minggu ini. AI akan menulis draf umum; lebih baik isi Jurnal Refleksi dahulu.";
+  $("#w_src").textContent = its.length ? `${its.length} jurnal harian (Langkah 7) dijumpai untuk minggu ini dan akan digunakan oleh AI.` : "Tiada jurnal harian diisi untuk minggu ini. AI akan menulis draf umum; lebih baik isi Jurnal Harian dahulu.";
 }
 function wLoad() {
   const it = loadJ(WKEY, []).find((x) => x.week === $("#w_week").value);
