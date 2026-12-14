@@ -42,7 +42,7 @@ const D = {
   "Jadual Kelas": "Class Timetable", "📤 Muat naik jadual sendiri (gambar atau PDF)": "📤 Upload my own timetable (picture or PDF)",
   "Sudah ada jadual daripada sekolah? Muat naik gambar atau PDF jadual itu. Ia akan dipaparkan di halaman Utama.": "Already have a timetable from school? Upload its picture or PDF. It will be shown on the Home page.",
   "📤 Pilih gambar / PDF": "📤 Choose picture / PDF", "📷 Ambil gambar": "📷 Take photo", "Buang": "Remove", "Papar di Utama:": "Show on Home:",
-  "Gambar yang dimuat naik": "Uploaded picture", "Jadual dalam app": "Timetable in the app", "👀 Lihat": "👀 View", "✏️ Sunting": "✏️ Edit", "⚙️ Hari & waktu": "⚙️ Days & periods",
+  "Gambar yang dimuat naik": "Uploaded picture", "Jadual dalam app": "Timetable in the app", "👀 Lihat": "👀 View", "⚙️ Hari & waktu": "⚙️ Days & periods",
   "Tekan mana-mana petak dalam jadual untuk isi mata pelajaran dan kelas. Waktu yang sama berturut-turut akan digabungkan secara automatik.": "Tap any box in the timetable to fill in the subject and class. Back-to-back identical periods are merged automatically.",
   "Tajuk jadual": "Timetable title", "Hari persekolahan": "School days", "Jana waktu secara automatik": "Generate periods automatically",
   "Masa mula": "Start time", "Minit setiap waktu": "Minutes per period", "Bilangan waktu": "Number of periods", "Rehat selepas waktu ke-": "Break after period no.",
