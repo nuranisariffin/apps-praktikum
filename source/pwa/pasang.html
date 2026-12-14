@@ -64,6 +64,8 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
 .foot{margin-top:26px;text-align:center;color:#5b6f66;font-size:13px}
 .ui{font-weight:700;color:var(--dark);background:#eef1f6;border-radius:6px;padding:0 5px}
 .only-print{display:none}
+.backBtn{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;font:600 16px/1 "Fredoka","Nunito",system-ui,sans-serif;color:#fff;background:var(--green);border-radius:14px;padding:11px 16px;text-decoration:none;box-shadow:0 3px 0 var(--dark)}
+.tabs .backMini{background:var(--green);color:#fff;border-color:var(--green)}
 @media (max-width:760px){.cover{grid-template-columns:auto 1fr}.qr{display:none}.why{grid-template-columns:1fr 1fr}.steps,.steps.wide{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.steps,.steps.wide{grid-template-columns:1fr}.cover img.ic{width:64px;height:64px}}
 @media print{
@@ -90,6 +92,8 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
 </head>
 <body>
 <div class="wrap">
+
+<a class="backBtn noprint" id="backBtn" href="./#home">← Kembali ke Apps</a>
 
 <header class="cover">
   <img class="ic" src="icon-192.png?v=2" alt="Ikon Apps Praktikum">
@@ -122,6 +126,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
 <div class="card warn tip" id="inapp" hidden><b>Anda membuka pautan ini dalam WhatsApp / Facebook / Instagram.</b> Apps tidak boleh dipasang dari sini. Tekan menu <span class="ui">⋮</span> atau <span class="ui">•••</span> di penjuru skrin, pilih <span class="ui">Buka dalam Chrome</span> (Android) atau <span class="ui">Buka dalam Safari</span> (iPhone), kemudian ikut langkah di bawah.</div>
 
 <nav class="tabs" role="tablist" aria-label="Pilih peranti">
+  <a class="btn backMini" href="./#home" style="border-radius:999px;padding:10px 14px" aria-label="Kembali ke Apps">←</a>
   <button type="button" role="tab" data-p="ios" aria-selected="true">🍎 iPhone / iPad</button>
   <button type="button" role="tab" data-p="android" aria-selected="false">🤖 Android</button>
   <button type="button" role="tab" data-p="win" aria-selected="false">🪟 Laptop Windows</button>
@@ -206,7 +211,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
   <p>Telefon: tekan lama ikon → <b>Buang / Remove</b>. Windows: buka apps → <b>⋮</b> → <b>Uninstall</b>. Mac: seret ikon keluar dari Dock dan padam dari folder Applications.</p>
 </section>
 
-<p class="foot">© 2026 Nur Anis Ariffin · BluePenA+™ · Apps ini bukan apps rasmi OUM.<br>Pautan apps: <a href="https://nuranisariffin.github.io/apps-praktikum/">https://nuranisariffin.github.io/apps-praktikum/</a></p>
+<p class="foot"><a class="backBtn noprint" href="./#home">← Kembali ke Apps</a><br>© 2026 Nur Anis Ariffin · BluePenA+™ · Apps ini bukan apps rasmi OUM.<br>Pautan apps: <a href="https://nuranisariffin.github.io/apps-praktikum/">https://nuranisariffin.github.io/apps-praktikum/</a></p>
 </div>
 
 <script>
@@ -457,6 +462,11 @@ addEventListener("appinstalled", () => {
   btn.hidden = true; document.getElementById("openApp").hidden = false;
 });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---------- back to the app ----------
+document.querySelectorAll('a[href="./#home"]').forEach((a) => a.addEventListener("click", (e) => {
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch {}
+}));
 
 // ---------- copy / share link ----------
 const shareText = "Apps Praktikum: Teman Digital Guru Pelatih. Buka pautan ini dan pasang di skrin utama:";
