@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modul: Pasang Apps Praktikum di Skrin Utama</title>
+<meta name="description" content="Cara memasang Apps Praktikum di skrin utama iPhone, iPad, Android, Windows dan Mac, langkah demi langkah bergambar.">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<style>
+:root{--green:#2f6b4f;--dark:#1f3a2f;--sage:#e1ebd5;--cream:#f8f4ea;--peach:#fdf1e2;--ink:#1f2d3d;--hi:#f06a2a;--yellow:#f7d45c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 "Nunito","Segoe UI",system-ui,-apple-system,sans-serif}
+h1,h2,h3{font-family:"Fredoka","Nunito","Segoe UI",system-ui,sans-serif;line-height:1.2;color:var(--dark)}
+a{color:var(--green)}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+.cover{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:linear-gradient(135deg,#edf3e5,#dfe9d2);border:2px solid #c3d4b6;border-radius:26px;padding:20px 22px}
+.cover img.ic{width:92px;height:92px;border-radius:22px;box-shadow:0 6px 14px rgba(47,107,79,.25)}
+.cover .kick{display:inline-block;background:var(--green);color:#fff;font:700 12px/1 "Nunito",sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px}
+.cover h1{margin:8px 0 4px;font-size:clamp(24px,4.4vw,36px)}
+.cover p{margin:0;color:#35524a}
+.qr{background:#fff;border:2px solid #c3d4b6;border-radius:18px;padding:8px;text-align:center;font-size:12px;color:#35524a;width:150px}
+.qr svg{display:block;width:132px;height:132px}
+.linkbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.url{font:700 15px/1.2 ui-monospace,Consolas,monospace;background:#fff;border:2px dashed var(--green);border-radius:12px;padding:8px 12px;word-break:break-all}
+button,.btn{font:600 15px/1 "Fredoka","Nunito",system-ui,sans-serif;border:2px solid var(--dark);background:#fff;color:var(--dark);border-radius:14px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.card{background:#fff;border:2px solid #dfe6d6;border-radius:22px;padding:18px 20px;margin-top:16px}
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.why div{background:var(--peach);border-radius:16px;padding:12px;font-size:14px}
+.why b{display:block;font-size:22px}
+#quick{display:none;border-color:var(--green);background:#f1f7ec}
+#quick.on{display:block}
+#quick h2{margin:0 0 6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;position:sticky;top:0;z-index:5;background:var(--cream);padding:10px 0}
+.tabs button{border-radius:999px;padding:10px 16px}
+.tabs button[aria-selected=true]{background:var(--dark);color:#fff}
+.tabs .me{font-size:11px;background:var(--yellow);color:var(--dark);border-radius:999px;padding:3px 6px;margin-left:4px}
+.plat{display:none}
+.plat.on{display:block}
+.plat>h2{font-size:clamp(22px,3.6vw,30px);margin:18px 0 4px;display:flex;align-items:center;gap:10px}
+.plat>h2 .tag{font:700 13px/1 "Nunito",sans-serif;background:var(--sage);color:var(--dark);padding:6px 10px;border-radius:999px}
+.plat>.lead{margin:0 0 6px;color:#35524a}
+.sub{font-size:19px;margin:22px 0 4px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.steps.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+.step p{overflow-wrap:anywhere}
+.step{background:#fff;border:2px solid #dfe6d6;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;break-inside:avoid}
+.step .pic{background:linear-gradient(160deg,#eef4e8,#f9f1e3);border-radius:14px;padding:10px;display:flex;justify-content:center}
+.step .pic svg{width:100%;height:auto;max-height:330px}
+.step .t{display:flex;gap:10px;align-items:flex-start}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--hi);color:#fff;font:700 16px/30px "Fredoka",sans-serif;text-align:center}
+.step p{margin:0;font-size:15px}
+.step p small{display:block;color:#5b6f66;margin-top:2px}
+.tip{background:#fff8df;border:2px solid #f0dc95;border-radius:16px;padding:10px 14px;margin-top:12px;font-size:15px}
+.tip b:first-child{color:#8a5a00}
+.warn{background:#fdecea;border-color:#f3b6ae}
+.warn b:first-child{color:#a1301f}
+.faq h3{margin:14px 0 2px;font-size:17px}
+.faq p{margin:0}
+.foot{margin-top:26px;text-align:center;color:#5b6f66;font-size:13px}
+.ui{font-weight:700;color:var(--dark);background:#eef1f6;border-radius:6px;padding:0 5px}
+.only-print{display:none}
+@media (max-width:760px){.cover{grid-template-columns:auto 1fr}.qr{display:none}.why{grid-template-columns:1fr 1fr}.steps,.steps.wide{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.steps,.steps.wide{grid-template-columns:1fr}.cover img.ic{width:64px;height:64px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:12.5px}
+  .wrap{max-width:none;padding:0}
+  .tabs,#quick,.noprint,.linkbox button{display:none!important}
+  .only-print{display:block}
+  .plat{display:block!important;break-before:page}
+  .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .step,.why div,.tip,.n,.step .pic,.cover,.ui{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .steps,.steps.wide{grid-template-columns:repeat(3,1fr);gap:8px}
+  .step{padding:8px;border-radius:14px}
+  .step .pic svg{max-height:200px}
+  .tip{margin-top:6px;padding:6px 10px}
+  .plat>h2{margin-top:0}
+  .step p{font-size:12px}
+  .qr{display:block}
+  .cover{grid-template-columns:auto 1fr auto}
+  .faq{break-before:page}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <img class="ic" src="icon-192.png?v=2" alt="Ikon Apps Praktikum">
+  <div>
+    <span class="kick">Modul Panduan</span>
+    <h1>Pasang Apps Praktikum di Skrin Utama</h1>
+    <p>Untuk telefon (iPhone, Android) dan laptop (Windows, Mac). Tiada App Store, tiada bayaran, siap dalam 1 minit.</p>
+    <div class="linkbox"><span class="url" id="url">nuranisariffin.github.io/apps-praktikum</span><button type="button" id="copy">📋 Salin pautan</button><button type="button" id="share" hidden>📤 Kongsi</button></div>
+  </div>
+  <div class="qr"><svg role="img" aria-label="Kod QR pautan apps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 35" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h35v35H0z"/><path stroke="#1f3a2f" d="M1 1.5h7m1 0h2m1 0h3m3 0h4m2 0h1m2 0h7M1 2.5h1m5 0h1m1 0h1m2 0h3m4 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h1m2 0h3m1 0h1m3 0h2m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m2 0h2m1 0h3m1 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m4 0h1m1 0h2m5 0h3m1 0h1m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m3 0h1m1 0h1m1 0h1m2 0h4m1 0h1m1 0h1m1 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m5 0h1m2 0h1m2 0h1m1 0h2M1 9.5h1m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h2M2 10.5h3m5 0h2m1 0h1m3 0h1m1 0h6m2 0h2m1 0h2m1 0h1M2 11.5h3m2 0h1m1 0h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h3m1 0h4m1 0h2M1 12.5h1m1 0h1m1 0h1m5 0h1m2 0h2m3 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h1M1 13.5h4m2 0h1m1 0h4m3 0h1m2 0h1m3 0h1m1 0h2m2 0h2m1 0h2M2 14.5h5m2 0h1m4 0h1m2 0h1m1 0h1m5 0h2m1 0h1m1 0h1m1 0h1M2 15.5h2m3 0h1m1 0h1m1 0h1m1 0h1m2 0h4m2 0h2m3 0h4M1 16.5h1m2 0h1m3 0h2m2 0h4m1 0h1m1 0h5m2 0h2m1 0h3M1 17.5h3m2 0h2m1 0h2m2 0h2m1 0h2m1 0h6m1 0h2m1 0h1m1 0h1M1 18.5h1m1 0h1m1 0h2m1 0h1m2 0h1m3 0h2m1 0h1m2 0h7m1 0h2m1 0h2M1 19.5h2m1 0h1m1 0h2m1 0h3m3 0h2m1 0h1m3 0h2m1 0h1m2 0h2m1 0h1M1 20.5h5m3 0h1m2 0h2m6 0h1m2 0h1m5 0h1m2 0h1M3 21.5h3m1 0h1m1 0h1m3 0h2m1 0h1m2 0h5m1 0h1m4 0h2m1 0h1M1 22.5h6m1 0h1m2 0h3m1 0h2m2 0h1m2 0h1m1 0h1m2 0h2m2 0h1m1 0h1M3 23.5h5m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m4 0h3m1 0h3m1 0h2M2 24.5h1m1 0h2m8 0h2m1 0h1m1 0h2m3 0h1m1 0h2m1 0h2m1 0h1M1 25.5h1m4 0h2m1 0h1m1 0h3m1 0h2m1 0h1m4 0h8M9 26.5h1m1 0h1m2 0h5m1 0h1m1 0h2m1 0h1m3 0h2M1 27.5h7m1 0h4m1 0h2m1 0h1m2 0h3m1 0h2m1 0h1m1 0h1M1 28.5h1m5 0h1m1 0h1m1 0h1m1 0h2m1 0h2m4 0h4m3 0h4M1 29.5h1m1 0h3m1 0h1m2 0h1m2 0h1m4 0h1m1 0h2m2 0h6m1 0h1M1 30.5h1m1 0h3m1 0h1m1 0h2m1 0h1m5 0h4m1 0h2m3 0h1m4 0h1M1 31.5h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m4 0h2m3 0h5m2 0h1M1 32.5h1m5 0h1m2 0h1m5 0h5m3 0h2m1 0h3m3 0h1M1 33.5h7m1 0h1m2 0h2m1 0h2m1 0h2m2 0h1m1 0h1m4 0h3"/></svg><span>Imbas dengan kamera telefon</span></div>
+</header>
+
+<section class="card">
+  <h2 style="margin:0">Kenapa pasang di skrin utama?</h2>
+  <div class="why">
+    <div><b>📱</b>Buka terus dari ikon, macam apps biasa.</div>
+    <div><b>🖥️</b>Skrin penuh, tiada bar pelayar yang mengganggu.</div>
+    <div><b>💸</b>Percuma. Tidak perlu App Store atau Play Store.</div>
+    <div><b>🔄</b>Sentiasa versi terbaru, kemas kini sendiri.</div>
+  </div>
+</section>
+
+<section class="card" id="quick">
+  <h2 id="qTitle">Cara paling cepat</h2>
+  <p id="qText">Peranti anda boleh pasang terus. Tekan butang di bawah, kemudian tekan <span class="ui">Pasang / Install</span>.</p>
+  <button type="button" class="pri" id="installBtn" hidden>⬇️ Pasang Apps Praktikum sekarang</button>
+  <a class="btn pri" id="openApp" href="./" hidden>Buka Apps Praktikum ›</a>
+</section>
+
+<div class="card warn tip" id="inapp" hidden><b>Anda membuka pautan ini dalam WhatsApp / Facebook / Instagram.</b> Apps tidak boleh dipasang dari sini. Tekan menu <span class="ui">⋮</span> atau <span class="ui">•••</span> di penjuru skrin, pilih <span class="ui">Buka dalam Chrome</span> (Android) atau <span class="ui">Buka dalam Safari</span> (iPhone), kemudian ikut langkah di bawah.</div>
+
+<nav class="tabs" role="tablist" aria-label="Pilih peranti">
+  <button type="button" role="tab" data-p="ios" aria-selected="true">🍎 iPhone / iPad</button>
+  <button type="button" role="tab" data-p="android" aria-selected="false">🤖 Android</button>
+  <button type="button" role="tab" data-p="win" aria-selected="false">🪟 Laptop Windows</button>
+  <button type="button" role="tab" data-p="mac" aria-selected="false">💻 MacBook</button>
+</nav>
+
+<!-- iPHONE -->
+<section class="plat on" id="p-ios">
+  <h2>🍎 iPhone &amp; iPad <span class="tag">Guna Safari</span></h2>
+  <p class="lead">Langkah ini untuk iOS 26 (iPhone terkini). Untuk iOS 18 dan lebih lama, lihat nota di bawah.</p>
+  <div class="steps">
+    <div class="step"><div class="pic" data-pic="ios1"></div><div class="t"><span class="n">1</span><p>Buka <b>Safari</b> dan taip pautan <b>nuranisariffin.github.io/apps-praktikum</b>, atau imbas kod QR dengan kamera.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios2"></div><div class="t"><span class="n">2</span><p>Tekan butang <span class="ui">•••</span> (tiga titik) di bawah sebelah kanan.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios3"></div><div class="t"><span class="n">3</span><p>Tekan <span class="ui">Kongsi (Share)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios4"></div><div class="t"><span class="n">4</span><p>Leret ke bawah dan tekan <span class="ui">Tambah ke Skrin Utama (Add to Home Screen)</span>.<small>Tidak nampak? Tekan <b>Lihat Lagi (View More)</b> dahulu.</small></p></div></div>
+    <div class="step"><div class="pic" data-pic="ios5"></div><div class="t"><span class="n">5</span><p>Pastikan <span class="ui">Buka sebagai Apps Web</span> dihidupkan (hijau), kemudian tekan <span class="ui">Tambah (Add)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios6"></div><div class="t"><span class="n">6</span><p>Siap! Ikon <b>Apps RPH</b> ada di skrin utama. Tekan ikon untuk buka dan <b>log masuk</b>.</p></div></div>
+  </div>
+  <div class="tip"><b>iOS 18 dan lebih lama:</b> tiada butang •••. Terus tekan butang <b>Kongsi</b> <span class="ui">⬆︎ dalam kotak</span> di bahagian bawah tengah Safari (iPad: di atas sebelah kanan), kemudian <b>Tambah ke Skrin Utama</b> → <b>Tambah</b>.</div>
+  <div class="tip"><b>Guna Chrome di iPhone?</b> Boleh juga: tekan ikon Kongsi <span class="ui">⬆︎</span> di sebelah kanan bar alamat, kemudian <b>Tambah ke Skrin Utama</b>.</div>
+  <div class="tip"><b>Penting:</b> apps di skrin utama iPhone simpan data berasingan daripada Safari. Selepas pasang, <b>log masuk semula</b> dalam apps supaya RPH anda diselaraskan.</div>
+</section>
+
+<!-- ANDROID -->
+<section class="plat" id="p-android">
+  <h2>🤖 Telefon Android <span class="tag">Guna Chrome</span></h2>
+  <p class="lead">Samsung, Xiaomi, Oppo, Vivo, Huawei dan lain-lain. Pastikan dibuka dengan <b>Google Chrome</b>.</p>
+  <div class="steps">
+    <div class="step"><div class="pic" data-pic="and1"></div><div class="t"><span class="n">1</span><p>Buka <b>Chrome</b> dan taip pautan apps, atau imbas kod QR.</p></div></div>
+    <div class="step"><div class="pic" data-pic="and2"></div><div class="t"><span class="n">2</span><p>Tekan menu <span class="ui">⋮</span> (tiga titik) di atas sebelah kanan.</p></div></div>
+    <div class="step"><div class="pic" data-pic="and3"></div><div class="t"><span class="n">3</span><p>Tekan <span class="ui">Tambah ke skrin utama (Add to Home screen)</span>.<small>Sesetengah telefon tulis <b>Pasang apl (Install app)</b>.</small></p></div></div>
+    <div class="step"><div class="pic" data-pic="and4"></div><div class="t"><span class="n">4</span><p>Pilih <span class="ui">Pasang (Install)</span>, kemudian tekan <span class="ui">Pasang</span> sekali lagi.</p></div></div>
+    <div class="step"><div class="pic" data-pic="and5"></div><div class="t"><span class="n">5</span><p>Tunggu beberapa saat. Telefon akan maklumkan apps sudah dipasang.</p></div></div>
+    <div class="step"><div class="pic" data-pic="and6"></div><div class="t"><span class="n">6</span><p>Siap! Ikon <b>Apps RPH</b> ada di skrin utama dan dalam senarai apps.</p></div></div>
+  </div>
+  <div class="tip"><b>Ada jalan pintas:</b> kadangkala Chrome terus keluarkan kotak <b>"Pasang Apps Praktikum"</b> di bawah skrin. Tekan <b>Pasang</b> sahaja.</div>
+  <div class="tip"><b>Guna Samsung Internet?</b> Tekan <span class="ui">☰</span> di bawah kanan → <b>Tambah halaman ke</b> → <b>Skrin utama</b>.</div>
+</section>
+
+<!-- WINDOWS -->
+<section class="plat" id="p-win">
+  <h2>🪟 Laptop Windows <span class="tag">Chrome atau Microsoft Edge</span></h2>
+  <p class="lead">Apps akan dibuka dalam tetingkap sendiri dan boleh disematkan pada taskbar atau desktop.</p>
+  <h3 class="sub">A. Google Chrome</h3>
+  <div class="steps wide">
+    <div class="step"><div class="pic" data-pic="win1"></div><div class="t"><span class="n">1</span><p>Buka pautan apps dalam <b>Chrome</b>. Klik ikon <span class="ui">Pasang 🖥️⬇</span> di hujung kanan bar alamat.</p></div></div>
+    <div class="step"><div class="pic" data-pic="win2"></div><div class="t"><span class="n">2</span><p>Tiada ikon itu? Klik <span class="ui">⋮</span> → <span class="ui">Hantar, simpan dan kongsi (Cast, save, and share)</span> → <span class="ui">Pasang halaman sebagai apl (Install page as app)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="win3"></div><div class="t"><span class="n">3</span><p>Klik <span class="ui">Pasang (Install)</span> pada kotak yang muncul.</p></div></div>
+    <div class="step"><div class="pic" data-pic="win4"></div><div class="t"><span class="n">4</span><p>Apps dibuka dalam tetingkap sendiri. Klik kanan ikonnya di taskbar → <span class="ui">Pin to taskbar</span> supaya senang dibuka.</p></div></div>
+  </div>
+  <h3 class="sub">B. Microsoft Edge</h3>
+  <div class="steps wide">
+    <div class="step"><div class="pic" data-pic="edge1"></div><div class="t"><span class="n">1</span><p>Buka pautan apps dalam <b>Edge</b>. Klik <span class="ui">•••</span> → <span class="ui">Apl (Apps)</span> → <span class="ui">Pasang tapak ini sebagai apl (Install this site as an app)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="edge2"></div><div class="t"><span class="n">2</span><p>Klik <span class="ui">Pasang (Install)</span>. Tandakan <b>Pin to taskbar</b> dan <b>Create desktop shortcut</b>, kemudian <b>Allow</b>.</p></div></div>
+  </div>
+  <div class="tip"><b>Cari semula apps:</b> tekan butang <b>Start ⊞</b> dan taip <b>Apps RPH</b>.</div>
+</section>
+
+<!-- MAC -->
+<section class="plat" id="p-mac">
+  <h2>💻 MacBook <span class="tag">Safari atau Chrome</span></h2>
+  <p class="lead">Untuk macOS Sonoma (14) dan lebih baharu. Apps akan muncul di Dock dan Launchpad.</p>
+  <div class="steps">
+    <div class="step"><div class="pic" data-pic="mac1"></div><div class="t"><span class="n">1</span><p>Buka pautan apps dalam <b>Safari</b>. Klik menu <span class="ui">File</span> → <span class="ui">Add to Dock…</span><small>Atau klik butang Kongsi ⬆︎ → Add to Dock.</small></p></div></div>
+    <div class="step"><div class="pic" data-pic="mac2"></div><div class="t"><span class="n">2</span><p>Klik <span class="ui">Add</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="mac3"></div><div class="t"><span class="n">3</span><p>Siap! Ikon <b>Apps RPH</b> ada di Dock. Klik untuk buka.</p></div></div>
+  </div>
+  <div class="tip"><b>Guna Chrome di Mac?</b> Langkahnya sama seperti Windows (bahagian A): klik ikon Pasang di bar alamat, atau ⋮ → Cast, save, and share → Install page as app.</div>
+</section>
+
+<section class="card faq">
+  <h2 style="margin:0">Soalan lazim</h2>
+  <h3>Perlu bayar atau muat turun dari App Store / Play Store?</h3>
+  <p>Tidak. Apps Praktikum ialah apps web. Ia dipasang terus dari pelayar dan percuma.</p>
+  <h3>Data saya hilang tak selepas pasang?</h3>
+  <p>Tidak, jika anda log masuk. RPH, jurnal dan kehadiran disimpan dalam akaun dan diselaraskan ke semua peranti. Jika belum log masuk, data hanya ada dalam pelayar itu.</p>
+  <h3>Butang "Tambah ke Skrin Utama" tiada?</h3>
+  <p>Pastikan pautan dibuka dalam <b>Safari</b> (iPhone) atau <b>Chrome</b> (Android), bukan dalam WhatsApp, Telegram atau Facebook. Tekan menu ⋮ / ••• dan pilih <b>Buka dalam Safari/Chrome</b>.</p>
+  <h3>Macam mana nak kemas kini apps?</h3>
+  <p>Tidak perlu. Setiap kali dibuka dengan internet, apps memuatkan versi terbaru secara automatik. Jika rupa apps masih lama, tutup dan buka semula.</p>
+  <h3>Macam mana nak buang apps?</h3>
+  <p>Telefon: tekan lama ikon → <b>Buang / Remove</b>. Windows: buka apps → <b>⋮</b> → <b>Uninstall</b>. Mac: seret ikon keluar dari Dock dan padam dari folder Applications.</p>
+</section>
+
+<p class="foot">© 2026 Nur Anis Ariffin · BluePenA+™ · Apps ini bukan apps rasmi OUM.<br><a href="./" class="noprint">Buka Apps Praktikum ›</a></p>
+</div>
+
+<script>
+(() => {
+"use strict";
+const APP = "https://nuranisariffin.github.io/apps-praktikum/";
+const ICON = "icon-192.png?v=2";
+const HI = "#f06a2a", DK = "#1f3a2f", GR = "#2f6b4f";
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+// ---------- drawing helpers (all pictures are drawn here, no image files) ----------
+const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="${o.fs || 9}" font-weight="${o.w || 400}" fill="${o.c || "#222"}" text-anchor="${o.a || "start"}">${esc(s)}</text>`;
+const ring = (x, y, r = 14) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${HI}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="${HI}" stroke-width="1.5" opacity=".45"/>`;
+const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="none" stroke="${HI}" stroke-width="3"/>`;
+const hand = (x, y) => `<g transform="translate(${x},${y})"><path d="M0 0c-2-6 5-8 7-3l4 11c1-4 7-4 8 0 1-3 7-3 8 1 2-2 7-1 7 3l-1 12c-1 7-5 11-12 11h-6c-5 0-8-3-10-7L-2 15c-2-4 3-7 6-4l4 4z" fill="#ffd9b8" stroke="${DK}" stroke-width="2" stroke-linejoin="round"/></g>`;
+const icon = (x, y, s) => `<image href="${ICON}" x="${x}" y="${y}" width="${s}" height="${s}"/>`;
+
+// Mini version of the app's home page, used inside screens.
+function appPage(x, y, w, h) {
+  const tw = (w - 18) / 2;
+  let tiles = "";
+  const cols = ["#e8f0de", "#fbeedd"];
+  for (let i = 0; i < 6; i++) {
+    const cx = x + 6 + (i % 2) * (tw + 6), cy = y + 62 + Math.floor(i / 2) * 30;
+    if (cy + 24 > y + h) break;
+    tiles += `<rect x="${cx}" y="${cy}" width="${tw}" height="24" rx="6" fill="${cols[(i + Math.floor(i / 2)) % 2]}" stroke="#c3d4b6"/>`;
+  }
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f8f4ea"/>` +
+    T(x + w / 2, y + 16, "Apps Praktikum", { fs: 11, w: 700, c: DK, a: "middle" }) +
+    `<rect x="${x + 6}" y="${y + 24}" width="${w - 12}" height="32" rx="8" fill="#cfe0bf"/>` +
+    T(x + 12, y + 38, "Praktikum lebih", { fs: 7.5, w: 700, c: DK }) + T(x + 12, y + 48, "teratur", { fs: 7.5, w: 700, c: DK }) + tiles;
+}
+
+// ---- phone frame ----
+const PW = 200, PH = 400;
+function phone(inner, opts = {}) {
+  return `<svg viewBox="0 0 ${PW} ${PH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.label || "")}">
+  <defs><clipPath id="sc${opts.id}"><rect x="10" y="10" width="180" height="380" rx="24"/></clipPath></defs>
+  <rect x="2" y="2" width="196" height="396" rx="32" fill="#2b2b2e"/>
+  <g clip-path="url(#sc${opts.id})"><rect x="10" y="10" width="180" height="380" fill="#fff"/>${inner}</g>
+  ${opts.android ? `<circle cx="100" cy="20" r="4" fill="#111"/>` : `<rect x="74" y="16" width="52" height="15" rx="7.5" fill="#111"/>`}
+  ${T(26, 27, "9:41", { fs: 9, w: 700, c: opts.dark ? "#fff" : "#111" })}
+  </svg>`;
+}
+// iOS 26 Safari bottom bar
+function safariBar(hl) {
+  return `<rect x="10" y="338" width="180" height="52" fill="#f7f7f8"/>
+  <circle cx="30" cy="358" r="12" fill="#fff" stroke="#ddd"/><path d="M33 352l-6 6 6 6" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <rect x="47" y="346" width="106" height="24" rx="12" fill="#fff" stroke="#ddd"/>${T(100, 361, "nuranisariffin.github.io", { fs: 7.5, c: "#333", a: "middle" })}
+  <circle cx="170" cy="358" r="12" fill="#fff" stroke="#ddd"/><g fill="#333"><circle cx="164" cy="358" r="1.8"/><circle cx="170" cy="358" r="1.8"/><circle cx="176" cy="358" r="1.8"/></g>
+  <rect x="75" y="381" width="50" height="4" rx="2" fill="#111"/>
+  ${hl === "dots" ? ring(170, 358, 15) + hand(168, 366) : ""}${hl === "url" ? box(45, 344, 110, 28) : ""}`;
+}
+function sheet(y, rows, hlIndex, title) {
+  let s = `<rect x="10" y="${y}" width="180" height="${390 - y}" rx="18" fill="#f2f2f7"/><rect x="85" y="${y + 6}" width="30" height="4" rx="2" fill="#c7c7cc"/>`;
+  let yy = y + 18;
+  if (title) { s += T(22, yy + 8, title, { fs: 10, w: 700 }); yy += 18; }
+  rows.forEach((r, i) => {
+    s += `<rect x="18" y="${yy}" width="164" height="26" rx="8" fill="#fff"/>` + T(28, yy + 17, r[0], { fs: 9.5, w: i === hlIndex ? 700 : 400 }) + T(172, yy + 17, r[1] || "", { fs: 11, a: "end", c: "#555" });
+    if (i === hlIndex) s += box(16, yy - 2, 168, 30) + hand(150, yy + 12);
+    yy += 30;
+  });
+  return s;
+}
+function homeScreen(withIcon, dark) {
+  const apps = ["#34c759", "#0a84ff", "#ff9f0a", "#ff375f", "#5e5ce6", "#30b0c7", "#ffd60a", "#bf5af2", "#64d2ff", "#ff453a", "#32d74b"];
+  let s = `<rect x="10" y="10" width="180" height="380" fill="url(#wall)"/><defs><linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fb6a0"/><stop offset="1" stop-color="#3d6f8f"/></linearGradient></defs>`;
+  let k = 0;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const x = 22 + c * 42, y = 48 + r * 54;
+    if (r === 3 && c === 1 && withIcon) {
+      s += icon(x, y, 32) + `<rect x="${x}" y="${y}" width="32" height="32" rx="8" fill="none" stroke="#fff" stroke-width="0"/>` + T(x + 16, y + 43, "Apps RPH", { fs: 7, c: "#fff", a: "middle", w: 700 }) + ring(x + 16, y + 16, 22);
+      continue;
+    }
+    if (r === 3 && c > 1) continue;
+    s += `<rect x="${x}" y="${y}" width="32" height="32" rx="8" fill="${apps[k++ % apps.length]}" opacity=".9"/>`;
+  }
+  s += `<rect x="18" y="330" width="164" height="46" rx="18" fill="#ffffff55"/>`;
+  for (let c = 0; c < 4; c++) s += `<rect x="${28 + c * 40}" y="337" width="32" height="32" rx="8" fill="${apps[c + 3]}"/>`;
+  return s;
+}
+
+// ---- laptop browser frame ----
+const LW = 420, LH = 270;
+function laptop(inner) {
+  return `<svg viewBox="0 0 ${LW} ${LH}" xmlns="http://www.w3.org/2000/svg" role="img">
+  <rect x="20" y="4" width="380" height="240" rx="12" fill="#2b2b2e"/><rect x="28" y="12" width="364" height="224" fill="#fff"/>
+  <path d="M0 246h420l-18 18H18z" fill="#c9ccd3"/><rect x="180" y="246" width="60" height="5" rx="2" fill="#9ea2ab"/>
+  <svg x="28" y="12" width="364" height="224" viewBox="0 0 364 224">${inner}</svg></svg>`;
+}
+// browser chrome; kind = "chrome" | "edge"
+function browser(kind, hl) {
+  const edge = kind === "edge";
+  let s = `<rect width="364" height="224" fill="#fff"/><rect width="364" height="22" fill="${edge ? "#e9eef6" : "#dee3ea"}"/>
+  <rect x="8" y="4" width="110" height="18" rx="6" fill="#fff"/>${icon(13, 7, 12)}${T(30, 16, "Apps Praktikum", { fs: 8 })}
+  <g fill="#888"><circle cx="330" cy="11" r="1"/></g>${T(312, 15, "—", { fs: 9, c: "#555" })}${T(326, 15, "▢", { fs: 9, c: "#555" })}${T(344, 15, "✕", { fs: 9, c: "#555" })}
+  <rect y="22" width="364" height="24" fill="#fff"/><path d="M0 46h364" stroke="#e1e4e8"/>
+  ${T(8, 38, "←  →  ⟳", { fs: 10, c: "#666" })}
+  <rect x="56" y="26" width="${edge ? 262 : 250}" height="16" rx="8" fill="#f1f3f4"/>${T(66, 37, "🔒 nuranisariffin.github.io/apps-praktikum", { fs: 8, c: "#333" })}`;
+  if (!edge) s += `<g transform="translate(290,28)"><rect x="0" y="1" width="13" height="9" rx="1.5" fill="none" stroke="#444" stroke-width="1.3"/><path d="M6.5 3v5M4 6l2.5 2.5L9 6" stroke="#444" stroke-width="1.3" fill="none"/><path d="M4 12h5" stroke="#444" stroke-width="1.3"/></g>`;
+  s += `<g fill="#444"><circle cx="350" cy="30" r="1.4"/><circle cx="350" cy="34" r="1.4"/><circle cx="350" cy="38" r="1.4"/></g>`;
+  if (edge) s = s.replace(/<g fill="#444"><circle cx="350" cy="30" r="1.4"\/><circle cx="350" cy="34" r="1.4"\/><circle cx="350" cy="38" r="1.4"\/><\/g>$/, `<g fill="#444"><circle cx="344" cy="34" r="1.4"/><circle cx="350" cy="34" r="1.4"/><circle cx="356" cy="34" r="1.4"/></g>`);
+  s += appWide(0, 46, 364, 178);
+  if (hl === "install") s += ring(296, 34, 11) + `<g transform="translate(220,52)"><rect width="112" height="24" rx="6" fill="#fff" stroke="#ccc"/>${T(8, 15, "Install Apps Praktikum", { fs: 8, w: 700 })}</g>` + hand(296, 40);
+  if (hl === "dots") s += ring(edge ? 350 : 350, 34, 10);
+  return s;
+}
+function appWide(x, y, w, h) {
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f8f4ea"/>` + T(x + w / 2, y + 20, "Apps Praktikum", { fs: 13, w: 700, c: DK, a: "middle" }) +
+    `<rect x="${x + 40}" y="${y + 30}" width="${w - 80}" height="40" rx="10" fill="#cfe0bf"/>` + T(x + 52, y + 54, "Praktikum lebih teratur", { fs: 10, w: 700, c: DK });
+  for (let i = 0; i < 8; i++) { const tx = x + 40 + (i % 4) * ((w - 80) / 4), ty = y + 78 + Math.floor(i / 4) * 36; if (ty + 30 > y + h) break; s += `<rect x="${tx + 3}" y="${ty}" width="${(w - 80) / 4 - 6}" height="30" rx="7" fill="${(i + Math.floor(i / 4)) % 2 ? "#fbeedd" : "#e8f0de"}" stroke="#c3d4b6"/>`; }
+  return s;
+}
+function menu(x, y, rows, hlIndex, w = 150) {
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${rows.length * 17 + 8}" rx="6" fill="#fff" stroke="#c8ccd2"/>`;
+  rows.forEach((r, i) => {
+    const yy = y + 4 + i * 17;
+    if (r === "-") { s += `<path d="M${x + 6} ${yy + 8}h${w - 12}" stroke="#e3e3e3"/>`; return; }
+    s += T(x + 10, yy + 12, r, { fs: 8, w: i === hlIndex ? 700 : 400 });
+    if (i === hlIndex) s += box(x + 2, yy, w - 4, 16);
+  });
+  return s;
+}
+function dialog(x, y, title, sub, btn, extra = "") {
+  return `<rect x="0" y="0" width="364" height="224" fill="#0003"/><rect x="${x}" y="${y}" width="200" height="${extra ? 108 : 86}" rx="8" fill="#fff" stroke="#c8ccd2"/>` +
+    T(x + 12, y + 18, title, { fs: 9.5, w: 700 }) + icon(x + 12, y + 26, 22) + T(x + 40, y + 36, "Apps RPH", { fs: 8.5, w: 700 }) + T(x + 40, y + 46, sub, { fs: 7, c: "#666" }) + extra +
+    `<rect x="${x + 86}" y="${y + (extra ? 82 : 60)}" width="54" height="18" rx="9" fill="#fff" stroke="#bbb"/>${T(x + 113, y + (extra ? 94 : 72), "Cancel", { fs: 8, a: "middle" })}` +
+    `<rect x="${x + 144}" y="${y + (extra ? 82 : 60)}" width="48" height="18" rx="9" fill="#0b57d0"/>${T(x + 168, y + (extra ? 94 : 72), btn, { fs: 8, c: "#fff", w: 700, a: "middle" })}` +
+    ring(x + 168, y + (extra ? 91 : 69), 13);
+}
+
+// ---------- the pictures ----------
+const P = {
+  ios1: () => phone(appPage(10, 36, 180, 300) + safariBar("url"), { id: 1 }),
+  ios2: () => phone(appPage(10, 36, 180, 300) + safariBar("dots"), { id: 2 }),
+  ios3: () => phone(appPage(10, 36, 180, 300) + `<rect x="10" y="10" width="180" height="380" fill="#0004"/>` +
+    sheet(196, [["Share", "⬆︎"], ["Add to Bookmarks", "📖"], ["Add to Favourites", "☆"], ["Find on Page", "🔍"], ["Request Desktop Website", "🖥"]], 0), { id: 3 }),
+  ios4: () => phone(appPage(10, 36, 180, 300) + `<rect x="10" y="10" width="180" height="380" fill="#0004"/>` +
+    `<rect x="10" y="110" width="180" height="280" rx="18" fill="#f2f2f7"/>${icon(20, 122, 26)}${T(52, 132, "Apps Praktikum", { fs: 9, w: 700 })}${T(52, 143, "nuranisariffin.github.io", { fs: 7, c: "#777" })}` +
+    `<g>${[["#34c759", "Messages"], ["#25d366", "WhatsApp"], ["#0a84ff", "Mail"], ["#ff9f0a", "Notes"]].map((a, i) => `<rect x="${22 + i * 42}" y="156" width="32" height="32" rx="8" fill="${a[0]}"/>${T(38 + i * 42, 198, a[1], { fs: 6.5, a: "middle" })}`).join("")}</g>` +
+    `<rect x="18" y="208" width="164" height="26" rx="8" fill="#fff"/>${T(28, 225, "Copy", { fs: 9.5 })}` +
+    `<rect x="18" y="238" width="164" height="26" rx="8" fill="#fff"/>${T(28, 255, "Add to Quick Note", { fs: 9.5 })}` +
+    `<rect x="18" y="268" width="164" height="26" rx="8" fill="#fff"/>${T(28, 285, "Add to Home Screen", { fs: 9.5, w: 700 })}${T(172, 286, "⊞", { fs: 12, a: "end" })}${box(16, 266, 168, 30)}${hand(150, 282)}` +
+    `<rect x="18" y="298" width="164" height="26" rx="8" fill="#fff"/>${T(28, 315, "Print", { fs: 9.5 })}` +
+    `<rect x="18" y="328" width="164" height="26" rx="8" fill="#fff"/>${T(28, 345, "View More", { fs: 9.5, c: "#0a84ff" })}`, { id: 4 }),
+  ios5: () => phone(`<rect x="10" y="10" width="180" height="380" fill="#f2f2f7"/>` +
+    T(20, 54, "Cancel", { fs: 8.5, c: "#0a84ff" }) + T(102, 54, "Add to Home Screen", { fs: 8.5, w: 700, a: "middle" }) + T(176, 54, "Add", { fs: 10, w: 700, c: "#0a84ff", a: "end" }) + ring(166, 51, 14) + hand(162, 60) +
+    `<rect x="18" y="72" width="164" height="64" rx="10" fill="#fff"/>${icon(26, 80, 46)}<path d="M80 92h92" stroke="#e5e5ea"/>${T(82, 88, "Apps RPH", { fs: 10, w: 700 })}${T(82, 110, "nuranisariffin.github.io…", { fs: 7, c: "#888" })}` +
+    `<rect x="18" y="146" width="164" height="30" rx="10" fill="#fff"/>${T(28, 165, "Open as Web App", { fs: 9.5 })}<rect x="146" y="152" width="30" height="18" rx="9" fill="#34c759"/><circle cx="167" cy="161" r="7.5" fill="#fff"/>${box(140, 148, 42, 26)}` +
+    T(22, 194, "Ikon akan ditambah ke skrin utama", { fs: 7.5, c: "#888" }) + T(22, 205, "supaya anda boleh buka dengan cepat.", { fs: 7.5, c: "#888" }), { id: 5 }),
+  ios6: () => phone(homeScreen(true), { id: 6, dark: true }),
+
+  and1: () => phone(`<rect x="10" y="34" width="180" height="30" fill="#fff"/><rect x="18" y="38" width="148" height="22" rx="11" fill="#f1f3f4"/>${T(28, 52, "nuranisariffin.github.io/…", { fs: 7.5 })}${box(16, 36, 152, 26)}<g fill="#444"><circle cx="178" cy="43" r="1.6"/><circle cx="178" cy="49" r="1.6"/><circle cx="178" cy="55" r="1.6"/></g>` + appPage(10, 64, 180, 300) + `<rect x="80" y="380" width="40" height="3" rx="1.5" fill="#999"/>`, { id: 7, android: true }),
+  and2: () => phone(`<rect x="10" y="34" width="180" height="30" fill="#fff"/><rect x="18" y="38" width="148" height="22" rx="11" fill="#f1f3f4"/>${T(28, 52, "nuranisariffin.github.io/…", { fs: 7.5 })}<g fill="#444"><circle cx="178" cy="43" r="1.6"/><circle cx="178" cy="49" r="1.6"/><circle cx="178" cy="55" r="1.6"/></g>${ring(178, 49, 11)}${hand(176, 56)}` + appPage(10, 64, 180, 300), { id: 8, android: true }),
+  and3: () => phone(`<rect x="10" y="34" width="180" height="30" fill="#fff"/>` + appPage(10, 64, 180, 300) +
+    `<rect x="62" y="38" width="124" height="214" rx="8" fill="#fff" stroke="#ddd"/>` +
+    ["New tab", "New Incognito tab", "History", "Downloads", "Bookmarks", "Share…", "Find in page", "Add to Home screen", "Desktop site", "Settings"].map((r, i) =>
+      T(72, 58 + i * 20, r, { fs: 8.5, w: i === 7 ? 700 : 400 }) + (i === 7 ? box(64, 45 + i * 20, 120, 18) + hand(160, 52 + i * 20) : "")).join(""), { id: 9, android: true }),
+  and4: () => phone(appPage(10, 34, 180, 330) + `<rect x="10" y="10" width="180" height="380" fill="#0005"/>` +
+    `<rect x="24" y="130" width="152" height="122" rx="14" fill="#fff"/>${T(36, 152, "Add to Home screen", { fs: 10, w: 700 })}` +
+    `<rect x="34" y="162" width="132" height="22" rx="6" fill="#e8f0fe"/><circle cx="44" cy="173" r="5" fill="#0b57d0"/>${T(54, 177, "Install", { fs: 9, w: 700 })}${box(32, 160, 136, 26)}` +
+    `<circle cx="44" cy="199" r="5" fill="none" stroke="#666"/>${T(54, 203, "Create shortcut", { fs: 9 })}` +
+    T(108, 238, "Cancel", { fs: 9, c: "#0b57d0", a: "middle" }) + T(152, 238, "Install", { fs: 9, c: "#0b57d0", w: 700, a: "middle" }) + ring(152, 235, 14) + hand(150, 242), { id: 10, android: true }),
+  and5: () => phone(appPage(10, 34, 180, 330) + `<rect x="18" y="40" width="164" height="44" rx="12" fill="#fff" stroke="#ddd"/>${icon(26, 48, 28)}${T(60, 60, "Apps RPH", { fs: 9, w: 700 })}${T(60, 73, "Added to Home screen ✓", { fs: 8, c: GR })}${box(16, 38, 168, 48)}`, { id: 11, android: true }),
+  and6: () => phone(homeScreen(true), { id: 12, android: true, dark: true }),
+
+  win1: () => laptop(browser("chrome", "install")),
+  win2: () => laptop(browser("chrome", "dots") + menu(196, 46, ["New tab", "New window", "History", "Downloads", "Bookmarks and lists", "-", "Zoom", "Print…", "Cast, save, and share  ›", "More tools  ›"], 8, 160) +
+    menu(60, 178, ["Install page as app…", "Create shortcut…", "Save page as…"], 0, 132) + hand(170, 186)),
+  win3: () => laptop(browser("chrome") + dialog(82, 64, "Install app?", "nuranisariffin.github.io", "Install")),
+  win4: () => `<svg viewBox="0 0 ${LW} ${LH}" xmlns="http://www.w3.org/2000/svg" role="img">
+    <rect x="20" y="4" width="380" height="240" rx="12" fill="#2b2b2e"/><path d="M0 246h420l-18 18H18z" fill="#c9ccd3"/>
+    <svg x="28" y="12" width="364" height="224" viewBox="0 0 364 224">
+      <rect width="364" height="224" fill="#5f8fb4"/><rect x="40" y="10" width="284" height="180" rx="6" fill="#fff"/><rect x="40" y="10" width="284" height="18" rx="6" fill="#2f6b4f"/>${icon(46, 13, 12)}${T(62, 22, "Apps RPH", { fs: 8, c: "#fff", w: 700 })}${T(316, 22, "✕", { fs: 8, c: "#fff", a: "end" })}
+      ${appWide(40, 28, 284, 162)}
+      <rect y="200" width="364" height="24" fill="#e9edf2"/>${T(140, 216, "⊞", { fs: 13, c: "#0a64c8" })}<rect x="160" y="204" width="16" height="16" rx="3" fill="#f2c230"/><rect x="180" y="204" width="16" height="16" rx="3" fill="#2a7be4"/>${icon(200, 204, 16)}<rect x="203" y="221" width="10" height="2" rx="1" fill="#0a64c8"/>
+      <rect x="150" y="124" width="104" height="70" rx="6" fill="#fff" stroke="#c8ccd2"/>${T(160, 142, "Apps RPH", { fs: 8, w: 700 })}<path d="M156 150h92" stroke="#e3e3e3"/>${T(160, 166, "📌 Pin to taskbar", { fs: 8, w: 700 })}${box(152, 154, 100, 18)}${T(160, 184, "✕ Close window", { fs: 8 })}
+      ${ring(208, 212, 11)}${hand(218, 214)}
+    </svg></svg>`,
+  edge1: () => laptop(browser("edge", "dots") + menu(200, 46, ["New tab", "New window", "Favourites", "History", "Downloads", "Apps  ›", "Extensions", "-", "Print", "Settings"], 5, 156) +
+    menu(56, 128, ["Install this site as an app", "View apps", "Manage apps"], 0, 142) + hand(170, 140)),
+  edge2: () => laptop(browser("edge") + dialog(82, 54, "Install Apps RPH", "nuranisariffin.github.io", "Install") ) ,
+
+  mac1: () => macWin(menu(50, 22, ["New Window", "New Private Window", "New Tab", "Open File…", "-", "Close Window", "Save As…", "Share  ›", "Add to Dock…", "-", "Print…"], 8, 140), "File"),
+  mac2: () => macWin(`<rect x="0" y="16" width="364" height="208" fill="#0003"/><rect x="92" y="60" width="180" height="104" rx="10" fill="#f5f5f7" stroke="#c8ccd2"/>${T(182, 80, "Add to Dock", { fs: 10, w: 700, a: "middle" })}${icon(104, 92, 34)}<rect x="146" y="96" width="114" height="16" rx="4" fill="#fff" stroke="#c8ccd2"/>${T(150, 107, "Apps RPH", { fs: 8 })}${T(146, 124, "nuranisariffin.github.io", { fs: 7, c: "#777" })}` +
+    `<rect x="160" y="138" width="46" height="16" rx="5" fill="#fff" stroke="#bbb"/>${T(183, 149, "Cancel", { fs: 8, a: "middle" })}<rect x="212" y="138" width="46" height="16" rx="5" fill="#0a84ff"/>${T(235, 149, "Add", { fs: 8, c: "#fff", w: 700, a: "middle" })}${ring(235, 146, 13)}${hand(240, 150)}`),
+  mac3: () => `<svg viewBox="0 0 ${LW} ${LH}" xmlns="http://www.w3.org/2000/svg" role="img">
+    <rect x="20" y="4" width="380" height="240" rx="12" fill="#2b2b2e"/><path d="M0 246h420l-18 18H18z" fill="#c9ccd3"/>
+    <svg x="28" y="12" width="364" height="224" viewBox="0 0 364 224"><defs><linearGradient id="mw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb8d8"/><stop offset="1" stop-color="#5b6fa8"/></linearGradient></defs>
+      <rect width="364" height="224" fill="url(#mw)"/><rect width="364" height="14" fill="#ffffffaa"/>${T(10, 10, " Finder   File   Edit   View", { fs: 7.5 })}
+      <rect x="82" y="186" width="200" height="34" rx="10" fill="#ffffff88"/>
+      ${["#ff9f0a", "#0a84ff", "#34c759", "#ff375f", "#5e5ce6"].map((c, i) => `<rect x="${90 + i * 32}" y="191" width="24" height="24" rx="6" fill="${c}"/>`).join("")}${icon(250, 191, 24)}${ring(262, 203, 16)}
+      <rect x="226" y="160" width="72" height="18" rx="5" fill="#333d"/>${T(262, 172, "Apps RPH", { fs: 8, c: "#fff", a: "middle" })}
+    </svg></svg>`,
+};
+function macWin(inner, menuName) {
+  return laptop(`<rect width="364" height="224" fill="#fff"/><rect width="364" height="16" fill="#f5f5f7"/>${T(8, 12, "  Safari", { fs: 8, w: 700 })}${T(56, 12, menuName, { fs: 8, w: 700 })}${box(52, 2, 26, 13)}${T(84, 12, "Edit   View   History   Bookmarks", { fs: 8 })}` +
+    `<rect y="16" width="364" height="24" fill="#ececec"/><circle cx="12" cy="28" r="3.5" fill="#ff5f57"/><circle cx="23" cy="28" r="3.5" fill="#febc2e"/><circle cx="34" cy="28" r="3.5" fill="#28c840"/><rect x="100" y="21" width="170" height="14" rx="5" fill="#fff"/>${T(185, 31, "nuranisariffin.github.io", { fs: 7.5, a: "middle" })}` +
+    appWide(0, 40, 364, 184) + inner);
+}
+document.querySelectorAll("[data-pic]").forEach((el) => { const f = P[el.dataset.pic]; if (f) el.innerHTML = f(); });
+
+// ---------- tabs + device detection ----------
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const dev = isIOS ? "ios" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "win" : /Macintosh/.test(ua) ? "mac" : "";
+const tabs = [...document.querySelectorAll("[data-p]")];
+function pick(p) {
+  tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.p === p)));
+  document.querySelectorAll(".plat").forEach((s) => s.classList.toggle("on", s.id === "p-" + p));
+}
+tabs.forEach((b) => (b.onclick = () => pick(b.dataset.p)));
+const want = (location.hash.match(/^#(ios|android|win|mac)$/) || [])[1];
+if (dev) { const b = tabs.find((t) => t.dataset.p === dev); b.insertAdjacentHTML("beforeend", '<span class="me">peranti anda</span>'); }
+pick(want || dev || "ios");
+if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Telegram|TikTok|musical_ly|Twitter/i.test(ua)) document.getElementById("inapp").hidden = false;
+
+// ---------- install button / already installed ----------
+const quick = document.getElementById("quick"), btn = document.getElementById("installBtn");
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if (standalone) {
+  quick.classList.add("on");
+  document.getElementById("qTitle").textContent = "✅ Apps sudah dipasang";
+  document.getElementById("qText").textContent = "Anda sedang membuka Apps Praktikum dari skrin utama. Kongsi modul ini dengan rakan anda.";
+  document.getElementById("openApp").hidden = false;
+}
+let deferred = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); deferred = e;
+  quick.classList.add("on"); btn.hidden = false;
+});
+btn.onclick = async () => {
+  if (!deferred) return;
+  deferred.prompt();
+  const r = await deferred.userChoice.catch(() => null);
+  deferred = null; btn.hidden = true;
+  if (r && r.outcome === "accepted") { document.getElementById("qText").textContent = "Sedang dipasang… Ikon Apps RPH akan muncul di skrin utama / desktop anda."; }
+};
+addEventListener("appinstalled", () => {
+  quick.classList.add("on");
+  document.getElementById("qTitle").textContent = "✅ Berjaya dipasang!";
+  document.getElementById("qText").textContent = "Cari ikon Apps RPH di skrin utama, desktop atau menu Start.";
+  btn.hidden = true; document.getElementById("openApp").hidden = false;
+});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---------- copy / share link ----------
+const shareText = "Apps Praktikum: Teman Digital Guru Pelatih. Buka pautan ini dan pasang di skrin utama:";
+document.getElementById("copy").onclick = async (e) => {
+  try { await navigator.clipboard.writeText(APP); e.target.textContent = "✅ Disalin"; } catch { prompt("Salin pautan ini:", APP); }
+  setTimeout(() => (e.target.textContent = "📋 Salin pautan"), 2000);
+};
+const sh = document.getElementById("share");
+if (navigator.share) { sh.hidden = false; sh.onclick = () => navigator.share({ title: "Apps Praktikum", text: shareText, url: location.href.split("#")[0] }).catch(() => {}); }
+})();
+</script>
+</body>
+</html>
