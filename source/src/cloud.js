@@ -303,7 +303,7 @@ function errMsg(e) {
     "auth/operation-not-allowed": "Kaedah log masuk ini belum dihidupkan dalam Firebase.",
     "auth/requires-recent-login": "Sila log keluar dan log masuk semula, kemudian cuba lagi.",
     "permission-denied": "Akses awan ditolak. Semak peraturan Firestore.",
-    "unavailable": "Tiada sambungan internet. Data akan disegerak bila talian kembali.",
+    "unavailable": "Tiada sambungan internet. Data akan sync bila talian kembali.",
     "resource-exhausted": "Had percuma Firebase hari ini telah dicapai. Cuba esok.",
   };
   return M[c] || M[c.replace(/^firestore\//, "")] || (e?.message || String(e));

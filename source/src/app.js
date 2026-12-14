@@ -1895,13 +1895,13 @@ function onCloudStatus({ state, msg, user }) {
   // Students keep the password the lecturer gave them (the lecturer's list stays correct).
   $("#acctIn details").hidden = cloud.restricted() && !cloud.isAdmin();
   if (user) $("#cWho").textContent = cloud.displayId(user) || "akaun anda";
-  const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk segerak telefon & laptop", denied: "☁ Log masuk untuk segerak telefon & laptop", syncing: "☁ Menyegerak…", ok: "☁ Disegerak ✓", warn: "☁ Disegerak (ada item terlalu besar)", error: "⚠ Segerak gagal" };
+  const T = { loading: "☁ Menyemak akaun…", out: "☁ Log masuk untuk sync telefon & laptop", denied: "☁ Log masuk untuk sync telefon & laptop", syncing: "☁ Sync…", ok: "☁ Sync ✓", warn: "☁ Sync ✓ (ada item terlalu besar)", error: "⚠ Sync gagal" };
   chip.textContent = T[state] || "";
   chip.className = "cloudChip" + (state === "ok" ? " ok" : state === "error" ? " err" : "");
   if (state === "loading") cloudMsg(lock ? "Memuatkan…" : "");
   else if (state === "out" && $("#gateMsg").textContent === "Memuatkan…") cloudMsg("");
   else if (state === "error" || state === "warn" || state === "denied") cloudMsg(msg, state !== "warn");
-  else if (on) cloudMsg(state === "ok" ? "Semua data disegerak ✓" : state === "syncing" ? "Menyegerak…" : "");
+  else if (on) cloudMsg(state === "ok" ? "Semua data sudah sync ✓" : state === "syncing" ? "Sync…" : "");
   if (!on && state !== "loading" && location.hash === "#admin") { wantAdmin = true; show("home"); }
   if (wantAdmin && cloud.isAdmin()) { wantAdmin = false; show("admin"); }
   if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
