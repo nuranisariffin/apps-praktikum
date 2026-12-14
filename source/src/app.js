@@ -1810,13 +1810,13 @@ function initPwEyes() {
     const wrap = document.createElement("span"); wrap.className = "pwwrap";
     inp.before(wrap); wrap.appendChild(inp);
     const b = document.createElement("button");
-    b.type = "button"; b.className = "pweye"; b.innerHTML = EYE; b.setAttribute("aria-label", "Tunjuk kata laluan");
+    b.type = "button"; b.className = "pweye"; b.innerHTML = EYE; b.setAttribute("aria-label", "Tunjuk password");
     b.onclick = (e) => {
       e.preventDefault();
       const show = inp.type === "password";
       inp.type = show ? "text" : "password";
       b.innerHTML = show ? SHUT : EYE;
-      b.setAttribute("aria-label", show ? "Sembunyi kata laluan" : "Tunjuk kata laluan");
+      b.setAttribute("aria-label", show ? "Sembunyi password" : "Tunjuk password");
       inp.focus();
     };
     wrap.appendChild(b);
@@ -1839,9 +1839,9 @@ async function renderProfile() {
   } else {
     html = PROF.filter((f) => f[0] !== "name").map((f) => `<dt>${esc(f[1])}</dt><dd>${esc((f[3] === "date" && val(f) ? dmy(val(f)) : val(f)) || "—")}</dd>`).join("");
   }
-  html += `<dt>Nama pengguna</dt><dd>${esc((u && cloud.displayId(u)) || "—")}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
-  if (u && cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span class="note">Akaun pentadbir: kata laluan anda tidak disimpan dalam apps (ia kata laluan yang anda tetapkan di Firebase).</span></dd>`;
-  if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk kata laluan">👁</button>` : ""}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
+  html += `<dt>Username</dt><dd>${esc((u && cloud.displayId(u)) || "—")}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
+  if (u && cloud.isAdmin()) html += `<dt>Password</dt><dd><span class="note">Akaun pentadbir: password anda tidak disimpan dalam apps (ia password yang anda tetapkan di Firebase).</span></dd>`;
+  if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Password</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk password">👁</button>` : ""}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
   $("#pInfo").innerHTML = html;
   $("#pEdit").hidden = profEdit; $("#pSaveRow").hidden = !profEdit;
   if (u && cloud.restricted() && !cloud.isAdmin() && !profPw) {
@@ -2154,8 +2154,8 @@ async function renderAdmin() {
   const box = $("#sList");
   try {
     const list = await cloud.listStudents();
-    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Nama pengguna</th><th>Kata laluan</th><th>Tarikh dicipta</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin kata laluan">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
@@ -2171,24 +2171,24 @@ function initCloudUi() {
   });
   $("#cGoogle").onclick = (e) => busy(e.currentTarget, () => cloud.loginGoogle());
   $("#cReset").onclick = (e) => {
-    if (!$("#cEmail").value.trim()) { msg("Isi emel anda dahulu, kemudian tekan Lupa kata laluan.", true); return; }
-    busy(e.currentTarget, async () => { const r = await cloud.resetPassword($("#cEmail").value); if (r.ok) msg("Pautan tukar kata laluan telah dihantar ke emel anda. Semak juga folder Spam."); return r; });
+    if (!$("#cEmail").value.trim()) { msg("Isi emel anda dahulu, kemudian tekan Lupa password.", true); return; }
+    busy(e.currentTarget, async () => { const r = await cloud.resetPassword($("#cEmail").value); if (r.ok) msg("Pautan tukar password telah dihantar ke emel anda. Semak juga folder Spam."); return r; });
   };
   $("#cSync").onclick = () => cloud.syncNow();
   $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => { const r = await cloud.logout(); if (r.ok) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
   $("#pSave").onclick = (e) => busy(e.currentTarget, async () => {
     const r = await cloud.changePassword($("#pOld").value, $("#pNew").value);
-    if (r.ok) { $("#pOld").value = $("#pNew").value = ""; msg("Kata laluan ditukar ✓"); }
+    if (r.ok) { $("#pOld").value = $("#pNew").value = ""; msg("Password ditukar ✓"); }
     return r;
   });
   $("#sGen").onclick = () => { const c = "abcdefghjkmnpqrstuvwxyz23456789"; $("#sPass").value = Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => c[n % c.length]).join(""); };
   $("#sAdd").onclick = (e) => busy(e.currentTarget, async () => {
     const u = $("#sUser").value.trim().toLowerCase(), p = $("#sPass").value;
-    if (!u || p.length < 6) { $("#sMsg").textContent = "Isi nama pengguna dan kata laluan (sekurang-kurangnya 6 aksara)."; return; }
+    if (!u || p.length < 6) { $("#sMsg").textContent = "Isi username dan password (sekurang-kurangnya 6 aksara)."; return; }
     $("#sMsg").textContent = "Mencipta…";
     const r = await cloud.createStudent(u, p, $("#sName").value);
     if (!r.ok) { $("#sMsg").textContent = r.msg; return; }
-    $("#sMsg").textContent = r.existed ? `Akaun ${u} sudah wujud dan kini diaktifkan. Kata laluannya kekal yang lama.` : `Akaun dicipta ✓ Beri pelajar: nama pengguna ${u}, kata laluan ${p}`;
+    $("#sMsg").textContent = r.existed ? `Akaun ${u} sudah wujud dan kini diaktifkan. Passwordnya kekal yang lama.` : `Akaun dicipta ✓ Beri pelajar: username ${u}, password ${p}`;
     $("#sName").value = $("#sUser").value = $("#sPass").value = "";
     renderAdmin();
   });
@@ -2197,13 +2197,13 @@ function initCloudUi() {
     try { list = await cloud.listStudents(); } catch { $("#sMsg").textContent = "Tidak dapat memuatkan senarai. Semak sambungan internet."; return; }
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const d2 = (t) => { if (!t) return ""; const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
-    const rows = [["Bil", "Nama", "Nama pengguna", "Kata laluan", "Status", "Tarikh dicipta"], ...list.map((x, i) => [i + 1, x.name || "", x.username || x.email, x.pw || "", x.active === false ? "Disekat" : "Aktif", d2(x.at)])];
+    const rows = [["Bil", "Nama", "Username", "Password", "Status", "Tarikh dicipta"], ...list.map((x, i) => [i + 1, x.name || "", x.username || x.email, x.pw || "", x.active === false ? "Disekat" : "Aktif", d2(x.at)])];
     const csv = "\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = `senarai-akaun-pelajar-${iso(new Date())}.csv`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    $("#sMsg").textContent = `Senarai ${list.length} pelajar dimuat turun. Simpan fail ini di tempat selamat kerana ada kata laluan.`;
+    $("#sMsg").textContent = `Senarai ${list.length} pelajar dimuat turun. Simpan fail ini di tempat selamat kerana ada password.`;
   });
   $("#sList").addEventListener("click", async (e) => {
     const cp = e.target.closest("[data-cp]");
@@ -2211,7 +2211,7 @@ function initCloudUi() {
       const t = cp.dataset.cp;
       try { await navigator.clipboard.writeText(t); }
       catch { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove(); }
-      cp.textContent = "✓"; $("#sMsg").textContent = "Kata laluan disalin ✓ Tampal (paste) dalam mesej kepada pelajar.";
+      cp.textContent = "✓"; $("#sMsg").textContent = "Password disalin ✓ Tampal (paste) dalam mesej kepada pelajar.";
       setTimeout(() => { if (cp.isConnected) cp.textContent = "📋"; }, 1500);
       return;
     }
@@ -2223,7 +2223,7 @@ function initCloudUi() {
       del.disabled = true;
       const r = await cloud.deleteStudent(del.dataset.sdel);
       const u = del.dataset.sdel.split("@")[0];
-      $("#sMsg").textContent = !r.ok ? r.msg : r.full ? `Akaun ${u} dipadam. Nama pengguna ini boleh dicipta semula.` : `Akaun ${u} dibuang dari senarai dan tidak boleh log masuk lagi.`;
+      $("#sMsg").textContent = !r.ok ? r.msg : r.full ? `Akaun ${u} dipadam. Username ini boleh dicipta semula.` : `Akaun ${u} dibuang dari senarai dan tidak boleh log masuk lagi.`;
       renderAdmin();
       return;
     }

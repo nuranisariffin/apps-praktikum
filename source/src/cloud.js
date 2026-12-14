@@ -287,12 +287,12 @@ function errMsg(e) {
   const c = e?.code || "";
   const M = {
     "auth/invalid-email": "Format emel tidak betul.",
-    "app/bad-username": "Nama pengguna mesti 3 hingga 30 aksara: huruf kecil, nombor, titik, sengkang atau garis bawah, tanpa jarak.",
-    "auth/missing-password": "Sila isi kata laluan.",
-    "auth/weak-password": "Kata laluan terlalu pendek (sekurang-kurangnya 6 aksara).",
-    "auth/email-already-in-use": "Emel atau nama pengguna ini sudah didaftarkan. Sila log masuk, atau pilih nama lain.",
-    "auth/invalid-credential": "Emel/nama pengguna atau kata laluan salah.",
-    "auth/wrong-password": "Emel atau kata laluan salah.",
+    "app/bad-username": "Username mesti 3 hingga 30 aksara: huruf kecil, nombor, titik, sengkang atau garis bawah, tanpa jarak.",
+    "auth/missing-password": "Sila isi password.",
+    "auth/weak-password": "Password terlalu pendek (sekurang-kurangnya 6 aksara).",
+    "auth/email-already-in-use": "Emel atau username ini sudah didaftarkan. Sila log masuk, atau pilih nama lain.",
+    "auth/invalid-credential": "Emel/username atau password salah.",
+    "auth/wrong-password": "Emel atau password salah.",
     "auth/user-not-found": "Akaun dengan emel ini tidak dijumpai.",
     "auth/too-many-requests": "Terlalu banyak cubaan. Cuba lagi selepas beberapa minit.",
     "auth/network-request-failed": "Tiada sambungan internet.",
@@ -324,7 +324,7 @@ const tryWrap = (f) => { try { return wrap(f()); } catch (e) { return Promise.re
 export const loginEmail = (id, pass) => tryWrap(() => signInWithEmailAndPassword(auth, toEmail(id), pass));
 export const registerEmail = (id, pass) => tryWrap(() => createUserWithEmailAndPassword(auth, toEmail(id), pass));
 export const loginGoogle = () => wrap(signInWithPopup(auth, new GoogleAuthProvider()));
-export const resetPassword = (id) => id.includes("@") ? wrap(sendPasswordResetEmail(auth, id.trim())) : Promise.resolve({ ok: false, msg: "Akaun nama pengguna tidak boleh tukar kata laluan melalui emel. Jika terlupa, daftar akaun baharu (atau guna emel lain kali)." });
+export const resetPassword = (id) => id.includes("@") ? wrap(sendPasswordResetEmail(auth, id.trim())) : Promise.resolve({ ok: false, msg: "Akaun username tidak boleh tukar password melalui emel. Jika terlupa, daftar akaun baharu (atau guna emel lain kali)." });
 export async function logout() {
   if (user && ready) { try { await push(); } catch {} }
   const r = await wrap(signOut(auth));
