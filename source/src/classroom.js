@@ -74,6 +74,18 @@ function tableHtml(editing, col) {
   }).join("");
   return `<thead>${head}</thead><tbody>${rows}</tbody>`;
 }
+// Show the whole timetable in one box (like the downloaded picture): lay it out 1060 px wide and scale it down.
+const FIT_W = 1060;
+const fitH = () => 70 + sortedDays().length * 105;
+export function fitAll() {
+  for (const w of document.querySelectorAll(".tt-fit")) {
+    const inner = w.firstElementChild; if (!inner || !w.clientWidth) continue;
+    const sc = Math.min(1, w.clientWidth / FIT_W);
+    inner.style.transform = `scale(${sc})`;
+    w.style.height = Math.ceil(inner.offsetHeight * sc) + 2 + "px";
+  }
+}
+addEventListener("resize", () => { clearTimeout(fitAll.t); fitAll.t = setTimeout(fitAll, 120); });
 function renderTT() {
   TT = loadTT();
   const days = sortedDays(), col = subjColors();
@@ -81,6 +93,10 @@ function renderTT() {
   const tb = $("#ttTable");
   tb.innerHTML = tableHtml(ttEditing, col);
   tb.classList.toggle("editing", ttEditing);
+  const wrap = $("#ttWrap"), fin = $("#ttFitIn");
+  wrap.classList.toggle("tt-fit", !ttEditing); fin.classList.toggle("tt-pdf", !ttEditing);
+  if (ttEditing) { fin.style.transform = ""; wrap.style.height = ""; tb.style.height = ""; }
+  else { tb.style.height = fitH() + "px"; requestAnimationFrame(fitAll); }
   $("#ttLegend").innerHTML = Object.entries(col).map(([s, c]) => {
     const n = TT.slots.filter((x) => !x.brk).reduce((a, x) => a + days.filter((d) => (cellOf(d, x.k)?.mp || "").trim().toLowerCase() === s).length, 0);
     const label = liveCells().find((x) => (x.mp || "").trim().toLowerCase() === s)?.mp.trim();
@@ -147,8 +163,9 @@ export function renderHomeTT() {
     wantImg();
   } else if (table) {
     const col = subjColors();
-    box.innerHTML = head(`<button type="button" class="sun" data-go="timetable">${en() ? "Edit" : "Ubah"}</button>`) + `<div class="tt-today" id="homeToday"></div><div class="tt-wrap"><table class="tt">${tableHtml(false, col)}</table></div>`;
+    box.innerHTML = head(`<button type="button" class="sun" data-go="timetable">${en() ? "Edit" : "Ubah"}</button>`) + `<div class="tt-today" id="homeToday"></div><div class="tt-wrap tt-fit"><div class="tt-fit-in tt-pdf"><table class="tt" style="height:${fitH()}px">${tableHtml(false, col)}</table></div></div>`;
     renderToday(col, $("#homeToday"));
+    fitAll();
   } else {
     box.innerHTML = head("") + `<div class="empty">${en() ? "Your class timetable will appear here." : "Jadual kelas anda akan dipaparkan di sini."}<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="primary" data-go="timetable" data-ttedit="1">✏️ ${en() ? "Fill in timetable" : "Isi jadual"}</button><button type="button" class="sun" data-ttup="1">📤 ${en() ? "Upload timetable" : "Muat naik jadual"}</button></div></div>`;
   }
@@ -247,7 +264,8 @@ async function ttPdf() {
   holder.style.cssText = `position:absolute;left:-10000px;top:0;width:${W}px;background:#fff`;
   holder.innerHTML = `<div class="tt-pdf" style="box-sizing:border-box;width:${W}px;height:${H}px;padding:6px;background:#fff;display:flex;flex-direction:column">${src.innerHTML}</div>`;
   const wrap = holder.querySelector(".tt-wrap");
-  wrap.style.cssText = "overflow:visible;flex:1;display:flex;min-height:0";
+  wrap.classList.remove("tt-fit"); wrap.style.cssText = "overflow:visible;flex:1;display:flex;min-height:0";
+  const fin = holder.querySelector(".tt-fit-in"); fin.className = ""; fin.style.cssText = "width:100%";
   const tbl = holder.querySelector("table.tt");
   tbl.removeAttribute("id"); tbl.style.cssText = "width:100%;min-width:0;table-layout:fixed";
   holder.querySelectorAll("tr.today").forEach((x) => x.classList.remove("today"));
