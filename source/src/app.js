@@ -941,14 +941,20 @@ function initViews() {
   $("#jOpen").onclick = () => $("#jSel").value && openItem($("#jSel").value);
   let t; $("#doc").addEventListener("input", () => { clearTimeout(t); t = setTimeout(saveEdits, 600); });
   $("#edit").onclick = () => show("create");
-  $("#kgs").innerHTML = KG.map(([a, b]) => `<div role="button" tabindex="0" data-kg="${esc(a)}"><b>${esc(a)}</b><br><span class="note">${esc(b)}</span></div>`).join("");
+  const KGI = ["🧠", "💬", "🤝", "🎨", "💻", "🔍", "🧩", "💼", "🌏", "💖"];
+  const kgMark = () => { const cur = $("#kg").value.split(",").map((x) => x.trim()); $("#kgs").querySelectorAll("[data-kg]").forEach((k) => k.classList.toggle("on", cur.includes(k.dataset.kg))); };
+  $("#kgs").innerHTML = KG.map(([a, b], i) => `<div role="button" tabindex="0" class="kgc kc${i % 10}" data-kg="${esc(a)}"><span class="kgi" aria-hidden="true">${KGI[i % 10]}</span><b>${esc(a)}</b><span class="kgd">${esc(b)}</span><span class="kga"><span>+ Tambah</span><span>✓ Dipilih</span></span></div>`).join("");
+  $("#kg").addEventListener("input", kgMark);
+  $("#kgs").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const k = e.target.closest("[data-kg]"); if (k) { e.preventDefault(); k.click(); } } });
   $("#kgs").addEventListener("click", (e) => {
     const k = e.target.closest("[data-kg]"); if (!k) return;
     const cur = $("#kg").value.split(",").map((x) => x.trim()).filter(Boolean);
-    if (!cur.includes(k.dataset.kg)) cur.push(k.dataset.kg);
+    const i = cur.indexOf(k.dataset.kg);
+    if (i < 0) cur.push(k.dataset.kg); else cur.splice(i, 1);
     $("#kg").value = cur.join(", ");
-    k.style.background = "#dcf7e8";
+    kgMark();
   });
+  kgMark();
   try {
     const last = localStorage.getItem(LS.last);
     if (last && !loadH().length) { const { d, f } = JSON.parse(last); saveNew(d, f); }

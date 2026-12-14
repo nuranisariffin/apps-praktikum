@@ -150,9 +150,21 @@ button.primary::after{content:"";position:absolute;top:0;left:-80%;width:45%;hei
 .gh{margin:10px 0 0;font-weight:800;color:var(--ga)}
 .gcard ol{margin:4px 0 8px}
 .gtip{background:#fff;border:1.5px dashed var(--ga);border-radius:12px;padding:7px 10px;margin:8px 0 0;font-size:.92rem}
-.kgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.kgs div{border:2px solid #d9d2f0;border-radius:16px;padding:10px 12px;background:#fffdf8}
-.kgs b{font-family:"Fredoka",sans-serif;font-weight:600}
+.kgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.kgc{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 12px 12px;border-radius:20px;border:2px solid rgba(0,0,0,.08);background:linear-gradient(150deg,var(--a),var(--b));color:#1f2d26;cursor:pointer;box-shadow:0 4px 0 var(--s),0 8px 18px rgba(0,0,0,.07);transition:transform .15s,box-shadow .15s;overflow:hidden}
+.kgc::after{content:"";position:absolute;right:-26px;top:-26px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.35)}
+.kgc:hover,.kgc:focus-visible{transform:translateY(-3px) rotate(-.5deg);box-shadow:0 7px 0 var(--s),0 12px 22px rgba(0,0,0,.1);outline:none}
+.kgc:active{transform:translateY(2px);box-shadow:0 2px 0 var(--s)}
+.kgi{width:44px;height:44px;display:grid;place-items:center;font-size:24px;border-radius:14px;background:rgba(255,255,255,.75);box-shadow:inset 0 -2px 0 rgba(0,0,0,.06)}
+.kgc b{font-family:"Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:1.25}
+.kgd{font-size:12.5px;line-height:1.35;color:#3d4a43}
+.kga{margin-top:auto;align-self:flex-start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.8);color:var(--s)}
+.kga span+span,.kgc.on .kga span:first-child{display:none}
+.kgc.on .kga span+span{display:inline}
+.kgc.on{border-color:var(--s)}.kgc.on .kga{background:var(--s);color:#fff}
+.kgc.on::before{content:"✓";position:absolute;right:10px;top:8px;z-index:1;width:24px;height:24px;border-radius:50%;background:var(--s);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+.kc0{--a:#ffe3ec;--b:#ffc7d9;--s:#d0466f}.kc1{--a:#e2f0ff;--b:#c4e0ff;--s:#2f6fba}.kc2{--a:#e3f8e8;--b:#c3efcf;--s:#2f8a4c}.kc3{--a:#fff1d6;--b:#ffdda3;--s:#c47a12}.kc4{--a:#ece6ff;--b:#d6cbff;--s:#6a4fc9}
+.kc5{--a:#ddf7f6;--b:#b5ecea;--s:#1c8d88}.kc6{--a:#ffe6dc;--b:#ffcab5;--s:#d0592b}.kc7{--a:#f4f9d4;--b:#e4f0a5;--s:#7c8a12}.kc8{--a:#dcf3ff;--b:#b0e2fb;--s:#1580b8}.kc9{--a:#ffe0f6;--b:#fbc0ea;--s:#b53c96}
 /* bottom nav */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:linear-gradient(135deg,#5b3fd6,#7a5cf0);border-radius:26px 26px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(60,40,140,.25)}
 .nav div{display:flex;gap:4px;width:100%;max-width:720px;justify-content:space-around}
@@ -246,7 +258,6 @@ input,select,textarea{border-color:#cfdcc4;background:#fffefa}
 #minit label{background:var(--peach);border-color:#ecd3b4}
 #jumlah{background:var(--sage);border-color:var(--gd)}
 .steps-free li{background:#edf3e5;border-color:#c9d9bb}
-.kgs div{border-color:#d5e2c9}
 .nav{background:linear-gradient(135deg,#234f3b,#2f6b4f);box-shadow:0 -6px 20px rgba(35,79,59,.3)}
 .nav a.on{background:#fbefd6;color:var(--gd);border-color:transparent}
 .nav a.on svg{stroke:var(--gd)}
@@ -685,7 +696,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
   <section class="view" id="v-kg" hidden>
     <button type="button" class="back" data-go="home">← Utama</button>
     <div class="panel"><h2><span class="num">💡</span> Kemahiran Generik</h2>
-      <p>Kemahiran umum yang diterapkan dalam PdP bersama isi pelajaran. Pilih 2 hingga 3 yang benar-benar berlaku dalam aktiviti anda. Klik untuk tambah ke borang.</p>
+      <p>Kemahiran umum yang diterapkan dalam PdP bersama isi pelajaran. Pilih 2 hingga 3 yang benar-benar berlaku dalam aktiviti anda. Tekan kad untuk tambah ke borang, tekan sekali lagi untuk buang.</p>
       <div class="kgs" id="kgs"></div>
     </div>
   </section>
