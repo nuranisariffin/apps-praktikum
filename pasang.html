@@ -25,7 +25,7 @@ a{color:var(--green)}
 .qr{background:#fff;border:2px solid #c3d4b6;border-radius:18px;padding:8px;text-align:center;font-size:12px;color:#35524a;width:150px}
 .qr svg{display:block;width:132px;height:132px}
 .linkbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.url{font:700 15px/1.2 ui-monospace,Consolas,monospace;background:#fff;border:2px dashed var(--green);border-radius:12px;padding:8px 12px;word-break:break-all}
+.url{font:700 15px/1.2 ui-monospace,Consolas,monospace;background:#fff;border:2px dashed var(--green);border-radius:12px;padding:8px 12px;word-break:break-all;text-decoration:none;color:var(--dark)}
 button,.btn{font:600 15px/1 "Fredoka","Nunito",system-ui,sans-serif;border:2px solid var(--dark);background:#fff;color:var(--dark);border-radius:14px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)}
 .card{background:#fff;border:2px solid #dfe6d6;border-radius:22px;padding:18px 20px;margin-top:16px}
@@ -82,6 +82,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
   .plat>h2{margin-top:0}
   .step p{font-size:12px}
   .qr{display:block}
+  .url{word-break:normal;white-space:nowrap;font-size:13px}
   .cover{grid-template-columns:auto 1fr auto}
   .faq{break-before:page}
 }
@@ -96,7 +97,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
     <span class="kick">Modul Panduan</span>
     <h1>Pasang Apps Praktikum di Skrin Utama</h1>
     <p>Untuk telefon (iPhone, Android) dan laptop (Windows, Mac). Siap dalam 1 minit.</p>
-    <div class="linkbox"><span class="url" id="url">nuranisariffin.github.io/apps-praktikum</span><button type="button" id="copy">📋 Salin pautan</button><button type="button" id="share" hidden>📤 Kongsi</button></div>
+    <div class="linkbox"><a class="url" id="url" href="https://nuranisariffin.github.io/apps-praktikum/">nuranisariffin.github.io/apps-praktikum</a><button type="button" id="copy">📋 Salin pautan</button><button type="button" id="share" hidden>📤 Kongsi</button></div>
   </div>
   <div class="qr"><svg role="img" aria-label="Kod QR pautan apps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 35" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h35v35H0z"/><path stroke="#1f3a2f" d="M1 1.5h7m1 0h2m1 0h3m3 0h4m2 0h1m2 0h7M1 2.5h1m5 0h1m1 0h1m2 0h3m4 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h1m2 0h3m1 0h1m3 0h2m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m2 0h2m1 0h3m1 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m4 0h1m1 0h2m5 0h3m1 0h1m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m3 0h1m1 0h1m1 0h1m2 0h4m1 0h1m1 0h1m1 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m5 0h1m2 0h1m2 0h1m1 0h2M1 9.5h1m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h2M2 10.5h3m5 0h2m1 0h1m3 0h1m1 0h6m2 0h2m1 0h2m1 0h1M2 11.5h3m2 0h1m1 0h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h3m1 0h4m1 0h2M1 12.5h1m1 0h1m1 0h1m5 0h1m2 0h2m3 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h1M1 13.5h4m2 0h1m1 0h4m3 0h1m2 0h1m3 0h1m1 0h2m2 0h2m1 0h2M2 14.5h5m2 0h1m4 0h1m2 0h1m1 0h1m5 0h2m1 0h1m1 0h1m1 0h1M2 15.5h2m3 0h1m1 0h1m1 0h1m1 0h1m2 0h4m2 0h2m3 0h4M1 16.5h1m2 0h1m3 0h2m2 0h4m1 0h1m1 0h5m2 0h2m1 0h3M1 17.5h3m2 0h2m1 0h2m2 0h2m1 0h2m1 0h6m1 0h2m1 0h1m1 0h1M1 18.5h1m1 0h1m1 0h2m1 0h1m2 0h1m3 0h2m1 0h1m2 0h7m1 0h2m1 0h2M1 19.5h2m1 0h1m1 0h2m1 0h3m3 0h2m1 0h1m3 0h2m1 0h1m2 0h2m1 0h1M1 20.5h5m3 0h1m2 0h2m6 0h1m2 0h1m5 0h1m2 0h1M3 21.5h3m1 0h1m1 0h1m3 0h2m1 0h1m2 0h5m1 0h1m4 0h2m1 0h1M1 22.5h6m1 0h1m2 0h3m1 0h2m2 0h1m2 0h1m1 0h1m2 0h2m2 0h1m1 0h1M3 23.5h5m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m4 0h3m1 0h3m1 0h2M2 24.5h1m1 0h2m8 0h2m1 0h1m1 0h2m3 0h1m1 0h2m1 0h2m1 0h1M1 25.5h1m4 0h2m1 0h1m1 0h3m1 0h2m1 0h1m4 0h8M9 26.5h1m1 0h1m2 0h5m1 0h1m1 0h2m1 0h1m3 0h2M1 27.5h7m1 0h4m1 0h2m1 0h1m2 0h3m1 0h2m1 0h1m1 0h1M1 28.5h1m5 0h1m1 0h1m1 0h1m1 0h2m1 0h2m4 0h4m3 0h4M1 29.5h1m1 0h3m1 0h1m2 0h1m2 0h1m4 0h1m1 0h2m2 0h6m1 0h1M1 30.5h1m1 0h3m1 0h1m1 0h2m1 0h1m5 0h4m1 0h2m3 0h1m4 0h1M1 31.5h1m1 0h3m1 0h1m1 0h1m1 0h2m1 0h1m4 0h2m3 0h5m2 0h1M1 32.5h1m5 0h1m2 0h1m5 0h5m3 0h2m1 0h3m3 0h1M1 33.5h7m1 0h1m2 0h2m1 0h2m1 0h2m2 0h1m1 0h1m4 0h3"/></svg><span>Imbas dengan kamera telefon</span></div>
 </header>
@@ -115,7 +116,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
   <h2 id="qTitle">Cara paling cepat</h2>
   <p id="qText">Peranti anda boleh pasang terus. Tekan butang di bawah, kemudian tekan <span class="ui">Pasang / Install</span>.</p>
   <button type="button" class="pri" id="installBtn" hidden>⬇️ Pasang Apps Praktikum sekarang</button>
-  <a class="btn pri" id="openApp" href="./" hidden>Buka Apps Praktikum ›</a>
+  <a class="btn pri" id="openApp" href="https://nuranisariffin.github.io/apps-praktikum/" hidden>Buka Apps Praktikum ›</a>
 </section>
 
 <div class="card warn tip" id="inapp" hidden><b>Anda membuka pautan ini dalam WhatsApp / Facebook / Instagram.</b> Apps tidak boleh dipasang dari sini. Tekan menu <span class="ui">⋮</span> atau <span class="ui">•••</span> di penjuru skrin, pilih <span class="ui">Buka dalam Chrome</span> (Android) atau <span class="ui">Buka dalam Safari</span> (iPhone), kemudian ikut langkah di bawah.</div>
@@ -205,7 +206,7 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
   <p>Telefon: tekan lama ikon → <b>Buang / Remove</b>. Windows: buka apps → <b>⋮</b> → <b>Uninstall</b>. Mac: seret ikon keluar dari Dock dan padam dari folder Applications.</p>
 </section>
 
-<p class="foot">© 2026 Nur Anis Ariffin · BluePenA+™ · Apps ini bukan apps rasmi OUM.<br><a href="./" class="noprint">Buka Apps Praktikum ›</a></p>
+<p class="foot">© 2026 Nur Anis Ariffin · BluePenA+™ · Apps ini bukan apps rasmi OUM.<br>Pautan apps: <a href="https://nuranisariffin.github.io/apps-praktikum/">https://nuranisariffin.github.io/apps-praktikum/</a></p>
 </div>
 
 <script>
