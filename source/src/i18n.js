@@ -93,6 +93,7 @@ const D = {
   "Maklumat borang (nama, ID pelajar, sekolah)": "Form details (name, student ID, school)", "Nama pelajar": "Student name",
   "Belum log masuk": "Not signed in", "Pentadbir / Pensyarah": "Admin / Lecturer", "Guru Pelatih": "Trainee Teacher",
   "Akaun pentadbir: kata laluan anda tidak disimpan dalam apps (ia kata laluan yang anda tetapkan di Firebase).": "Admin account: your password is not stored in the app (it is the one you set in Firebase).",
+  "Kata laluan disalin ✓ Tampal (paste) dalam mesej kepada pelajar.": "Password copied ✓ Paste it into your message to the student.", "Salin kata laluan": "Copy password",
   "✏️ Edit profil": "✏️ Edit profile", "Batal": "Cancel", "Nama penuh": "Full name", "(tidak boleh diubah)": "(cannot be changed)", "Profil disimpan ✓": "Profile saved ✓",
   "Tekan gambar untuk menukarnya. Nama pengguna dan kata laluan tidak boleh diubah. Maklumat ini juga digunakan dalam Kehadiran & Jam dan e-Portfolio.": "Tap the photo to change it. Username and password cannot be changed. This information is also used in Attendance & Hours and the e-Portfolio.",
   "ID pelajar (No. Matrik)": "Student ID (Matric No.)", "Sekolah": "School", "Tarikh mula praktikum": "Practicum start date",
