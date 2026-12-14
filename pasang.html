@@ -131,16 +131,16 @@ button.pri,.btn.pri{background:var(--green);color:#fff;border-color:var(--green)
 <!-- iPHONE -->
 <section class="plat on" id="p-ios">
   <h2>🍎 iPhone &amp; iPad <span class="tag">Guna Safari</span></h2>
-  <p class="lead">Langkah ini untuk iOS 26 (iPhone terkini). Untuk iOS 18 dan lebih lama, lihat nota di bawah.</p>
+  <p class="lead">Bar bawah Safari berbeza ikut iPhone dan tetapan. Ada yang tunjuk ikon <b>Kongsi ⬆︎</b>, ada yang hanya tunjuk <b>•••</b>. Kedua-duanya membawa ke <b>Tambah ke Skrin Utama</b>.</p>
   <div class="steps">
     <div class="step"><div class="pic" data-pic="ios1"></div><div class="t"><span class="n">1</span><p>Buka <b>Safari</b> dan taip pautan <b>nuranisariffin.github.io/apps-praktikum</b>, atau imbas kod QR dengan kamera.</p></div></div>
-    <div class="step"><div class="pic" data-pic="ios2"></div><div class="t"><span class="n">2</span><p>Tekan butang <span class="ui">•••</span> (tiga titik) di bawah sebelah kanan.</p></div></div>
-    <div class="step"><div class="pic" data-pic="ios3"></div><div class="t"><span class="n">3</span><p>Tekan <span class="ui">Kongsi (Share)</span>.</p></div></div>
-    <div class="step"><div class="pic" data-pic="ios4"></div><div class="t"><span class="n">4</span><p>Leret ke bawah dan tekan <span class="ui">Tambah ke Skrin Utama (Add to Home Screen)</span>.<small>Tidak nampak? Tekan <b>Lihat Lagi (View More)</b> dahulu.</small></p></div></div>
-    <div class="step"><div class="pic" data-pic="ios5"></div><div class="t"><span class="n">5</span><p>Pastikan <span class="ui">Buka sebagai Apps Web</span> dihidupkan (hijau), kemudian tekan <span class="ui">Tambah (Add)</span>.</p></div></div>
-    <div class="step"><div class="pic" data-pic="ios6"></div><div class="t"><span class="n">6</span><p>Siap! Ikon <b>Apps RPH</b> ada di skrin utama. Tekan ikon untuk buka dan <b>log masuk</b>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios2s"></div><div class="t"><span class="n">2</span><p>Tekan ikon <span class="ui">Kongsi ⬆︎</span> (kotak dengan anak panah ke atas) di bar bawah Safari.<small>Tiada ikon ini? Lihat kad sebelah.</small></p></div></div>
+    <div class="step"><div class="pic" data-pic="ios2d"></div><div class="t"><span class="n">2</span><p><b>ATAU</b> jika bar bawah hanya ada butang <span class="ui">•••</span> (tiga titik): tekan <span class="ui">•••</span>, kemudian <span class="ui">Kongsi (Share)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios4"></div><div class="t"><span class="n">3</span><p>Leret ke bawah dan tekan <span class="ui">Tambah ke Skrin Utama (Add to Home Screen)</span>.<small>Tidak nampak? Tekan <b>Lihat Lagi (View More)</b> dahulu.</small></p></div></div>
+    <div class="step"><div class="pic" data-pic="ios5"></div><div class="t"><span class="n">4</span><p>Pastikan <span class="ui">Buka sebagai Apps Web</span> dihidupkan (hijau), kemudian tekan <span class="ui">Tambah (Add)</span>.</p></div></div>
+    <div class="step"><div class="pic" data-pic="ios6"></div><div class="t"><span class="n">5</span><p>Siap! Ikon <b>Apps RPH</b> ada di skrin utama. Tekan ikon untuk buka dan <b>log masuk</b>.</p></div></div>
   </div>
-  <div class="tip"><b>iOS 18 dan lebih lama:</b> tiada butang •••. Terus tekan butang <b>Kongsi</b> <span class="ui">⬆︎ dalam kotak</span> di bahagian bawah tengah Safari (iPad: di atas sebelah kanan), kemudian <b>Tambah ke Skrin Utama</b> → <b>Tambah</b>.</div>
+  <div class="tip"><b>iPad:</b> ikon <b>Kongsi ⬆︎</b> ada di bahagian atas sebelah kanan, di sebelah bar alamat.</div>
   <div class="tip"><b>Guna Chrome di iPhone?</b> Boleh juga: tekan ikon Kongsi <span class="ui">⬆︎</span> di sebelah kanan bar alamat, kemudian <b>Tambah ke Skrin Utama</b>.</div>
   <div class="tip"><b>Penting:</b> apps di skrin utama iPhone simpan data berasingan daripada Safari. Selepas pasang, <b>log masuk semula</b> dalam apps supaya RPH anda diselaraskan.</div>
 </section>
@@ -344,6 +344,11 @@ const P = {
   ios2: () => phone(appPage(10, 36, 180, 300) + safariBar("dots"), { id: 2 }),
   ios3: () => phone(appPage(10, 36, 180, 300) + `<rect x="10" y="10" width="180" height="380" fill="#0004"/>` +
     sheet(196, [["Share", "⬆︎"], ["Add to Bookmarks", "📖"], ["Add to Favourites", "☆"], ["Find on Page", "🔍"], ["Request Desktop Website", "🖥"]], 0), { id: 3 }),
+  ios2s: () => phone(`<rect x="10" y="36" width="180" height="26" fill="#f8f4ea"/><rect x="18" y="38" width="164" height="22" rx="11" fill="#2b2b2b"/>${T(100, 53, "nuranisariffin.github.io", { fs: 8, c: "#fff", w: 700, a: "middle" })}` + appPage(10, 64, 180, 282) +
+    `<rect x="18" y="346" width="164" height="30" rx="15" fill="#d9d6cc"/>${T(38, 366, "‹", { fs: 16, c: "#aaa", a: "middle" })}${T(68, 366, "›", { fs: 16, c: "#333", a: "middle" })}<g transform="translate(93,350)" stroke="#333" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H1v12h12V9h-2"/><path d="M7 15V2M3.5 5.5L7 2l3.5 3.5"/></g>${T(132, 366, "📖", { fs: 10, a: "middle" })}${T(162, 366, "⧉", { fs: 12, c: "#333", a: "middle" })}` +
+    ring(100, 361, 14) + hand(100, 368), { id: 13 }),
+  ios2d: () => phone(appPage(10, 36, 180, 300) + safariBar("dots") + `<rect x="70" y="236" width="116" height="96" rx="12" fill="#fff" stroke="#ddd"/>` +
+    [["Share", "⬆︎"], ["Add to Bookmarks", "📖"], ["Find on Page", "🔍"], ["Desktop Website", "🖥"]].map((r, i) => T(80, 256 + i * 22, r[0], { fs: 8.5, w: i ? 400 : 700 }) + T(178, 256 + i * 22, r[1], { fs: 9, a: "end" })).join("") + box(72, 242, 112, 20), { id: 14 }),
   ios4: () => phone(appPage(10, 36, 180, 300) + `<rect x="10" y="10" width="180" height="380" fill="#0004"/>` +
     `<rect x="10" y="110" width="180" height="280" rx="18" fill="#f2f2f7"/>${icon(20, 122, 26)}${T(52, 132, "Apps Praktikum", { fs: 9, w: 700 })}${T(52, 143, "nuranisariffin.github.io", { fs: 7, c: "#777" })}` +
     `<g>${[["#34c759", "Messages"], ["#25d366", "WhatsApp"], ["#0a84ff", "Mail"], ["#ff9f0a", "Notes"]].map((a, i) => `<rect x="${22 + i * 42}" y="156" width="32" height="32" rx="8" fill="${a[0]}"/>${T(38 + i * 42, 198, a[1], { fs: 6.5, a: "middle" })}`).join("")}</g>` +
