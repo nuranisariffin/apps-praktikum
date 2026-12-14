@@ -2078,7 +2078,7 @@ function initSideMenu() {
   window.addEventListener("popstate", close);
   // Get the newest version without touching saved data (localStorage / IndexedDB stay).
   $("#smReload").onclick = async (e) => {
-    e.currentTarget.lastChild.textContent = "Memuat semula…";
+    e.currentTarget.lastChild.textContent = "Sedang refresh…";
     try {
       const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
       await Promise.all(regs.map((r) => r.update().catch(() => {})));
