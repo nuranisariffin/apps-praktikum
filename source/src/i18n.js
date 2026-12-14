@@ -91,6 +91,8 @@ const D = {
   "Rekod hari ini": "Today's record", "Masa masuk": "Time in", "Masa keluar": "Time out", "Jam mengajar hari ini": "Teaching hours today",
   "Aktiviti (pilihan)": "Activities (optional)", "Simpan rekod": "Save record", "Rekod saya": "My records",
   "Maklumat borang (nama, ID pelajar, sekolah)": "Form details (name, student ID, school)", "Nama pelajar": "Student name",
+  "Belum log masuk": "Not signed in", "Pentadbir / Pensyarah": "Admin / Lecturer", "Guru Pelatih": "Trainee Teacher",
+  "Maklumat ini untuk semakan sahaja. Nama, No. Matrik, sekolah dan tarikh mula diisi di": "This information is for checking only. Name, matric no., school and start date are filled in under", ". Gambar ditukar di Utama.": ". Change the photo on the Home page.",
   "ID pelajar (No. Matrik)": "Student ID (Matric No.)", "Sekolah": "School", "Tarikh mula praktikum": "Practicum start date",
   "Disimpan dalam pelayar peranti ini sahaja. Tarikh mula digunakan untuk mengira Minggu 1, 2, 3 dan seterusnya.": "Stored in this device's browser only. The start date is used to count Week 1, 2, 3 and so on.",
   "Jurnal Mingguan": "Weekly Journal",

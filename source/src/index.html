@@ -567,6 +567,13 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 .pf-fb img{width:100%;height:100%;object-fit:cover}
 .pf-fb button{position:absolute;top:2px;right:2px;min-height:0;padding:0 6px;font-size:12px;box-shadow:none}
 .pf-fb figcaption{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.85);font-size:10px;text-align:center}
+.pcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.pcard .avatar{width:96px;height:96px}
+.pcard h2{margin:0;font-size:22px}
+.pinfo{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0 4px;font-size:15px}
+.pinfo dt{color:var(--muted);font-weight:700}
+.pinfo dd{margin:0;font-weight:600;word-break:break-word;display:flex;align-items:center;gap:6px}
+.pinfo .pweye{position:static;margin:0!important}
 </style>
 </head>
 <body>
@@ -1083,6 +1090,12 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
   <!-- SETTINGS -->
   <section class="view" id="v-settings" hidden>
     <button type="button" class="back" data-go="home">← Kembali</button>
+    <div class="panel" id="profCard">
+      <div class="pcard"><span class="avatar" id="pAvatar"></span>
+        <div><h2 id="pName">Guru Pelatih</h2><span class="note" id="pRole"></span></div></div>
+      <dl class="pinfo" id="pInfo"></dl>
+      <p class="note" style="margin:6px 0 0">Maklumat ini untuk semakan sahaja. Nama, No. Matrik, sekolah dan tarikh mula diisi di <a href="#attend" data-go="attend">Kehadiran &amp; Jam</a>. Gambar ditukar di Utama.</p>
+    </div>
     <div class="panel" id="cloudPanel" hidden><h2><span class="num">☁</span> Akaun &amp; Sync</h2>
       <p class="note">Log masuk supaya RPH, refleksi, kehadiran, jurnal mingguan, profil dan gambar anda disimpan di awan dan muncul sendiri di telefon dan laptop. Tanpa log masuk, data kekal dalam peranti ini sahaja.</p>
       <p class="note" id="cHintOpen">Boleh guna <b>emel</b> atau <b>nama pengguna</b> (cth. <i>cikgu_anis</i>). Dengan emel, anda boleh tukar kata laluan jika terlupa. Dengan nama pengguna, kata laluan yang terlupa tidak boleh dipulihkan.</p>

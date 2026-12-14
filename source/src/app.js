@@ -961,6 +961,7 @@ function show(v) {
   if (v === "rujukan") renderRujukan();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
+  if (v === "settings") renderProfile();
   if (v === "portfolio") renderPortfolio();
   if (v === "evidence") renderEvidence();
   if (v === "timetable") showTimetable();
@@ -1821,6 +1822,28 @@ function initPwEyes() {
   });
 }
 
+// ---------- Profile card (read only) ----------
+let profPw = null;
+async function renderProfile() {
+  renderAvatar();
+  $("#pAvatar").innerHTML = $("#avatarBox").innerHTML;
+  const i = attInfo(), u = cloud.cloudUser?.();
+  $("#pName").textContent = i.name || "Guru Pelatih";
+  $("#pRole").textContent = u ? (cloud.isAdmin() ? "Pentadbir / Pensyarah" : "Guru Pelatih") : "Belum log masuk";
+  const dmy2 = (v) => (v ? dmy(v) : "");
+  const rows = [["No. Matrik", i.id], ["Sekolah", i.school], ["Tarikh mula praktikum", dmy2(i.start)], ["Nama pengguna", u ? cloud.displayId(u) : ""]];
+  let html = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v || "—")}</dd>`).join("");
+  if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Kata laluan</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk kata laluan">👁</button>` : ""}</dd>`;
+  $("#pInfo").innerHTML = html;
+  if (u && cloud.restricted() && !cloud.isAdmin() && !profPw) {
+    profPw = await cloud.myIssuedPassword();
+    if (profPw) renderProfile(); else if ($("#pPw")) $("#pPw").textContent = "— (tanya pensyarah anda)";
+  }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#pPwEye")) { const s = $("#pPw"); s.textContent = s.textContent === profPw ? "••••••••" : profPw; }
+});
+
 function init() {
   initPwEyes();
   try { localStorage.removeItem(LS.key); } catch {} // API-key mode removed: forget any stored key
@@ -2077,6 +2100,8 @@ function cloudMsg(t, err) {
 }
 let wantAdmin = false; // opened the admin link before logging in
 function onCloudStatus({ state, msg, user }) {
+  if (!user) profPw = null;
+  if (location.hash === "#settings" && (state === "ok" || state === "out")) renderProfile();
   const chip = $("#cloudChip"), on = !!user, lock = cloud.restricted() && !on;
   chip.hidden = state === "off" || cloud.restricted();
   $("#cloudPanel").hidden = state === "off";

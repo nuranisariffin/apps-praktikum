@@ -457,3 +457,10 @@ export async function deleteStudent(email) {
     return { ok: true, full };
   } catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
+
+// The password the lecturer issued (students cannot change it), for the profile page.
+export async function myIssuedPassword() {
+  if (!user || !restricted() || isAdmin()) return null;
+  try { const d = await getDoc(doc(db, "allowed", (user.email || "").toLowerCase())); return d.exists() ? d.data().pw || null : null; }
+  catch { return null; }
+}
