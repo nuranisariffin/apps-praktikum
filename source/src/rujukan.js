@@ -21,7 +21,7 @@ export const BUILTIN = [
     d: "4 bidang fokus: SOP (4%), Pengajaran & Pembelajaran (16%), Jurnal Reflektif (20%), Persembahan Portfolio & Dokumen Sokongan (10%). Jumlah 50%: Penyelia 30, Guru Pembimbing 20.",
     de: "4 focus areas: SOP (4%), Teaching & Learning (16%), Reflective Journal (20%), Portfolio Presentation & Supporting Documents (10%). Total 50%: Supervisor 30, Co-teacher 20.",
     k: "rubrik rubric rubrics penilaian evaluation portfolio markah marks cemerlang excellent asas basic tidak memuaskan unsatisfactory lemah poor gagal fail bidang fokus focus area SOP pengajaran pembelajaran teaching learning jurnal reflektif reflective journal dokumen sokongan supporting documents penyelia supervisor guru pembimbing co-teacher CLO pemberatan weighting" },
-  { id: "rubrik_bm", cat: "rubrik", ty: "PDF", lang: "BM", url: "",
+  { id: "rubrik_bm", cat: "rubrik", ty: "PDF", lang: "BM", url: f("1tkPiaHGFc3q7HHUQGkL32JUVump-8G6o"),
     t: "Rubrik Penilaian Portfolio HPGD4606 (Bahasa Melayu)", te: "HPGD4606 Portfolio Evaluation Rubrics (Bahasa Melayu)",
     d: "Terjemahan BM rubrik portfolio, susun atur sama dengan versi asal. Rujuk versi English sebagai dokumen rasmi.",
     de: "Malay translation of the portfolio rubrics, same layout as the original. The English version is the official document.",
