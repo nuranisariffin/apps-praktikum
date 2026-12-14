@@ -934,6 +934,18 @@ const KG = [
   ["Kelestarian Global", "Menjaga alam sekitar dan sumber"],
   ["Nilai Murni", "Kerjasama, hormat-menghormati, bertanggungjawab"],
 ];
+let navDepth = 0, navMode = "replace";
+const VIEWS = ["home", "create", "result", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "drive"];
+function goBack(fallback = "home") {
+  if (navDepth > 0) history.back();
+  else { navMode = "replace"; show(fallback); }
+}
+window.addEventListener("popstate", (e) => {
+  navDepth = e.state?.d || 0;
+  const v = location.hash.slice(1);
+  navMode = "replace";
+  show(VIEWS.includes(v) ? v : "home");
+});
 function show(v) {
   if (v === "last") { const h = loadH(); if (h.length) return openItem(h[0].id); v = "create"; }
   if (v === "result" && !$("#doc").innerHTML) v = "create";
@@ -952,7 +964,12 @@ function show(v) {
   if (v === "timetable") showTimetable();
   if (v === "classes") showClasses();
   if (v === "drive") renderDrive();
-  if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  if (location.hash !== "#" + v) {
+    // In-app history: every page change is a step that "← Kembali" (and the phone's back button) can undo.
+    if (navMode === "push") { navDepth++; history.pushState({ d: navDepth }, "", "#" + v); }
+    else history.replaceState({ d: navDepth }, "", "#" + v);
+  }
+  navMode = "push";
   scrollTo({ top: 0 });
 }
 function initViews() {
@@ -966,6 +983,8 @@ function initViews() {
     }
     const gto = e.target.closest("[data-gto]");
     if (gto) { document.getElementById(gto.dataset.gto)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const bk = e.target.closest(".back[data-go]");
+    if (bk) { e.preventDefault(); goBack(bk.dataset.go); return; }
     const go = e.target.closest("[data-go]");
     if (go) { e.preventDefault(); show(go.dataset.go); return; }
     const fa = e.target.closest("[data-act]");

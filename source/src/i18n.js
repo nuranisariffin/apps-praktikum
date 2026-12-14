@@ -6,7 +6,7 @@ const D = {
   "Hi, saya": "Hi, I'm", "Guru Pelatih!": "Student Teacher!", "Praktikum lebih teratur": "A more organised practicum",
   "Rancang, laksana dan refleksi PdP anda.": "Plan, teach and reflect on your lessons.", "Cipta RPH ›": "Create lesson plan ›",
   "Cipta RPH": "Create lesson plan", "Aktiviti Minggu Ini": "This Week's Activity", "RPH minggu ini (sasaran 5)": "Lesson plans this week (target 5)",
-  "Lihat semua RPH →": "See all lesson plans →", "← Utama": "← Home", "← Profil": "← Profile", "Maklumat RPH": "Lesson plan details",
+  "Lihat semua RPH →": "See all lesson plans →", "← Utama": "← Home", "← Kembali": "← Back", "← Profil": "← Profile", "Maklumat RPH": "Lesson plan details",
   "📘 Pilih SK & SP terus dari DSKP": "📘 Pick Content & Learning Standards from the DSKP",
   "Sains, Matematik, Bahasa Melayu · Tahun 1–6 & Tingkatan 1–5": "Science, Mathematics, Bahasa Melayu · Year 1–6 & Form 1–5",
   "Subjek": "Subject", "— pilih —": "— choose —", "Tahun / Tingkatan": "Year / Form", "Tajuk": "Topic",
