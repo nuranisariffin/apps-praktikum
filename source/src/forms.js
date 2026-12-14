@@ -5,6 +5,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import DAILY from "../templates/daily.docx";
 import WEEKLY from "../templates/weekly.docx";
 import ATTEND from "../templates/attendance.docx";
+import FEEDBACK from "../templates/feedback.docx";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
@@ -182,6 +183,41 @@ export async function attendanceDocx(weeks, info, logo) {
       pageSum = 0;
       block = [];
     } else block.push(tr);
+  }
+  return save(doc);
+}
+
+// Pupils' lesson feedback form (OUM template: primary + secondary versions). "ms" = Malay translation in place.
+const FB_MS = [
+  [/^Primary school Student Feedback Form$/, "Borang Maklum Balas Murid Sekolah Rendah"],
+  [/^Secondary and higher teaching institution Student Feedback Form$/, "Borang Maklum Balas Pelajar Sekolah Menengah dan Institusi Pengajian Tinggi"],
+  [/^Please tick \( √ \) only one for each question$/, "Tandakan ( √ ) satu sahaja bagi setiap soalan"],
+  [/^No$/, "Bil."], [/^Item$/, "Perkara"],
+  [/^Strongly Not Agree(\s+)Strongly Agree$/, (m, sp) => "Sangat Tidak Setuju" + sp.slice(Math.min(sp.length - 4, 6)) + "Sangat Setuju"],
+  [/^The lesson topic was helpful$/, "Topik pelajaran ini berguna"],
+  [/^The lesson attracts? my attention$/, "Pelajaran ini menarik perhatian saya"],
+  [/^The lesson was essay to understand$/, "Pelajaran ini mudah difahami"],
+  [/^What I like about this lesson\?$/, "Apakah yang saya suka tentang pelajaran ini?"],
+  [/^What I do not like about this lesson\?$/, "Apakah yang saya tidak suka tentang pelajaran ini?"],
+  [/^What would I suggest to improve the lesson\?$/, "Apakah cadangan saya untuk menambah baik pelajaran ini?"],
+  [/^Note: You can the feedback form in Google Form$/, "Nota: Borang maklum balas ini juga boleh dibuat dalam Google Form."],
+  [/^Teacher managed lesson time well$/, "Guru mengurus masa pelajaran dengan baik"],
+  [/^The lesson was organized$/, "Pelajaran ini tersusun"],
+  [/^Teacher encourage discussion$/, "Guru menggalakkan perbincangan"],
+  [/^Teacher appeared enthusiastic$/, "Guru kelihatan bersemangat"],
+  [/^Teacher used a variety of teaching methods$/, "Guru menggunakan pelbagai kaedah pengajaran"],
+  [/^Teacher challenged student to do their best$/, "Guru mencabar murid untuk melakukan yang terbaik"],
+];
+export async function feedbackDocx(lang) {
+  if (lang !== "ms") return new Blob([FEEDBACK], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  const doc = open(FEEDBACK);
+  for (const p of all(doc.xml, "p")) {
+    const ts = all(p, "t"), tx = ts.map((t) => t.textContent).join("");
+    const rule = FB_MS.find(([re]) => re.test(tx));
+    if (!rule) continue;
+    ts[0].textContent = tx.replace(rule[0], rule[1]);
+    ts[0].setAttribute("xml:space", "preserve");
+    for (const t of ts.slice(1)) t.textContent = "";
   }
   return save(doc);
 }

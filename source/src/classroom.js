@@ -3,6 +3,7 @@
 // Pupils' photos: kelas.js (IndexedDB + cloud users/{uid}/stp).
 import html2pdf from "html2pdf.js";
 import { uiLang } from "./i18n.js";
+import { feedbackDocx } from "./forms.js";
 import { squarePhoto, fitPhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush } from "./kelas.js";
 
 export const TKEY = "rph_jadual", KKEY = "rph_kelas";
@@ -356,6 +357,110 @@ function wantPhotos(list) {
   Promise.all(need.map(async (p) => { asked.add(p.id + ":" + p.ph); const r = await photoFetch(p.id, p.ph); if (r) PH[p.id] = r; return r; }))
     .then((rs) => { if (rs.some(Boolean) && location.hash === "#classes") renderKL(); });
 }
+// ---------- Pupil profile: marks -> PBD Tahap Penguasaan (TP1–TP6) -> group ----------
+// The % -> TP bands are a common school conversion (PBD itself judges TP from the DSKP descriptors);
+// the teacher can always set the TP herself.
+const TP_CUT = [20, 40, 60, 80, 90];
+const tpOf = (pct) => 1 + TP_CUT.filter((c) => pct >= c).length;
+const catOf = (tp) => (!tp ? "n" : tp >= 5 ? "m" : tp >= 3 ? "s" : "b");
+const CAT = { m: ["Menguasai", "Mastered"], s: ["Sederhana", "Developing"], b: ["Perlu Bimbingan", "Needs guidance"], n: ["Belum dinilai", "Not assessed"] };
+const catName = (c) => CAT[c][en() ? 1 : 0];
+const TP_DESC = { 1: ["Tahu", "Knows"], 2: ["Tahu dan faham", "Knows and understands"], 3: ["Tahu, faham dan boleh buat", "Knows, understands and can do"], 4: ["Boleh buat dengan beradab", "Can do it properly"], 5: ["Boleh buat dengan beradab terpuji", "Can do it commendably"], 6: ["Boleh buat dengan beradab mithali", "Can do it exemplarily"] };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dmy = (s) => (s ? s.split("-").reverse().join("/") : "");
+function stats(p) {
+  const ms = [...(p.marks || [])].filter((x) => x.f > 0).sort((a, b) => ((a.d || "") < (b.d || "") ? -1 : 1));
+  const pcts = ms.map((x) => (100 * x.m) / x.f);
+  const avg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null;
+  const auto = avg == null ? null : tpOf(avg);
+  const tp = p.tp || auto;
+  let trend = null;
+  if (pcts.length >= 2) { const half = Math.ceil(pcts.length / 2), a = pcts.slice(0, pcts.length - half), b = pcts.slice(pcts.length - half); const d = b.reduce((x, y) => x + y, 0) / b.length - a.reduce((x, y) => x + y, 0) / a.length; trend = d >= 5 ? "up" : d <= -5 ? "down" : "flat"; }
+  const low = ms.length ? ms.reduce((a, x) => (x.m / x.f < a.m / a.f ? x : a)) : null;
+  return { ms, avg, auto, tp, cat: catOf(tp), trend, low };
+}
+const lvBadge = (st) => `<span class="lv ${st.cat}">${st.tp ? `TP${st.tp} · ` : ""}${esc(catName(st.cat))}</span>`;
+function comment(p, st) {
+  const E = en(), first = (p.name || "").split(/\s+/)[0];
+  if (!st.tp) return E ? "Add at least one mark to get an assessment." : "Masukkan sekurang-kurangnya satu markah untuk mendapat penilaian.";
+  const bits = [];
+  bits.push(E ? `${first} is at TP${st.tp} (${TP_DESC[st.tp][1].toLowerCase()}) and is in the “${catName(st.cat)}” group${st.avg != null ? `, with an average of ${Math.round(st.avg)}% over ${st.ms.length} assessment(s)` : ""}.`
+    : `${first} berada di TP${st.tp} (${TP_DESC[st.tp][0].toLowerCase()}) dan dalam kumpulan “${catName(st.cat)}”${st.avg != null ? `, dengan purata ${Math.round(st.avg)}% bagi ${st.ms.length} pentaksiran` : ""}.`);
+  if (p.tp && st.auto && p.tp !== st.auto) bits.push(E ? `(Set by the teacher; the marks alone suggest TP${st.auto}.)` : `(Ditetapkan oleh guru; markah sahaja menunjukkan TP${st.auto}.)`);
+  if (st.trend) bits.push({ up: E ? "Recent marks are improving." : "Markah terkini menunjukkan peningkatan.", down: E ? "Recent marks have dropped; check what changed." : "Markah terkini menurun; kenal pasti puncanya.", flat: E ? "Marks are steady." : "Prestasi stabil." }[st.trend]);
+  if (st.low && st.ms.length > 1) bits.push(E ? `Lowest: ${st.low.t} (${Math.round((100 * st.low.m) / st.low.f)}%).` : `Paling rendah: ${st.low.t} (${Math.round((100 * st.low.m) / st.low.f)}%).`);
+  bits.push({
+    m: E ? "Suggestion: enrichment tasks, higher-order (KBAT) questions, and a role as peer tutor." : "Cadangan: aktiviti pengayaan, soalan KBAT, dan jadikan rakan pembimbing dalam kumpulan.",
+    s: E ? "Suggestion: reinforcement practice, guided small-group work and frequent feedback." : "Cadangan: latihan pengukuhan, bimbingan dalam kumpulan kecil dan maklum balas yang kerap.",
+    b: E ? "Suggestion: remedial activities in small steps, one-to-one guidance, concrete materials and praise for each step." : "Cadangan: aktiviti pemulihan secara ansur maju, bimbingan individu, bahan konkrit dan pujian bagi setiap kemajuan.",
+  }[st.cat]);
+  return bits.join(" ");
+}
+let lvFilter = "all";
+function renderSum(c) {
+  const counts = { m: 0, s: 0, b: 0, n: 0 };
+  for (const p of c.students) counts[stats(p).cat]++;
+  const chip = (k, label, n, cls) => `<button type="button" data-lv="${k}" class="lv ${cls}${lvFilter === k ? " on" : ""}">${label} · ${n}</button>`;
+  $("#klSum").innerHTML = c.students.length ? chip("all", en() ? "All" : "Semua", c.students.length, "n") + ["m", "s", "b", "n"].filter((k) => k !== "n" || counts.n).map((k) => chip(k, catName(k), counts[k], k)).join("")
+    + `<span class="tip">${en() ? "Level from marks: TP1–2 Needs guidance · TP3–4 Developing · TP5–6 Mastered. Tap a group to see those pupils." : "Tahap ikut markah: TP1–2 Perlu Bimbingan · TP3–4 Sederhana · TP5–6 Menguasai. Tekan kumpulan untuk tapis murid."}</span>` : "";
+}
+function renderKmList(c) {
+  const list = [...c.students].sort((a, b) => (a.no || 999) - (b.no || 999));
+  $("#km_list").innerHTML = list.map((p) => `<label class="km-row"><span>${p.no ? p.no + ". " : ""}${esc(p.name)}</span><input type="number" min="0" data-km="${p.id}" inputmode="decimal"></label>`).join("");
+}
+function renderPf() {
+  const p = cur()?.students.find((x) => x.id === edId); if (!p) return;
+  const st = stats(p);
+  $("#kle_level").innerHTML = `<div class="pf-card ${st.cat}"><div class="big">${st.tp ? `TP${st.tp} · ` : ""}${esc(catName(st.cat))}</div>${st.tp ? `<small class="note">${esc(TP_DESC[st.tp][en() ? 1 : 0])}</small>` : ""}<p>🤖 ${esc(comment(p, st))}</p></div>`;
+  $("#kle_marks").innerHTML = st.ms.length ? `<table class="pf-marks"><tr><th>${en() ? "Assessment" : "Pentaksiran"}</th><th>${en() ? "Date" : "Tarikh"}</th><th>${en() ? "Mark" : "Markah"}</th><th>%</th><th></th></tr>${st.ms.map((x) => `<tr><td>${esc(x.t)}</td><td>${dmy(x.d)}</td><td>${x.m}/${x.f}</td><td>${Math.round((100 * x.m) / x.f)}</td><td><button type="button" data-mdel="${x.id}">🗑</button></td></tr>`).join("")}</table>` : "";
+  $("#kle_tp").value = p.tp || "";
+  const fb = p.fb || [];
+  $("#kle_fb").innerHTML = fb.length ? fb.map((f) => `<figure data-fbz="${f.id}">${PH[f.id] ? `<img src="${PH[f.id].img}" alt="">` : `<span class="note">⏳</span>`}<button type="button" data-fbdel="${f.id}">✕</button><figcaption>${dmy(f.d)}</figcaption></figure>`).join("") : `<span class="note">${en() ? "No feedback form uploaded yet." : "Belum ada borang dimuat naik."}</span>`;
+  const need = fb.filter((f) => !PH[f.id] && !asked.has(f.id));
+  if (need.length) Promise.all(need.map(async (f) => { asked.add(f.id); const r = await photoFetch(f.id, f.u); if (r) PH[f.id] = r; return r; })).then((rs) => { if (rs.some(Boolean) && edId === p.id) renderPf(); });
+}
+const editPupil = (fn) => { KL = loadKL(); const p = cur()?.students.find((x) => x.id === edId); if (!p) return; fn(p); saveKL(); renderPf(); renderKL(); };
+async function addFeedback(files) {
+  const pid = edId; if (!pid) return;
+  const msg = $("#kle_fbMsg"); let ok = 0;
+  for (const file of files) {
+    msg.textContent = `⏳ ${ok + 1}/${files.length}…`;
+    try {
+      const blob = /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name) ? await pdfFirstPage(file) : file;
+      const img = await fitPhoto(blob, 1400), id = "fb_" + rid();
+      const u = await photoPut(id, img);
+      PH[id] = { id, img, u };
+      KL = loadKL(); const p = cur()?.students.find((x) => x.id === pid);
+      if (p) { (p.fb ||= []).push({ id, u, d: today() }); saveKL(); ok++; }
+    } catch (e) { console.error(e); msg.textContent = e.message || "Fail tidak dapat dibaca."; }
+  }
+  if (ok) msg.textContent = en() ? `${ok} saved ✓` : `${ok} disimpan ✓`;
+  if (edId === pid) renderPf();
+}
+const dropPupilFiles = (p) => { if (p.ph) { photoDel(p.id); delete PH[p.id]; } for (const f of p.fb || []) { photoDel(f.id); delete PH[f.id]; } };
+function classCsv(c) {
+  const list = [...c.students].sort((a, b) => (a.no || 999) - (b.no || 999));
+  const cols = []; const seen = new Set();
+  for (const p of list) for (const x of p.marks || []) { const k = `${x.t}|${x.d || ""}`; if (!seen.has(k)) { seen.add(k); cols.push({ k, t: x.t, d: x.d, f: x.f }); } }
+  cols.sort((a, b) => ((a.d || "") < (b.d || "") ? -1 : 1));
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["No", en() ? "Name" : "Nama", ...cols.map((x) => `${x.t}${x.d ? " (" + dmy(x.d) + ")" : ""} /${x.f}`), en() ? "Average %" : "Purata %", "TP", en() ? "Group" : "Kategori", en() ? "Note" : "Catatan"]];
+  for (const p of list) {
+    const st = stats(p), by = Object.fromEntries((p.marks || []).map((x) => [`${x.t}|${x.d || ""}`, x.m]));
+    rows.push([p.no || "", p.name, ...cols.map((x) => by[x.k] ?? ""), st.avg == null ? "" : Math.round(st.avg), st.tp ? "TP" + st.tp : "", catName(st.cat), p.note || ""]);
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `Markah_${c.name.replace(/\W+/g, "_")}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function dlFeedback(lang) {
+  try {
+    const b = await feedbackDocx(lang), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = lang === "ms" ? "Borang_Maklum_Balas_Murid.docx" : "Student_Feedback_Form.docx"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) { console.error(e); alert("Fail Word gagal dijana."); }
+}
+
 function renderKL() {
   KL = loadKL();
   if (curId && !cur()) curId = null;
@@ -374,12 +479,14 @@ function renderKL() {
   const withPh = c.students.filter((p) => photoOf(p)).length;
   $("#kl_stat").textContent = en() ? `${c.students.length} pupils · ${withPh} with photo` : `${c.students.length} murid · ${withPh} ada gambar`;
   const q = $("#kl_search").value.trim().toLowerCase();
-  let list = c.students.filter((p) => !q || p.name.toLowerCase().includes(q));
+  renderSum(c);
+  if (!$("#km_list").children.length || $("#km_list").dataset.cls !== c.id + c.students.length) { renderKmList(c); $("#km_list").dataset.cls = c.id + c.students.length; }
+  let list = c.students.filter((p) => (!q || p.name.toLowerCase().includes(q)) && (lvFilter === "all" || stats(p).cat === lvFilter));
   list = [...list].sort($("#kl_sort").value === "az" ? (a, b) => a.name.localeCompare(b.name) : (a, b) => (a.no || 999) - (b.no || 999));
   const g = $("#klGrid");
   g.classList.toggle("quiz", quiz);
   $("#kl_quiz").textContent = quiz ? (en() ? "👀 Show names" : "👀 Tunjuk nama") : (en() ? "🙈 Name practice" : "🙈 Mod hafal nama");
-  g.innerHTML = list.length ? list.map((p) => `<div class="kl-pupil" data-pid="${p.id}">${p.no ? `<span class="no">${p.no}</span>` : ""}${avatar(p)}<button type="button" class="cam" data-cam="${p.id}" title="${en() ? "Take photo" : "Ambil gambar"}">📷</button><div class="nm">${esc(p.name)}</div>${p.note ? `<div class="nt">${esc(p.note)}</div>` : ""}</div>`).join("")
+  g.innerHTML = list.length ? list.map((p) => `<div class="kl-pupil" data-pid="${p.id}">${p.no ? `<span class="no">${p.no}</span>` : ""}${avatar(p)}<button type="button" class="cam" data-cam="${p.id}" title="${en() ? "Take photo" : "Ambil gambar"}">📷</button><div class="nm">${esc(p.name)}</div>${p.note ? `<div class="nt">${esc(p.note)}</div>` : ""}${(p.marks || []).length || p.tp ? lvBadge(stats(p)) : ""}</div>`).join("")
     : `<div class="empty" style="grid-column:1/-1">${c.students.length ? (en() ? "No match." : "Tiada padanan.") : (en() ? "No pupils yet. Use “+ Add pupils” above." : "Belum ada murid. Tekan “+ Tambah murid” di atas.")}</div>`;
   if (!c.students.length) $("#kl_addBox").open = true;
   wantPhotos(c.students);
@@ -397,6 +504,8 @@ function openEd(pid) {
   $("#kle_no").value = p.no || ""; $("#kle_name").value = p.name; $("#kle_note").value = p.note || "";
   $("#kle_rmph").hidden = !p.ph;
   const del = $("#kle_del"); delete del.dataset.confirm; del.textContent = en() ? "🗑 Delete pupil" : "🗑 Padam murid";
+  $("#kle_mt").value = ""; $("#kle_mm").value = ""; $("#kle_md").value = today(); $("#kle_fbMsg").textContent = "";
+  renderPf();
   $("#klEd").hidden = false;
 }
 const closeEd = () => { edId = null; $("#klEd").hidden = true; };
@@ -413,6 +522,7 @@ async function setPhoto(pid, file) {
   if (edId === pid) openEd(pid);
 }
 function initKL() {
+  document.body.appendChild($("#klEd")); // out of the animated view so it sits above the bottom bar
   $("#kl_add").onclick = () => {
     const name = $("#kl_newName").value.trim(); if (!name) { $("#kl_newName").focus(); return; }
     KL = loadKL();
@@ -423,7 +533,7 @@ function initKL() {
   $("#kl_newName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#kl_add").click(); });
   $("#klList").addEventListener("click", (e) => { const c = e.target.closest("[data-cls]"); if (c) { curId = c.dataset.cls; quiz = false; $("#kl_search").value = ""; renderKL(); scrollTo({ top: 0 }); } });
   $("#klList").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.closest("[data-cls]")?.click(); });
-  $("#kl_back").onclick = () => { curId = null; renderKL(); };
+  $("#kl_back").onclick = () => { curId = null; lvFilter = "all"; renderKL(); };
   $("#kl_search").oninput = renderKL;
   $("#kl_sort").onchange = renderKL;
   $("#kl_quiz").onclick = () => { quiz = !quiz; renderKL(); };
@@ -444,7 +554,7 @@ function initKL() {
     const b = e.currentTarget;
     if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = en() ? "Delete this class and all its pupils?" : "Padam kelas ini dan semua muridnya?"; setTimeout(() => { delete b.dataset.confirm; b.textContent = en() ? "🗑 Delete class" : "🗑 Padam kelas"; }, 4000); return; }
     KL = loadKL(); const c = cur();
-    for (const p of c.students) if (p.ph) { photoDel(p.id); delete PH[p.id]; }
+    for (const p of c.students) dropPupilFiles(p);
     KL.classes = KL.classes.filter((x) => x.id !== curId); saveKL(); curId = null; renderKL();
   };
   $("#klGrid").addEventListener("click", (e) => {
@@ -467,13 +577,49 @@ function initKL() {
     saveKL(); closeEd(); renderKL();
   };
   $("#kle_close").onclick = closeEd;
+  $("#kle_madd").onclick = () => {
+    const t = $("#kle_mt").value.trim() || (en() ? "Assessment" : "Pentaksiran"), m = Number($("#kle_mm").value), f = Number($("#kle_mf").value) || 100;
+    if ($("#kle_mm").value === "" || m < 0) { $("#kle_mm").focus(); return; }
+    editPupil((p) => (p.marks ||= []).push({ id: rid(), t, d: $("#kle_md").value || today(), m, f }));
+    $("#kle_mt").value = ""; $("#kle_mm").value = "";
+  };
+  $("#kle_mm").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#kle_madd").click(); });
+  $("#kle_marks").addEventListener("click", (e) => { const b = e.target.closest("[data-mdel]"); if (b) editPupil((p) => (p.marks = (p.marks || []).filter((x) => x.id !== b.dataset.mdel))); });
+  $("#kle_tp").onchange = () => editPupil((p) => (p.tp = Number($("#kle_tp").value) || null));
+  $("#kle_fbUp").onclick = () => $("#kl_fbIn").click();
+  $("#kle_fbCam").onclick = () => $("#kl_fbCamIn").click();
+  for (const id of ["#kl_fbIn", "#kl_fbCamIn"]) $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) addFeedback(fs); };
+  $("#kle_fb").addEventListener("click", async (e) => {
+    const d = e.target.closest("[data-fbdel]");
+    if (d) { e.stopPropagation(); if (!d.dataset.confirm) { d.dataset.confirm = "1"; d.textContent = en() ? "Delete?" : "Padam?"; return; } const id = d.dataset.fbdel; await photoDel(id); delete PH[id]; editPupil((p) => (p.fb = (p.fb || []).filter((x) => x.id !== id))); return; }
+    const z = e.target.closest("[data-fbz]"); if (z && PH[z.dataset.fbz]) zoomImg(PH[z.dataset.fbz].img);
+  });
+  $("#klSum").addEventListener("click", (e) => { const b = e.target.closest("[data-lv]"); if (b) { lvFilter = b.dataset.lv; renderKL(); } });
+  $("#km_d").value = today();
+  $("#km_save").onclick = () => {
+    const t = $("#km_t").value.trim(), f = Number($("#km_f").value) || 100, d = $("#km_d").value || today();
+    if (!t) { $("#km_t").focus(); $("#km_msg").textContent = en() ? "Enter the assessment title." : "Isi tajuk pentaksiran."; return; }
+    KL = loadKL(); const c = cur(); let n = 0;
+    for (const inp of document.querySelectorAll("#km_list [data-km]")) {
+      if (inp.value === "") continue;
+      const p = c.students.find((x) => x.id === inp.dataset.km); if (!p) continue;
+      (p.marks ||= []).push({ id: rid(), t, d, m: Number(inp.value), f }); n++;
+    }
+    if (!n) { $("#km_msg").textContent = en() ? "Enter at least one mark." : "Isi sekurang-kurangnya satu markah."; return; }
+    saveKL(); $("#km_t").value = ""; document.querySelectorAll("#km_list [data-km]").forEach((x) => (x.value = ""));
+    $("#km_msg").textContent = en() ? `Marks saved for ${n} pupils ✓` : `Markah ${n} murid disimpan ✓`;
+    renderKL();
+  };
+  $("#kl_fbMs").onclick = () => dlFeedback("ms");
+  $("#kl_fbEn").onclick = () => dlFeedback("en");
+  $("#kl_csv").onclick = () => { const c = cur(); if (c) classCsv(c); };
   $("#klEd").addEventListener("click", (e) => { if (e.target.id === "klEd") closeEd(); });
   $("#kle_del").onclick = (e) => {
     const b = e.currentTarget;
     if (!b.dataset.confirm) { b.dataset.confirm = "1"; b.textContent = en() ? "Delete?" : "Padam?"; return; }
     KL = loadKL(); const c = cur();
     const p = c.students.find((x) => x.id === edId);
-    if (p?.ph) { photoDel(p.id); delete PH[p.id]; }
+    if (p) dropPupilFiles(p);
     c.students = c.students.filter((x) => x.id !== edId); saveKL(); closeEd(); renderKL();
   };
 }

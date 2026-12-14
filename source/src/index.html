@@ -457,7 +457,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 .kl-grid.quiz .kl-pupil:not(.show) .nt{visibility:hidden}
 .kl-ed{position:fixed;inset:0;background:rgba(20,35,28,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
 .kl-ed[hidden]{display:none}
-.kl-ed-in{background:#fff;border-radius:24px;padding:18px;width:min(420px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
+.kl-ed-in{background:#fff;border-radius:24px;padding:18px;width:min(560px,100%);max-height:92vh;overflow:auto;display:grid;gap:10px}
 .kl-ed-ph .av{width:160px;height:160px;margin:0 auto;border:4px solid #a8d5a2;font-size:48px}
 @media print{
   body.pr-tt .view#v-timetable,body.pr-kl .view#v-classes{display:block!important}
@@ -512,6 +512,37 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 .pwwrap input{width:100%;padding-right:48px}
 .pweye{position:absolute;right:6px;top:0;bottom:0;margin:auto 0!important;transform:none!important;width:38px;height:38px;min-height:0;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
 .pweye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* pupil profile: marks & level */
+.lv{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font:700 12px "Nunito",sans-serif;border:1.5px solid transparent;white-space:nowrap}
+.lv.m{background:#d6efd2;color:#24663a;border-color:#a8d5a2}.lv.s{background:#fff1c4;color:#7a5a00;border-color:#f2d77a}.lv.b{background:#fde0cc;color:#9a4513;border-color:#f3b48d}.lv.n{background:#eef1ec;color:#6b766e}
+.kl-pupil .lv{margin-top:5px;font-size:10.5px;padding:1px 7px}
+.kl-sum{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.kl-sum button{min-height:0;padding:5px 12px;font-size:13px;box-shadow:none;border-width:1.5px}
+.kl-sum button.on{outline:3px solid var(--g);outline-offset:1px}
+.kl-sum .tip{flex-basis:100%;font-size:.85rem;color:var(--muted)}
+.km-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 12px;margin-top:10px}
+.km-row{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #d6e2cc;border-radius:12px;padding:4px 8px}
+.km-row span{flex:1;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.km-row input{width:72px;padding:6px 8px}
+.kl-fbbox{background:#fdf6e8;border:2px solid #ecd3b4;border-radius:18px;padding:12px 14px;margin:12px 0}
+.pf-sec{border-top:2px dashed #d6e2cc;padding-top:10px}
+.pf-sec h3{margin:0 0 8px;font-size:17px}
+.pf-card{border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.pf-card.m{background:#eaf6e7}.pf-card.s{background:#fff8de}.pf-card.b{background:#fff0e4}.pf-card.n{background:#f3f5f1}
+.pf-card .big{font:700 20px "Fredoka",sans-serif}
+.pf-card p{margin:6px 0 0;font-size:13.5px;line-height:1.45}
+.pf-marks{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
+.pf-marks td,.pf-marks th{border-bottom:1px solid #e3eadc;padding:5px 4px;text-align:left}
+.pf-marks button{min-height:0;padding:2px 8px;box-shadow:none;font-size:12px}
+.pf-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pf-add input{padding:7px 9px}.pf-add #kle_mt{flex:1;min-width:130px}.pf-add input[type=number]{width:96px}.pf-add input[type=date]{width:auto}
+.pf-tp{margin-top:8px}
+.pf-fb{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pf-fb figure{position:relative;margin:0;width:86px;height:110px;border-radius:10px;overflow:hidden;border:2px solid #d6e2cc;background:#f8f4ea;cursor:zoom-in}
+.pf-fb img{width:100%;height:100%;object-fit:cover}
+.pf-fb button{position:absolute;top:2px;right:2px;min-height:0;padding:0 6px;font-size:12px;box-shadow:none}
+.pf-fb figcaption{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.85);font-size:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -892,7 +923,23 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <label>Satu nama setiap baris (boleh tampal dari Excel atau senarai sekolah)<textarea id="kl_names" rows="5" placeholder="Ahmad Danish bin Azman&#10;Nur Aisyah binti Hakim&#10;…"></textarea></label>
         <div class="row" style="margin-top:8px"><button type="button" class="primary" id="kl_addNames">Tambah ke senarai</button><span class="note" id="kl_msg"></span></div>
       </details>
+      <details class="no-print kl-addbox" id="kl_marksBox"><summary>📝 Masukkan markah seluruh kelas</summary>
+        <p class="note">Satu pentaksiran untuk semua murid (cth. Ujian 1, Kuiz Pecahan, Lembaran Kerja 3). Biarkan kosong untuk murid yang tidak hadir.</p>
+        <div class="grid">
+          <label>Tajuk pentaksiran<input id="km_t" placeholder="cth. Ujian 1"></label>
+          <label>Markah penuh<input type="number" id="km_f" value="100" min="1"></label>
+          <label>Tarikh<input type="date" id="km_d"></label>
+        </div>
+        <div class="km-list" id="km_list"></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="primary" id="km_save">Simpan markah</button><span class="note" id="km_msg"></span></div>
+      </details>
+      <div class="kl-sum no-print" id="klSum"></div>
       <div class="kl-grid" id="klGrid"></div>
+      <div class="kl-fbbox no-print">
+        <b>📄 Borang Maklum Balas Murid (OUM)</b>
+        <p class="note">Muat turun, cetak dan edarkan kepada murid selepas PdP. Fail mengandungi versi sekolah rendah dan sekolah menengah. Muat naik borang yang telah diisi dalam Profil Murid sebagai bukti.</p>
+        <div class="row"><button type="button" class="sun" id="kl_fbMs">Muat turun (BM)</button><button type="button" class="teal" id="kl_fbEn">Download (English)</button><button type="button" id="kl_csv">📊 Muat turun markah kelas (CSV)</button></div>
+      </div>
       <details class="no-print kl-danger"><summary>⚙️ Tetapan kelas</summary>
         <div class="row" style="margin-top:8px"><input id="kl_rename" style="flex:1;min-width:160px"><button type="button" id="kl_renameBtn">Tukar nama kelas</button><button type="button" class="pink" id="kl_del">🗑 Padam kelas</button></div>
       </details>
@@ -904,11 +951,24 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <label>No.<input type="number" id="kle_no" min="1"></label>
         <label>Nama murid<input id="kle_name"></label>
         <label>Catatan (pilihan)<textarea id="kle_note" rows="2" placeholder="cth. duduk depan, ketua kumpulan, alahan kacang"></textarea></label>
-        <div class="row" style="margin-top:10px"><button type="button" class="primary" id="kle_save">Simpan</button><button type="button" id="kle_close">Tutup</button><button type="button" class="pink" id="kle_del">🗑 Padam murid</button></div>
+        <div class="pf-sec">
+          <h3>📊 Markah & Tahap Penguasaan</h3>
+          <div id="kle_level"></div>
+          <div id="kle_marks"></div>
+          <div class="pf-add"><input id="kle_mt" placeholder="Tajuk (cth. Ujian 1)"><input type="number" id="kle_mm" placeholder="Markah" min="0"><span>/</span><input type="number" id="kle_mf" value="100" min="1"><input type="date" id="kle_md"><button type="button" class="sun" id="kle_madd">+ Tambah</button></div>
+          <label class="pf-tp">Tetapkan TP sendiri (pilihan)<select id="kle_tp"><option value="">Auto (ikut markah)</option><option value="1">TP1</option><option value="2">TP2</option><option value="3">TP3</option><option value="4">TP4</option><option value="5">TP5</option><option value="6">TP6</option></select></label>
+        </div>
+        <div class="pf-sec">
+          <h3>📎 Bukti Borang Maklum Balas</h3>
+          <div class="pf-fb" id="kle_fb"></div>
+          <div class="row"><button type="button" class="sun" id="kle_fbUp">📤 Muat naik (gambar / PDF)</button><button type="button" id="kle_fbCam">📷 Ambil gambar</button><span class="note" id="kle_fbMsg"></span></div>
+        </div>
+        <div class="row" style="margin-top:10px;position:sticky;bottom:-18px;background:#fff;padding:8px 0"><button type="button" class="primary" id="kle_save">Simpan</button><button type="button" id="kle_close">Tutup</button><button type="button" class="pink" id="kle_del">🗑 Padam murid</button></div>
       </div>
     </div>
     <input type="file" id="kl_cam" accept="image/*" capture="environment" hidden>
     <input type="file" id="kl_gal" accept="image/*" hidden>
+    <input type="file" id="kl_fbIn" accept="image/*,application/pdf" multiple hidden><input type="file" id="kl_fbCamIn" accept="image/*" capture="environment" hidden>
   </section>
 
   <!-- WEEKLY JOURNAL -->
