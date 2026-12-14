@@ -115,7 +115,7 @@ const D = {
   "Apps ini bukan apps rasmi OUM. Logo OUM digunakan pada borang praktikum OUM sahaja.": "This is not an official OUM app. The OUM logo is used on OUM practicum forms only.",
   "Hak cipta terpelihara.": "All rights reserved.",
   "Dilarang menjual semula, berkongsi akaun, menyalin atau menciplak apps ini (termasuk reka bentuk, kandungan dan kod) tanpa kebenaran bertulis daripada Nur Anis Ariffin.": "Reselling, sharing accounts, copying or plagiarising this app (including its design, content and code) without written permission from Nur Anis Ariffin is prohibited.",
-  "✓ Dipilih": "✓ Selected", "+ Tambah": "+ Add", "Tarikh mula": "Start date", "Masuk": "In", "Keluar": "Out", "Jam": "Hours", "Mengajar": "Teaching", "Aktiviti": "Activities",
+  "✓ Dipilih": "✓ Selected", "+ Tambah": "+ Add", "↺ Cipta Semula": "↺ Start Over", "Tersilap isi atau ada ralat? Tekan": "Made a mistake or got an error? Tap", "untuk kosongkan borang dan jawapan AI, kemudian mula semula.": "to clear the form and the AI answer, then start again.", "Tarikh mula": "Start date", "Masuk": "In", "Keluar": "Out", "Jam": "Hours", "Mengajar": "Teaching", "Aktiviti": "Activities",
   "Belum ada rekod kehadiran.": "No attendance records yet.", "Belum ada jurnal mingguan.": "No weekly journals yet.", "Tiada RPH dijumpai.": "No lesson plans found.",
   "Belum ada akaun pelajar.": "No student accounts yet.", "Belum ada RPH": "No lesson plans yet",
   "Refleksi belum diisi": "Reflection not filled in", "✓ Refleksi siap": "✓ Reflection done",

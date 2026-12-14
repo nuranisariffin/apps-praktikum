@@ -1801,7 +1801,29 @@ function init() {
       render(d, f);
       if (lastParseCut) setStatus("Siap, tetapi jawapan AI nampak terpotong: ada langkah yang kosong. Taip \"teruskan\" di AI dan tampal semula jawapan penuh, atau isi sendiri dengan menekan teks dalam RPH.", "err");
       else setStatus("Siap!", "ok");
-    } catch (err) { setStatus("Ralat: " + err.message, "err"); }
+    } catch (err) { setStatus("Ralat: " + err.message + " Jika ralat berterusan, tekan ↺ Cipta Semula dan mula semula.", "err"); }
+  };
+  // "Cipta Semula": clear the form and the AI answer (two taps, so nothing is lost by accident).
+  // Keeps the chosen format and the saved writing-style sample.
+  let resetT;
+  $("#resetCreate").onclick = (e) => {
+    const btn = e.currentTarget;
+    if (!btn.dataset.confirm) {
+      btn.dataset.confirm = "1"; btn.textContent = "Tekan sekali lagi untuk kosongkan";
+      clearTimeout(resetT); resetT = setTimeout(() => { delete btn.dataset.confirm; btn.textContent = "↺ Cipta Semula"; }, 4000);
+      return;
+    }
+    clearTimeout(resetT); delete btn.dataset.confirm; btn.textContent = "↺ Cipta Semula";
+    for (const id of FIELDS) {
+      if (id === "format" || id === "bahasa" || id === "gaya") continue;
+      const el = $("#" + id); if (el) el.value = el.defaultValue || "";
+    }
+    STEPS.forEach((st) => { const el = $("#min_" + st.key); if (el) { el.value = el.defaultValue || st.minit; el.dispatchEvent(new Event("input", { bubbles: true })); } });
+    $("#refleksi").checked = false;
+    $("#pasted").value = ""; $("#promptBox").value = ""; $("#promptBox").hidden = true;
+    $("#kg").dispatchEvent(new Event("input"));
+    setStatus("Borang dikosongkan. Isi semula maklumat, tekan Salin prompt dan buka chat baharu di AI.", "ok");
+    $("#form").scrollIntoView({ behavior: "smooth", block: "start" });
   };
   // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version
   const syncLang = () => {
