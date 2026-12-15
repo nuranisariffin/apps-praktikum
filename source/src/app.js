@@ -507,7 +507,7 @@ function initSteps() {
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 // Language of the lesson plan decides the DSKP language: V2 English format (v3) or "English" in Format 1.
 const rphLangEn = () => { const f = $("#format")?.value; return f === "v3" || (f !== "v2" && $("#bahasa")?.value === "en"); };
-const SUBJ_EN = { "Sains": "Science", "Matematik": "Mathematics", "Bahasa Melayu": "Bahasa Melayu" };
+const SUBJ_EN = { "Sains": "Science", "Matematik": "Mathematics", "Bahasa Melayu": "Bahasa Melayu", "Pendidikan Islam": "Islamic Education" };
 const lvlEn = (l) => l.replace("Tahun", "Year").replace("Tingkatan", "Form");
 function initDskp() {
   const mp = $("#dk_mp"), th = $("#dk_th"), tp = $("#dk_tp"), sk = $("#dk_sk"), spBox = $("#dk_sp"), btn = $("#dk_isi"), src = $("#dk_src");
@@ -531,6 +531,7 @@ function initDskp() {
     spBox.innerHTML = "";
     btn.disabled = !s;
     if (!s) return;
+    spBox.classList.toggle("rtl", !!doc()?.rtl);
     spBox.innerHTML = `<button type="button" class="dk-all">${en ? "Tick all standards" : "Tandakan semua SP"}</button>` +
       s[2].map(([n, t], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}</span></label>`).join("");
     spBox.querySelector(".dk-all").onclick = () => spBox.querySelectorAll("input").forEach((c) => (c.checked = true));
@@ -546,9 +547,11 @@ function initDskp() {
     const d = doc(); if (!d) { src.textContent = ""; return; }
     tp.innerHTML = opt("", choose()) + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : (en ? "Topic " : "Tajuk ") + t[0]}`)).join("");
     tp.disabled = false;
+    [tp, sk].forEach((e) => (e.dir = d.rtl ? "rtl" : ""));
     const isEn = !!d.en || (en && !!DSKP_EN[mp.value]?.[th.value]);
     src.textContent = (en ? "Source: " : "Sumber: ") + d.s +
       (d.tr ? (en ? " (translation: no English DSKP on the BPK website)" : " (terjemahan)") :
+       d.rtl ? (en ? " (in Jawi as in the DSKP; retyped from the official PDF, please check against the original)" : " (tulisan Jawi seperti DSKP; ditaip semula daripada PDF rasmi, sila semak dengan dokumen asal)") :
        en && !isEn && mp.value !== "Bahasa Melayu" ? " (English version not available)" :
        !en && d.en ? " (versi Bahasa Inggeris; DSKP Bahasa Melayu tiada di laman BPK)" : "");
   };

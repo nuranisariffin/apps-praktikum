@@ -14,6 +14,7 @@ Teman digital guru pelatih: jana Rancangan Pengajaran Harian (RPH) ikut format p
 
 Pemilih DSKP dalam borang RPH menggunakan `source/src/dskp.json`, yang diekstrak daripada PDF DSKP rasmi di laman Bahagian Pembangunan Kurikulum (bpk.moe.gov.my) untuk Sains, Matematik dan Bahasa Melayu, Tahun 1–6 (KSSR Semakan 2017) dan Tingkatan 1–5 (KSSM). Skrip pengekstrakan ada dalam `source/dskp-tools/`.
 
+- Pendidikan Islam (Tahun 1–6, Tingkatan 1–5) dalam tulisan Jawi seperti DSKP rasmi. Teks Jawi dan Arab dalam PDF ialah imej/fon lama, jadi SK/SP ditaip semula daripada halaman PDF ke `source/dskp-tools/pi/*.txt` dan dimasukkan dengan `python3 source/dskp-tools/add_pi.py`.
 - Matematik dan Sains Tingkatan 4 & 5 menggunakan versi Bahasa Inggeris (hanya versi itu di laman BPK).
 - Untuk lesson plan English, pemilih guna `source/src/dskp_en.json` (DSKP rasmi versi English BPK untuk Science/Mathematics Year 1-6 dan Form 1-3). Mathematics Year 2 tiada versi English di BPK, jadi diterjemah dan ditanda "translation". Bahasa Melayu kekal dalam BM.
 - Bahasa Melayu Tahun 6 diambil daripada PDF DSKP KSSR (Semakan 2017) BM Tahun 6 (terbitan 2021) yang dimuat turun oleh pengguna.
