@@ -32,37 +32,37 @@ const PIX_GIRL = ["....HHHHHH....", "..HHHHHHHHHH..", ".HHHHHHHHHHHH.", ".HHSSSS
 const PIX_PLANT = ["..LL..", ".LLLL.", "LL.LLL", ".LLL..", "..T...", "PPPPPP", ".PPPP."];
 
 export const STYLES = [
-  { id: "anime", n: "Anime", e: "🌸",
+  { id: "anime", py: "Pillow: cel-shading dua tona (warna asas + bayang tajam), garis luar nipis, mata besar dengan pantulan cahaya, langit gradien (lukis baris demi baris), awan, garis laju dan kilauan bintang untuk penekanan.", n: "Anime", e: "🌸",
     d: "Gaya anime Jepun: mata besar bersinar, cel-shading, langit gradien, garis laju dan kilauan.",
     de: "Japanese anime look: big shiny eyes, cel shading, gradient skies, speed lines and sparkles.",
     tech: "SVG/CSS gaya anime: cel-shading dua tona (warna asas + bayang tajam tanpa gradien pada kulit/baju), garis luar nipis, mata besar dengan pantulan cahaya, latar langit gradien dengan awan, garis laju (speed lines) dan kilauan bintang untuk penekanan. Peralihan babak: sapuan cahaya atau zoom laju.",
     th: svg(`<defs><linearGradient id="an-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#ffd6e8"/></linearGradient></defs><rect width="160" height="100" fill="url(#an-sky)"/><g fill="#fff" opacity=".9"><ellipse cx="120" cy="22" rx="22" ry="8"/><ellipse cx="134" cy="17" rx="12" ry="7"/></g><g stroke="#fff" stroke-width="1.2" opacity=".7"><path d="M0 40h34M0 52h22M0 64h30"/></g><path d="M0 84h160v16H0z" fill="#7fc98f"/>${girl({ x: 62, y: 44, s: 1.25, skin: "#ffe3d3", hijab: "#ff8fb8", shirt: "#8fd3c9", k: "#3a2340", sw: 1.2, eyes: "anime", blush: 1, extra: `<path d="M-17 3Q-15 20 0 26" stroke="#d86b95" stroke-width="3" fill="none" opacity=".6"/>` })}<g fill="#fff"><path d="M118 52l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M136 70l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/></g>`) },
-  { id: "pixel", n: "Pixel Art", e: "👾",
+  { id: "pixel", py: "Lukis setiap bingkai pada imej kecil (320×180, 180×320 atau 240×240) dengan Pillow, kemudian besarkan dengan Image.NEAREST supaya piksel tajam. Palet terhad 16 warna, sprite daripada tatasusunan piksel, animasi 2–4 bingkai, fon piksel (lukis sendiri).", n: "Pixel Art", e: "👾",
     d: "Gaya permainan video 8-bit: piksel besar, warna terhad, gerak berlangkah.",
     de: "8-bit video game look: chunky pixels, limited palette, stepped movement.",
     tech: "Lukis pada <canvas> beresolusi rendah (cth. 320×180, atau 180×320 untuk menegak) dan besarkan dengan CSS image-rendering: pixelated (jika video MP4: lukis pada kanvas kecil luar skrin, kemudian drawImage ke kanvas besar dengan imageSmoothingEnabled = false). Palet terhad 16 warna, sprite watak dibina daripada tatasusunan piksel, animasi 2–4 bingkai, teks guna fon piksel (lukis sendiri atau monospace tebal). Peralihan babak: kesan 'tirai piksel'.",
     th: svg(`<rect width="160" height="100" fill="#3b5dc9"/>${pix(["....W.......W.....W....", "..W.....W.......W....W."], { W: "#a7f0ff" }, 6, 6, 6)}<rect y="80" width="160" height="20" fill="#38b764"/><rect y="80" width="160" height="5" fill="#a7f070"/>${pix(PIX_GIRL, { H: "#ff77a8", S: "#ffcd75", E: "#1a1c2c", M: "#b13e53", B: "#41a6f6" }, 44, 28, 4)}${pix(PIX_PLANT, { L: "#a7f070", T: "#257179", P: "#b13e53" }, 108, 52, 4)}<rect x="96" y="12" width="52" height="22" fill="#1a1c2c"/><rect x="99" y="15" width="46" height="16" fill="#333c57"/><text x="122" y="29" font-family="Courier New,monospace" font-weight="900" font-size="13" fill="#f4f4f4" text-anchor="middle">ABC</text>`) },
-  { id: "flat", n: "Flat Vector", e: "🔷",
+  { id: "flat", py: "Pillow: bentuk geometri rata tanpa garis luar dan tanpa tekstur, palet 4–5 warna harmoni, ikon dan infografik ringkas, gerakan licin dengan fungsi easing, elemen masuk satu demi satu.", n: "Flat Vector", e: "🔷",
     d: "Grafik rata moden (motion graphics): bentuk geometri bersih, ikon, tiada garis luar.",
     de: "Modern flat motion graphics: clean geometric shapes, icons, no outlines.",
     tech: "SVG rata (flat design): bentuk geometri bersih tanpa garis luar dan tanpa tekstur, palet 4–5 warna harmoni, ikon ringkas, infografik (anak panah, carta, label). Animasi licin dengan easing (cubic-bezier), elemen masuk satu demi satu (stagger), skala dan gelongsor.",
     th: svg(`<rect width="160" height="100" fill="#eaf4f4"/><circle cx="130" cy="20" r="34" fill="#cde8e5"/><rect x="92" y="18" width="56" height="44" rx="6" fill="#264653"/><rect x="100" y="44" width="8" height="12" fill="#e9c46a"/><rect x="112" y="36" width="8" height="20" fill="#f4a261"/><rect x="124" y="28" width="8" height="28" fill="#2a9d8f"/><rect x="136" y="40" width="6" height="16" fill="#e76f51"/>${girl({ x: 52, y: 40, s: 1.2, skin: "#f2c7a5", hijab: "#e76f51", shirt: "#2a9d8f", k: "#264653", sw: 0, er: 1.6 })}<rect x="0" y="88" width="160" height="12" fill="#264653"/><circle cx="20" cy="76" r="9" fill="#e9c46a"/><path d="M20 70v12M14 76h12" stroke="#fff" stroke-width="2.4"/>`) },
-  { id: "comic", n: "Comic Book", e: "💥",
+  { id: "comic", py: "Pillow: garis luar hitam tebal, corak titik halftone pada latar, panel bersempadan, belon kata untuk teks skrin, kesan bunyi (cth. WAH!) dalam bintang letupan, sedikit goncang ketika panel masuk.", n: "Comic Book", e: "💥",
     d: "Gaya buku komik: garis hitam tebal, titik halftone, panel, belon kata dan 'POW!'.",
     de: "Comic book look: thick black lines, halftone dots, panels, speech bubbles and 'POW!'.",
     tech: "SVG gaya komik: garis luar hitam tebal, corak titik halftone (SVG pattern) pada latar, babak dalam panel bersempadan, belon kata untuk teks skrin, kesan bunyi bergaya (cth. 'WAH!', 'TAHUKAH?') dengan bintang letupan. Peralihan: panel baharu 'dihempas' masuk dengan sedikit goncang.",
     th: svg(`<defs><pattern id="cm-ht" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.7" fill="#f6b8b8"/></pattern><pattern id="cm-ht2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#9fd3f5"/></pattern></defs><rect width="160" height="100" fill="#111"/><rect x="4" y="4" width="92" height="92" fill="url(#cm-ht)"/><rect x="4" y="4" width="92" height="92" fill="none" stroke="#111" stroke-width="4"/><rect x="100" y="4" width="56" height="92" fill="#fff3a6"/><rect x="100" y="4" width="56" height="92" fill="url(#cm-ht2)" opacity=".5"/>${girl({ x: 50, y: 48, s: 1.25, skin: "#ffd9b8", hijab: "#2f6fd8", shirt: "#ffd23f", k: "#111", sw: 3, smile: 1 })}<path d="M10 10h56v20H30l-8 8 2-8H10z" fill="#fff" stroke="#111" stroke-width="2.5"/><text x="38" y="24" font-family="Impact,Arial Black,sans-serif" font-size="9" text-anchor="middle">TAHUKAH?</text><path d="M128 30l6 12 13-3-8 11 8 10-13-2-4 13-5-12-13 3 8-11-8-10 13 2z" fill="#ef233c" stroke="#111" stroke-width="2.5"/><text x="128" y="55" font-family="Impact,Arial Black,sans-serif" font-size="9" fill="#fff" stroke="#111" stroke-width=".6" text-anchor="middle">WAH!</text>`) },
-  { id: "cartoon", n: "Cartoon", e: "🎨",
+  { id: "cartoon", py: "Pillow: kartun 2D dengan garis luar tebal, warna terang tepu, watak ekspresif (mata dan mulut berubah ikut emosi), gerak melantun dan squash-and-stretch, latar awan/bukit ringkas.", n: "Cartoon", e: "🎨",
     d: "Kartun 2D ceria: garis luar tebal, warna terang, watak melantun dan ekspresif.",
     de: "Cheerful 2D cartoon: bold outlines, bright colours, bouncy expressive characters.",
     tech: "SVG kartun 2D: garis luar tebal, warna terang tepu, watak ekspresif (mata, mulut berubah ikut emosi), gerak melantun (bounce), squash-and-stretch, prop yang muncul dengan 'pop'. Latar ringkas berwarna dengan bentuk awan/bukit.",
     th: svg(`<rect width="160" height="100" fill="#7fd1f7"/><circle cx="136" cy="18" r="11" fill="#ffd23f" stroke="#222" stroke-width="2.5"/><g stroke="#222" stroke-width="2.5" fill="#fff"><path d="M20 22q4-10 14-6q8-6 14 2q8 0 6 8H20q-6-2 0-4z"/></g><path d="M0 80q40-18 80 0t80 0v20H0z" fill="#8bd17c" stroke="#222" stroke-width="2.5"/>${girl({ x: 66, y: 42, s: 1.25, skin: "#ffd6b5", hijab: "#ff6fa1", shirt: "#ffcf3f", k: "#222", sw: 2.6, er: 2.3, smile: 1, blush: 1 })}<g stroke="#222" stroke-width="2.5"><path d="M118 82V62" fill="none"/><circle cx="118" cy="56" r="9" fill="#ff8c42"/><circle cx="118" cy="56" r="4" fill="#ffd23f"/></g><path d="M100 36l4 4M104 30l6 2" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>`) },
-  { id: "lowpoly", n: "Retro Low Poly", e: "🔺",
+  { id: "lowpoly", py: "Pillow: dunia poligon rendah 2.5D: bukit, pokok dan watak daripada segi tiga berwarna rata, setiap muka sedikit lebih terang/gelap mengikut arah cahaya, palet retro, kabus gradien, kamera menggelongsor perlahan (parallax berlapis).", n: "Retro Low Poly", e: "🔺",
     d: "3D poligon rendah gaya konsol lama: permukaan bersegi, warna rata, rasa nostalgia.",
     de: "Low-poly 3D like old consoles: faceted surfaces, flat colours, nostalgic feel.",
     tech: "three.js (r128 dari https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js): geometri poligon rendah (bilangan segmen kecil), MeshLambertMaterial atau MeshStandardMaterial dengan flatShading: true, palet retro terhad, kabus (fog) berwarna, sedikit jitter piksel pada kamera untuk rasa konsol lama. Pokok, bukit dan objek bersegi; watak dibina daripada bentuk bersegi ringkas. Teks skrin sebagai lapisan HTML.",
     th: svg(`<defs><linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9e6d"/><stop offset="1" stop-color="#ffd7a8"/></linearGradient></defs><rect width="160" height="100" fill="url(#lp-sky)"/><path d="M0 74L34 30l26 26 30-40 40 36 30-22v44H0z" fill="#6b5ca5"/><path d="M34 30l26 26-30 18zM90 16l40 36-28 22zM130 52l30-22v24z" fill="#4b3f80"/><path d="M0 100V78l50-10 60 8 50-8v32z" fill="#3fa37a"/><path d="M50 68l60 8-40 24zM110 76l50-8v32z" fill="#2e7f5f"/><g><path d="M124 80l12-34 12 34z" fill="#2d8f5f"/><path d="M136 46l12 34h-12z" fill="#1f6b47"/><path d="M134 80h4v8h-4z" fill="#6b3f2a"/></g><g><path d="M40 88l14-30 14 30z" fill="#4fa3c7"/><path d="M54 58l14 30H54z" fill="#3a7fa0"/><path d="M42 50l12-16 12 16-12 12z" fill="#ff7aa8"/><path d="M54 34l12 16-12 12z" fill="#d95b88"/><path d="M47 49l7-7 7 7-7 7z" fill="#f2c7a5"/><path d="M54 42l7 7-7 7z" fill="#d9a884"/></g>`) },
-  { id: "story", n: "Storybook", e: "📖",
+  { id: "story", py: "Pillow + numpy: kertas krim bertekstur (hingar halus), bentuk pastel lembut dengan tepi kabur (GaussianBlur) dan lapisan lut sinar seperti cat air, garis pensel halus, fon serif (DejaVuSerif). Gerak perlahan dan tenang, peralihan seperti selak halaman.", n: "Storybook", e: "📖",
     d: "Ilustrasi buku cerita: tekstur cat air, warna pastel lembut, teks bergaya buku.",
     de: "Storybook illustration: watercolour texture, soft pastels, book-style text.",
     tech: "SVG ilustrasi buku cerita: warna pastel lembut dengan tekstur cat air (penapis feTurbulence + feDisplacementMap + kelegapan berlapis, tepi bertompok), latar kertas krim bertekstur, garis luar pensel halus, teks skrin fon serif (Georgia). Animasi perlahan dan tenang: daun bergoyang, awan bergerak, peralihan babak seperti selak halaman.",
@@ -297,6 +297,56 @@ KUALITI
 - Jika kod terlalu panjang dan jawapan terhenti, saya akan taip "teruskan"; sambung tepat dari baris terakhir.`;
 }
 
+// Main route: Claude (with "Code execution and file creation" on) renders the frames with Python and gives an MP4 file.
+function mp4Prompt(f, p) {
+  const st = STYLES.find((s) => s.id === f.vd_style) || STYLES[4];
+  const en = f.vd_lang === "en";
+  const actual = parseTime(f.vd_dur);
+  const k = actual && p.total ? actual / p.total : 1;
+  const ratio = f.vd_ratio || "16:9";
+  const [W, H] = ratio === "9:16" ? [720, 1280] : ratio === "1:1" ? [1080, 1080] : [1280, 720];
+  const total = (p.total * k).toFixed(1);
+  const scenes = p.scenes.map((s) => {
+    const a = s.start * k, b = (s.start + s.dur) * k;
+    return `BABAK ${s.no}${s.name ? ` – ${s.name}` : ""} | ${a.toFixed(1)}s – ${b.toFixed(1)}s
+  Visual: ${s.visual || "(cadangkan visual yang sesuai dengan narasi)"}
+  Teks skrin: ${s.text || "-"}
+  Narasi: ${clean(s.narr)}`;
+  }).join("\n\n");
+  const fname = (p.title || f.vd_topik || "video").replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "").slice(0, 50) || "video";
+  return `Hasilkan SATU FAIL VIDEO MP4 untuk saya muat turun (bukan Artifact/HTML interaktif). Gunakan alat kod (code execution / file creation) anda: lukis setiap bingkai animasi dengan Python, gabungkan dengan fail audio MP3 ElevenLabs yang saya lampirkan, dan berikan fail ${fname}.mp4.
+
+MAKLUMAT VIDEO
+- Tajuk: ${p.title || f.vd_topik || "-"}
+- Mata pelajaran / tahap: ${f.vd_mp || "-"}, ${f.vd_tahun || "-"}
+- Bahasa teks di skrin: ${en ? "English" : "Bahasa Melayu"}
+- Saiz: ${W}×${H} piksel (${ratio}), 24 fps, H.264 (yuv420p) + audio AAC, -movflags +faststart
+- Tempoh: ikut tempoh sebenar MP3 yang dilampirkan (anggaran ${total} saat). Baca tempoh audio dengan ffprobe, kemudian SKALA semua masa babak secara berkadar (masa_baharu = masa × tempoh_audio / ${total}) supaya babak terakhir tamat bersama audio. Jika tiada MP3 dilampirkan, hasilkan video senyap ${total} saat dan beritahu saya.
+
+GAYA ANIMASI: ${st.n}
+${st.py}
+Kekalkan gaya, palet warna dan rupa watak yang SAMA dalam semua babak.
+${refPrompt().replace("Lukis semula dengan kod (SVG/CSS/canvas) dalam gaya yang dipilih; jangan benamkan gambar itu sendiri ke dalam HTML.", "Lukis semula dengan Python dalam gaya yang dipilih; jangan tampal gambar itu sendiri ke dalam video.")}${f.vd_char ? `\nWATAK UTAMA (muncul dalam kebanyakan babak, rupa konsisten): ${f.vd_char}\n` : ""}
+BABAK (masa dalam saat dari mula audio)
+${scenes}
+
+ANIMASI DAN TEKS
+- Setiap babak mesti bergerak sepanjang masa (bukan gambar pegun): elemen masuk satu demi satu dengan easing, watak bergerak/berkelip/melambai, objek beranimasi, penekanan pada kata kunci ketika ia disebut.
+- Peralihan antara babak 0.5 saat (pudar, gelongsor atau mengikut gaya ${st.n}).
+- Teks skrin besar dan jelas (sekurang-kurangnya ${Math.round(Math.min(W, H) / 15)} px), kontras tinggi, dengan fon TrueType yang menyokong huruf Melayu (cth. DejaVuSans-Bold; cari dengan fc-list atau di /usr/share/fonts).
+${f.vd_sub === "no" ? "- Tiada sari kata narasi (hanya teks skrin setiap babak)." : "- Sari kata di bahagian bawah: narasi babak semasa, dipecah ayat demi ayat mengikut masa anggaran (berkadar dengan panjang ayat), maksimum 2 baris, latar separa lut sinar, tidak bertindih dengan teks skrin."}
+- Kandungan mesti tepat dan sesuai untuk murid ${f.vd_tahun || "sekolah"}. Tiada logo atau jenama sebenar.
+
+CARA MENJANA (supaya tidak tamat masa)
+1. Semak alat: \`ffmpeg -version\`. Jika tiada, \`pip install imageio-ffmpeg\` dan guna binari ffmpeg daripadanya.
+2. Lukis latar statik setiap babak sekali sahaja, kemudian lukis elemen bergerak di atasnya untuk setiap bingkai.
+3. Hantar bingkai terus ke ffmpeg melalui paip (stdin rawvideo rgb24) atau render babak demi babak ke fail MP4 berasingan, kemudian sambung (concat) dan gabungkan dengan audio. Jika satu panggilan kod hampir tamat masa, sambung babak seterusnya dalam panggilan berikutnya.
+4. Sebelum memberikan fail, ekstrak 1 bingkai dari tengah setiap babak dan semak sendiri bahawa teks tidak terpotong dan visual sepadan dengan narasi. Betulkan jika perlu.
+5. Berikan fail ${fname}.mp4 untuk dimuat turun, bersama ringkasan pendek setiap babak. Jangan tunjukkan semua kod dalam jawapan.
+
+Jika saya minta pembetulan selepas ini, ubah babak yang diminta sahaja dan jana semula fail MP4.`;
+}
+
 // ---------- UI ----------
 function readForm() {
   const f = {};
@@ -398,7 +448,14 @@ export function initVideo() {
     if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
     const p = parseScript(f.vd_script, f.vd_lang === "en");
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
-    copy(videoPrompt(f, p), "#vd_msg3", `Prompt video disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan anda (ikut urutan) dan ` : ""}MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
+    copy(mp4Prompt(f, p), "#vd_msg3", `Prompt video MP4 disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan (ikut urutan) dan ` : ""}fail MP3 ElevenLabs, tampal dan hantar. Claude akan memberikan fail MP4 untuk dimuat turun.`);
+  };
+  $("#vd_copyArt").onclick = () => {
+    const f = readForm();
+    if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
+    const p = parseScript(f.vd_script, f.vd_lang === "en");
+    if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
+    copy(videoPrompt(f, p), "#vd_msg3", `Prompt Artifact disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan anda (ikut urutan) dan ` : ""}MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
   };
   $("#vd_reset").onclick = (e) => {
     const b = e.currentTarget;
