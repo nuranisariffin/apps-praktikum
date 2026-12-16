@@ -102,6 +102,54 @@ export function parseLen(t) {
 }
 const lenSecs = (f) => (f.vd_len === "custom" ? parseLen(f.vd_lenC) : Number(f.vd_len));
 
+// Reference pictures (optional): shrunk JPEG data URLs in localStorage, only used to write instructions;
+// the teacher attaches the same pictures in Claude.
+const REFKEY = "rph_video_refs";
+const ROLES = [["watak", "Watak"], ["gaya", "Gaya & warna"], ["latar", "Latar / tempat"], ["objek", "Objek / prop"]];
+const refs = () => { try { return JSON.parse(localStorage.getItem(REFKEY) || "[]"); } catch { return []; } };
+const saveRefs = (a) => { try { localStorage.setItem(REFKEY, JSON.stringify(a)); return true; } catch { return false; } };
+function shrink(file, max = 640) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("bad image")); };
+    img.src = url;
+  });
+}
+function refPrompt() {
+  const a = refs(); if (!a.length) return "";
+  const what = { watak: "tiru rupa watak (bentuk badan, wajah, pakaian, tudung/rambut, warna) dan kekalkan rupa ini dalam semua babak", gaya: "tiru gaya lukisan, palet warna, ketebalan garis dan tekstur", latar: "jadikan latar/tempat dalam video seperti gambar ini", objek: "lukis objek/prop ini dengan bentuk dan warna yang sama" };
+  return `\nGAMBAR RUJUKAN (saya lampirkan ${a.length} gambar bersama prompt ini, ikut urutan)
+${a.map((r, i) => `- Gambar ${i + 1} (${(ROLES.find((x) => x[0] === r.role) || ROLES[0])[1]}${r.name ? `: ${r.name}` : ""}): ${what[r.role] || what.watak}.${r.note ? ` Catatan: ${r.note}` : ""}`).join("\n")}
+- Lukis semula dengan kod (SVG/CSS/canvas) dalam gaya yang dipilih; jangan benamkan gambar itu sendiri ke dalam HTML. Jika gambar tidak dilampirkan, abaikan bahagian ini.
+`;
+}
+function renderRefs() {
+  const box = $("#vd_refs"); if (!box) return;
+  box.innerHTML = refs().map((r, i) => `<div class="vd-rf" data-i="${i}"><img src="${r.src}" alt=""><b>Gambar ${i + 1}</b>
+    <select data-k="role">${ROLES.map(([v, l]) => `<option value="${v}"${v === r.role ? " selected" : ""}>${l}</option>`).join("")}</select>
+    <input data-k="note" placeholder="Catatan (pilihan)" value="${esc(r.note || "")}"><button type="button" class="pink" data-del>Buang</button></div>`).join("");
+  const sum = $(".vd-ref summary b"); if (sum) sum.textContent = refs().length ? `🖼 Gambar rujukan (${refs().length})` : "🖼 Gambar rujukan (pilihan)";
+}
+function initRefs() {
+  const inp = $("#vd_refIn"); if (!inp) return;
+  inp.onchange = async () => {
+    const a = refs();
+    for (const f of [...inp.files]) {
+      if (a.length >= 3) { setMsg("#vd_msg3", "Maksimum 3 gambar rujukan.", "err"); break; }
+      try { a.push({ src: await shrink(f), name: f.name.replace(/\.[^.]+$/, "").slice(0, 40), role: a.length ? "gaya" : "watak", note: "" }); } catch { setMsg("#vd_msg3", "Fail ini bukan gambar yang boleh dibaca.", "err"); }
+    }
+    if (!saveRefs(a)) setMsg("#vd_msg3", "Ruang storan penuh. Buang satu gambar dahulu.", "err");
+    inp.value = ""; renderRefs();
+  };
+  $("#vd_refs").addEventListener("change", (e) => { const c = e.target.closest(".vd-rf"); if (!c) return; const a = refs(); a[+c.dataset.i][e.target.dataset.k] = e.target.value; saveRefs(a); });
+  $("#vd_refs").addEventListener("input", (e) => { if (e.target.dataset.k !== "note") return; const c = e.target.closest(".vd-rf"); const a = refs(); a[+c.dataset.i].note = e.target.value; saveRefs(a); });
+  $("#vd_refs").addEventListener("click", (e) => { if (!e.target.closest("[data-del]")) return; const a = refs(); a.splice(+e.target.closest(".vd-rf").dataset.i, 1); saveRefs(a); renderRefs(); });
+  renderRefs();
+}
+
 // ---------- step 1: script prompt ----------
 function scriptPrompt(f) {
   const en = f.vd_lang === "en";
@@ -217,7 +265,7 @@ MAKLUMAT VIDEO
 GAYA ANIMASI: ${st.n}
 ${st.tech}
 ${st.simple ? `(Ini versi ringkas yang boleh dibina dalam pelayar web; tidak perlu sama seperti render 3D/foto sebenar, tetapi pastikan rupa ${st.n} jelas dan kemas.)\n` : ""}Kekalkan gaya, palet warna dan rupa watak yang SAMA dalam semua babak.
-${f.vd_char ? `\nWATAK UTAMA (muncul dalam kebanyakan babak, rupa konsisten): ${f.vd_char}\n` : ""}
+${refPrompt()}${f.vd_char ? `\nWATAK UTAMA (muncul dalam kebanyakan babak, rupa konsisten): ${f.vd_char}\n` : ""}
 BABAK (masa dalam saat dari mula audio)
 ${scenes}
 
@@ -320,6 +368,7 @@ export function initVideo() {
   $("#vd_ratio").innerHTML = RATIOS.map(([r, l]) => `<option value="${r}">${l}</option>`).join("");
   for (const id of FIELDS) { const e = $("#" + id); if (e && st[id] != null) e.value = st[id]; }
   initPicker();
+  initRefs();
   const lenC = () => { $("#vd_lenC").hidden = $("#vd_len").value !== "custom"; };
   $("#vd_len").addEventListener("change", () => { lenC(); if (!$("#vd_lenC").hidden) $("#vd_lenC").focus(); });
   lenC();
@@ -342,7 +391,7 @@ export function initVideo() {
     if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
     const p = parseScript(f.vd_script, f.vd_lang === "en");
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
-    copy(videoPrompt(f, p), "#vd_msg3", "Prompt video disalin. Buka chat baharu di claude.ai, lampirkan MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.");
+    copy(videoPrompt(f, p), "#vd_msg3", `Prompt video disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan anda (ikut urutan) dan ` : ""}MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
   };
   $("#vd_reset").onclick = (e) => {
     const b = e.currentTarget;
