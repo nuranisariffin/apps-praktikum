@@ -40,7 +40,7 @@ export const STYLES = [
   { id: "pixel", n: "Pixel Art", e: "👾",
     d: "Gaya permainan video 8-bit: piksel besar, warna terhad, gerak berlangkah.",
     de: "8-bit video game look: chunky pixels, limited palette, stepped movement.",
-    tech: "Lukis pada <canvas> beresolusi rendah (cth. 320×180, atau 180×320 untuk menegak) dan besarkan dengan CSS image-rendering: pixelated. Palet terhad 16 warna, sprite watak dibina daripada tatasusunan piksel, animasi 2–4 bingkai, teks guna fon piksel (lukis sendiri atau monospace tebal). Peralihan babak: kesan 'tirai piksel'.",
+    tech: "Lukis pada <canvas> beresolusi rendah (cth. 320×180, atau 180×320 untuk menegak) dan besarkan dengan CSS image-rendering: pixelated (jika video MP4: lukis pada kanvas kecil luar skrin, kemudian drawImage ke kanvas besar dengan imageSmoothingEnabled = false). Palet terhad 16 warna, sprite watak dibina daripada tatasusunan piksel, animasi 2–4 bingkai, teks guna fon piksel (lukis sendiri atau monospace tebal). Peralihan babak: kesan 'tirai piksel'.",
     th: svg(`<rect width="160" height="100" fill="#3b5dc9"/>${pix(["....W.......W.....W....", "..W.....W.......W....W."], { W: "#a7f0ff" }, 6, 6, 6)}<rect y="80" width="160" height="20" fill="#38b764"/><rect y="80" width="160" height="5" fill="#a7f070"/>${pix(PIX_GIRL, { H: "#ff77a8", S: "#ffcd75", E: "#1a1c2c", M: "#b13e53", B: "#41a6f6" }, 44, 28, 4)}${pix(PIX_PLANT, { L: "#a7f070", T: "#257179", P: "#b13e53" }, 108, 52, 4)}<rect x="96" y="12" width="52" height="22" fill="#1a1c2c"/><rect x="99" y="15" width="46" height="16" fill="#333c57"/><text x="122" y="29" font-family="Courier New,monospace" font-weight="900" font-size="13" fill="#f4f4f4" text-anchor="middle">ABC</text>`) },
   { id: "flat", n: "Flat Vector", e: "🔷",
     d: "Grafik rata moden (motion graphics): bentuk geometri bersih, ikon, tiada garis luar.",
@@ -90,7 +90,7 @@ addDict(DICT);
 
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
-const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub", "vd_out"];
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
 
 // Video length: preset seconds or typed ("50", "50 saat", "1:20", "2 minit", "1.5 min").
 export function parseLen(t) {
@@ -245,7 +245,7 @@ function videoPrompt(f, p) {
   const k = actual && p.total ? actual / p.total : 1;
   const ratio = f.vd_ratio || "16:9";
   const [W, H] = ratio === "9:16" ? [1080, 1920] : ratio === "1:1" ? [1080, 1080] : [1920, 1080];
-  const rec = f.vd_out === "webm";
+  const rec = true;
   const scenes = p.scenes.map((s) => {
     const a = s.start * k, b = (s.start + s.dur) * k;
     return `BABAK ${s.no}${s.name ? ` – ${s.name}` : ""} | ${a.toFixed(1)}s – ${b.toFixed(1)}s
@@ -277,9 +277,16 @@ AUDIO DAN PENYEGERAKAN
 
 KAWALAN
 - Butang Main/Jeda, Mula semula, bar kemajuan boleh diklik untuk anjak, paparan masa, butang Skrin Penuh.
-- Butang "🎥 Mod Rakam": sembunyikan semua kawalan dan kursor, kira detik 3-2-1 di skrin, kemudian mainkan dari mula; selepas tamat, kawalan muncul semula. Ini untuk saya rakam skrin.
+- Butang "🎥 Mod Rakam": sembunyikan semua kawalan dan kursor, kira detik 3-2-1 di skrin, kemudian mainkan dari mula; selepas tamat, kawalan muncul semula. Ini pilihan sandaran jika muat turun MP4 tidak berfungsi.
 ${f.vd_sub === "no" ? "- Tiada sari kata narasi di skrin (hanya TEKS SKRIN setiap babak)." : "- Sari kata: paparkan narasi babak semasa sebagai sari kata di bahagian bawah (2 baris maksimum, ayat demi ayat ikut masa anggaran dalam babak), mudah dibaca, boleh dihidupkan/dimatikan dengan butang CC."}
-${rec ? `- Butang "⬇ Muat turun video (.webm)": lukis semua animasi pada satu <canvas> ${W}×${H} supaya boleh dirakam. Gunakan canvas.captureStream(30) + audio melalui AudioContext.createMediaElementSource → MediaStreamDestination, gabungkan trek, rakam dengan MediaRecorder (video/webm; codecs=vp9,opus, atau vp8,opus jika tiada), main dari mula hingga tamat, kemudian muat turun fail .webm. Tunjukkan peratus kemajuan semasa merakam.
+${rec ? `
+FAIL VIDEO MP4 (WAJIB)
+- Lukis SEMUA visual, teks skrin dan sari kata pada satu <canvas> ${W}×${H} (Canvas 2D; untuk gaya three.js guna kanvas WebGL renderer itu dan lukis teks pada kanvas 2D yang menggabungkan kedua-duanya). Jangan guna elemen SVG/HTML untuk kandungan video, kerana hanya kanvas boleh dirakam. (Laluan SVG boleh dilukis dengan new Path2D("M…"), tekstur dengan corak/hingar yang dijana sekali.) Kanvas diskala dengan CSS supaya muat skrin.
+- Butang "⬇ Muat turun MP4": stream = canvas.captureStream(30); audio melalui AudioContext.createMediaElementSource(audio) → createMediaStreamDestination() (dan juga ke destination supaya boleh didengar); gabungkan trek video + audio dalam satu MediaStream.
+- Pilih format dengan MediaRecorder.isTypeSupported, ikut urutan: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,opus", "video/mp4;codecs=avc1,opus", "video/mp4", kemudian "video/webm;codecs=vp9,opus", "video/webm". Gunakan videoBitsPerSecond 8000000. Nama fail ikut tajuk video, sambungan .mp4 (atau .webm jika MP4 tidak disokong, dan beritahu saya dengan mesej jelas supaya guna Chrome/Edge terkini atau Safari).
+- Semasa merakam: main dari 0 hingga tamat audio dalam masa sebenar, tunjukkan "Merakam… n%" di luar kanvas, lumpuhkan butang lain, kemudian hentikan perakam 0.3 saat selepas tamat.
+- Selepas siap: muat turun automatik melalui <a download> dengan URL.createObjectURL(blob), DAN paparkan elemen <video controls> hasil rakaman di bawah kanvas bersama pautan "⬇ Simpan video" (sebagai cadangan jika muat turun disekat: tekan kanan → Save video as).
+- Jika tiada audio dimuatkan, rakam video senyap ikut jam dalaman.
 ` : ""}
 KUALITI
 - Setiap babak ada pergerakan berterusan (bukan gambar pegun): elemen masuk satu demi satu, objek bergerak, penekanan pada kata kunci ketika ia disebut.
