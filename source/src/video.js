@@ -1,0 +1,344 @@
+// Video Animasi: (1) prompt for an ElevenLabs-ready narration script, (2) paste the script back,
+// (3) choose an animation style and build a prompt so Claude makes an animated HTML video synced to the MP3.
+import DSKP from "./dskp.json";
+import { addDict } from "./i18n.js";
+
+const KEY = "rph_video";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+
+// ---------- animation styles (from the user's list; Claymation, 3D and Toy Bricks dropped: a web page can't render them well) ----------
+// Each preview is the same scene (a teacher in a hijab, a plant and a board) drawn in that style, so the styles are easy to compare.
+// SVG ids are prefixed per style because all previews share one document.
+const girl = (o) => {
+  const k = o.k || "#2b2b2b", w = o.sw ?? 2, st = w ? ` stroke="${k}" stroke-width="${w}" stroke-linejoin="round"` : "";
+  const eyes = o.eyes === "anime"
+    ? `<ellipse cx="-5" cy="1" rx="3" ry="4.2" fill="${o.iris || "#5b3a8c"}"/><ellipse cx="5" cy="1" rx="3" ry="4.2" fill="${o.iris || "#5b3a8c"}"/><circle cx="-4" cy="-0.6" r="1.3" fill="#fff"/><circle cx="6" cy="-0.6" r="1.3" fill="#fff"/><path d="M-9 -4l4-1.4M9 -4l-4-1.4" stroke="${k}" stroke-width="1.2"/>`
+    : o.eyes === "line" ? `<path d="M-7 1q2-2 4 0M3 1q2-2 4 0" stroke="${k}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="-4.5" cy="1" r="${o.er || 1.8}" fill="${k}"/><circle cx="4.5" cy="1" r="${o.er || 1.8}" fill="${k}"/>`;
+  return `<g transform="translate(${o.x} ${o.y}) scale(${o.s || 1})">
+<path d="M-26 62Q-25 31 0 29Q25 31 26 62Z" fill="${o.shirt}"${st}/>
+<path d="M-17 3Q-19-22 0-22Q19-22 17 3Q21 24 0 32Q-21 24-17 3Z" fill="${o.hijab}"${st}/>
+<ellipse cx="0" cy="1" rx="11" ry="13" fill="${o.skin}"${st}/>
+<path d="M-12-5Q0-17 12-5Q12-15 0-16Q-12-15-12-5Z" fill="${o.hijab}"${st}/>
+${eyes}${o.blush ? `<ellipse cx="-7" cy="6" rx="2.6" ry="1.4" fill="#f59ab0" opacity=".7"/><ellipse cx="7" cy="6" rx="2.6" ry="1.4" fill="#f59ab0" opacity=".7"/>` : ""}
+<path d="M-4 7.5Q0 ${o.smile ? 12 : 10} 4 7.5" stroke="${k}" stroke-width="1.5" fill="${o.smile ? "#fff" : "none"}" stroke-linecap="round"/>
+${o.extra || ""}</g>`;
+};
+const svg = (body) => `<svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg" role="img">${body}</svg>`;
+const pix = (rows, pal, x0, y0, s) => rows.map((r, y) => [...r].map((c, x) => pal[c] ? `<rect x="${x0 + x * s}" y="${y0 + y * s}" width="${s}" height="${s}" fill="${pal[c]}"/>` : "").join("")).join("");
+const PIX_GIRL = ["....HHHHHH....", "..HHHHHHHHHH..", ".HHHHHHHHHHHH.", ".HHSSSSSSSSHH.", ".HHSESSSSESHH.", ".HHSSSSSSSSHH.", ".HHSSSMMSSSHH.", ".HHHSSSSSSHHH.", "..HHHHHHHHHH..", ".BBBBBBBBBBBB.", "BBBBBBBBBBBBBB", "BBSBBBBBBBBSBB", "BBSBBBBBBBBSBB"];
+const PIX_PLANT = ["..LL..", ".LLLL.", "LL.LLL", ".LLL..", "..T...", "PPPPPP", ".PPPP."];
+
+export const STYLES = [
+  { id: "anime", n: "Anime", e: "🌸",
+    d: "Gaya anime Jepun: mata besar bersinar, cel-shading, langit gradien, garis laju dan kilauan.",
+    de: "Japanese anime look: big shiny eyes, cel shading, gradient skies, speed lines and sparkles.",
+    tech: "SVG/CSS gaya anime: cel-shading dua tona (warna asas + bayang tajam tanpa gradien pada kulit/baju), garis luar nipis, mata besar dengan pantulan cahaya, latar langit gradien dengan awan, garis laju (speed lines) dan kilauan bintang untuk penekanan. Peralihan babak: sapuan cahaya atau zoom laju.",
+    th: svg(`<defs><linearGradient id="an-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9ff"/><stop offset="1" stop-color="#ffd6e8"/></linearGradient></defs><rect width="160" height="100" fill="url(#an-sky)"/><g fill="#fff" opacity=".9"><ellipse cx="120" cy="22" rx="22" ry="8"/><ellipse cx="134" cy="17" rx="12" ry="7"/></g><g stroke="#fff" stroke-width="1.2" opacity=".7"><path d="M0 40h34M0 52h22M0 64h30"/></g><path d="M0 84h160v16H0z" fill="#7fc98f"/>${girl({ x: 62, y: 44, s: 1.25, skin: "#ffe3d3", hijab: "#ff8fb8", shirt: "#8fd3c9", k: "#3a2340", sw: 1.2, eyes: "anime", blush: 1, extra: `<path d="M-17 3Q-15 20 0 26" stroke="#d86b95" stroke-width="3" fill="none" opacity=".6"/>` })}<g fill="#fff"><path d="M118 52l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/><path d="M136 70l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/></g>`) },
+  { id: "pixel", n: "Pixel Art", e: "👾",
+    d: "Gaya permainan video 8-bit: piksel besar, warna terhad, gerak berlangkah.",
+    de: "8-bit video game look: chunky pixels, limited palette, stepped movement.",
+    tech: "Lukis pada <canvas> beresolusi rendah (cth. 320×180, atau 180×320 untuk menegak) dan besarkan dengan CSS image-rendering: pixelated. Palet terhad 16 warna, sprite watak dibina daripada tatasusunan piksel, animasi 2–4 bingkai, teks guna fon piksel (lukis sendiri atau monospace tebal). Peralihan babak: kesan 'tirai piksel'.",
+    th: svg(`<rect width="160" height="100" fill="#3b5dc9"/>${pix(["....W.......W.....W....", "..W.....W.......W....W."], { W: "#a7f0ff" }, 6, 6, 6)}<rect y="80" width="160" height="20" fill="#38b764"/><rect y="80" width="160" height="5" fill="#a7f070"/>${pix(PIX_GIRL, { H: "#ff77a8", S: "#ffcd75", E: "#1a1c2c", M: "#b13e53", B: "#41a6f6" }, 44, 28, 4)}${pix(PIX_PLANT, { L: "#a7f070", T: "#257179", P: "#b13e53" }, 108, 52, 4)}<rect x="96" y="12" width="52" height="22" fill="#1a1c2c"/><rect x="99" y="15" width="46" height="16" fill="#333c57"/><text x="122" y="29" font-family="Courier New,monospace" font-weight="900" font-size="13" fill="#f4f4f4" text-anchor="middle">ABC</text>`) },
+  { id: "flat", n: "Flat Vector", e: "🔷",
+    d: "Grafik rata moden (motion graphics): bentuk geometri bersih, ikon, tiada garis luar.",
+    de: "Modern flat motion graphics: clean geometric shapes, icons, no outlines.",
+    tech: "SVG rata (flat design): bentuk geometri bersih tanpa garis luar dan tanpa tekstur, palet 4–5 warna harmoni, ikon ringkas, infografik (anak panah, carta, label). Animasi licin dengan easing (cubic-bezier), elemen masuk satu demi satu (stagger), skala dan gelongsor.",
+    th: svg(`<rect width="160" height="100" fill="#eaf4f4"/><circle cx="130" cy="20" r="34" fill="#cde8e5"/><rect x="92" y="18" width="56" height="44" rx="6" fill="#264653"/><rect x="100" y="44" width="8" height="12" fill="#e9c46a"/><rect x="112" y="36" width="8" height="20" fill="#f4a261"/><rect x="124" y="28" width="8" height="28" fill="#2a9d8f"/><rect x="136" y="40" width="6" height="16" fill="#e76f51"/>${girl({ x: 52, y: 40, s: 1.2, skin: "#f2c7a5", hijab: "#e76f51", shirt: "#2a9d8f", k: "#264653", sw: 0, er: 1.6 })}<rect x="0" y="88" width="160" height="12" fill="#264653"/><circle cx="20" cy="76" r="9" fill="#e9c46a"/><path d="M20 70v12M14 76h12" stroke="#fff" stroke-width="2.4"/>`) },
+  { id: "comic", n: "Comic Book", e: "💥",
+    d: "Gaya buku komik: garis hitam tebal, titik halftone, panel, belon kata dan 'POW!'.",
+    de: "Comic book look: thick black lines, halftone dots, panels, speech bubbles and 'POW!'.",
+    tech: "SVG gaya komik: garis luar hitam tebal, corak titik halftone (SVG pattern) pada latar, babak dalam panel bersempadan, belon kata untuk teks skrin, kesan bunyi bergaya (cth. 'WAH!', 'TAHUKAH?') dengan bintang letupan. Peralihan: panel baharu 'dihempas' masuk dengan sedikit goncang.",
+    th: svg(`<defs><pattern id="cm-ht" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.7" fill="#f6b8b8"/></pattern><pattern id="cm-ht2" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#9fd3f5"/></pattern></defs><rect width="160" height="100" fill="#111"/><rect x="4" y="4" width="92" height="92" fill="url(#cm-ht)"/><rect x="4" y="4" width="92" height="92" fill="none" stroke="#111" stroke-width="4"/><rect x="100" y="4" width="56" height="92" fill="#fff3a6"/><rect x="100" y="4" width="56" height="92" fill="url(#cm-ht2)" opacity=".5"/>${girl({ x: 50, y: 48, s: 1.25, skin: "#ffd9b8", hijab: "#2f6fd8", shirt: "#ffd23f", k: "#111", sw: 3, smile: 1 })}<path d="M10 10h56v20H30l-8 8 2-8H10z" fill="#fff" stroke="#111" stroke-width="2.5"/><text x="38" y="24" font-family="Impact,Arial Black,sans-serif" font-size="9" text-anchor="middle">TAHUKAH?</text><path d="M128 30l6 12 13-3-8 11 8 10-13-2-4 13-5-12-13 3 8-11-8-10 13 2z" fill="#ef233c" stroke="#111" stroke-width="2.5"/><text x="128" y="55" font-family="Impact,Arial Black,sans-serif" font-size="9" fill="#fff" stroke="#111" stroke-width=".6" text-anchor="middle">WAH!</text>`) },
+  { id: "cartoon", n: "Cartoon", e: "🎨",
+    d: "Kartun 2D ceria: garis luar tebal, warna terang, watak melantun dan ekspresif.",
+    de: "Cheerful 2D cartoon: bold outlines, bright colours, bouncy expressive characters.",
+    tech: "SVG kartun 2D: garis luar tebal, warna terang tepu, watak ekspresif (mata, mulut berubah ikut emosi), gerak melantun (bounce), squash-and-stretch, prop yang muncul dengan 'pop'. Latar ringkas berwarna dengan bentuk awan/bukit.",
+    th: svg(`<rect width="160" height="100" fill="#7fd1f7"/><circle cx="136" cy="18" r="11" fill="#ffd23f" stroke="#222" stroke-width="2.5"/><g stroke="#222" stroke-width="2.5" fill="#fff"><path d="M20 22q4-10 14-6q8-6 14 2q8 0 6 8H20q-6-2 0-4z"/></g><path d="M0 80q40-18 80 0t80 0v20H0z" fill="#8bd17c" stroke="#222" stroke-width="2.5"/>${girl({ x: 66, y: 42, s: 1.25, skin: "#ffd6b5", hijab: "#ff6fa1", shirt: "#ffcf3f", k: "#222", sw: 2.6, er: 2.3, smile: 1, blush: 1 })}<g stroke="#222" stroke-width="2.5"><path d="M118 82V62" fill="none"/><circle cx="118" cy="56" r="9" fill="#ff8c42"/><circle cx="118" cy="56" r="4" fill="#ffd23f"/></g><path d="M100 36l4 4M104 30l6 2" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>`) },
+  { id: "lowpoly", n: "Retro Low Poly", e: "🔺",
+    d: "3D poligon rendah gaya konsol lama: permukaan bersegi, warna rata, rasa nostalgia.",
+    de: "Low-poly 3D like old consoles: faceted surfaces, flat colours, nostalgic feel.",
+    tech: "three.js (r128 dari https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js): geometri poligon rendah (bilangan segmen kecil), MeshLambertMaterial atau MeshStandardMaterial dengan flatShading: true, palet retro terhad, kabus (fog) berwarna, sedikit jitter piksel pada kamera untuk rasa konsol lama. Pokok, bukit dan objek bersegi; watak dibina daripada bentuk bersegi ringkas. Teks skrin sebagai lapisan HTML.",
+    th: svg(`<defs><linearGradient id="lp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9e6d"/><stop offset="1" stop-color="#ffd7a8"/></linearGradient></defs><rect width="160" height="100" fill="url(#lp-sky)"/><path d="M0 74L34 30l26 26 30-40 40 36 30-22v44H0z" fill="#6b5ca5"/><path d="M34 30l26 26-30 18zM90 16l40 36-28 22zM130 52l30-22v24z" fill="#4b3f80"/><path d="M0 100V78l50-10 60 8 50-8v32z" fill="#3fa37a"/><path d="M50 68l60 8-40 24zM110 76l50-8v32z" fill="#2e7f5f"/><g><path d="M124 80l12-34 12 34z" fill="#2d8f5f"/><path d="M136 46l12 34h-12z" fill="#1f6b47"/><path d="M134 80h4v8h-4z" fill="#6b3f2a"/></g><g><path d="M40 88l14-30 14 30z" fill="#4fa3c7"/><path d="M54 58l14 30H54z" fill="#3a7fa0"/><path d="M42 50l12-16 12 16-12 12z" fill="#ff7aa8"/><path d="M54 34l12 16-12 12z" fill="#d95b88"/><path d="M47 49l7-7 7 7-7 7z" fill="#f2c7a5"/><path d="M54 42l7 7-7 7z" fill="#d9a884"/></g>`) },
+  { id: "story", n: "Storybook", e: "📖",
+    d: "Ilustrasi buku cerita: tekstur cat air, warna pastel lembut, teks bergaya buku.",
+    de: "Storybook illustration: watercolour texture, soft pastels, book-style text.",
+    tech: "SVG ilustrasi buku cerita: warna pastel lembut dengan tekstur cat air (penapis feTurbulence + feDisplacementMap + kelegapan berlapis, tepi bertompok), latar kertas krim bertekstur, garis luar pensel halus, teks skrin fon serif (Georgia). Animasi perlahan dan tenang: daun bergoyang, awan bergerak, peralihan babak seperti selak halaman.",
+    th: svg(`<defs><filter id="sb-wc" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><filter id="sb-paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .08 0"/></filter></defs><rect width="160" height="100" fill="#fbf3e2"/><rect width="160" height="100" filter="url(#sb-paper)"/><g filter="url(#sb-wc)" opacity=".85"><circle cx="128" cy="22" r="13" fill="#f9d77e"/><path d="M0 72q40-22 80-6t80-8v42H0z" fill="#b9dcae"/><path d="M110 74V50q10-16 20 0v24z" fill="#9cc79a"/><ellipse cx="120" cy="44" rx="16" ry="14" fill="#a8d5a2"/></g><g filter="url(#sb-wc)">${girl({ x: 58, y: 44, s: 1.2, skin: "#f6d5bf", hijab: "#e9a6b8", shirt: "#a9c6e8", k: "#7a6458", sw: 1, eyes: "line", blush: 1 })}</g><g opacity=".9"><path d="M38 84q10-6 20 0q10-6 20 0v4q-10-5-20 0q-10-5-20 0z" fill="#fff" stroke="#7a6458" stroke-width="1"/></g><text x="80" y="96" font-family="Georgia,serif" font-style="italic" font-size="7" fill="#7a6458" text-anchor="middle">Pada suatu hari…</text>`) },
+];
+
+const RATIOS = [["16:9", "16:9 Melintang (YouTube, kelas)"], ["9:16", "9:16 Menegak (TikTok, Reels, Shorts)"], ["1:1", "1:1 Segi empat"]];
+
+const DICT = {
+  "Video Animasi": "Animated Video", "🎬 Video Animasi": "🎬 Animated Video",
+  "Bina video animasi PdP dalam 3 langkah: skrip suara (ElevenLabs), kemudian animasi oleh Claude yang ikut masa audio.": "Make a lesson animation in 3 steps: a voice script (ElevenLabs), then an animation by Claude that follows the audio timing.",
+  "Skrip suara": "Voice script", "Tampal skrip": "Paste the script", "Gaya & prompt video": "Style & video prompt",
+  "Pilih dari DSKP (pilihan)": "Pick from the DSKP (optional)", "Masukkan ke borang": "Fill the form",
+  "Mata Pelajaran": "Subject", "Tahun / Tingkatan": "Year / Form", "Topik": "Topic", "Standard Kandungan": "Content standard",
+  "SK / SP (pilihan)": "Content / learning standards (optional)", "Objektif / mesej utama (pilihan)": "Objective / key message (optional)",
+  "Bahasa narasi": "Narration language", "Tempoh video": "Video length", "Tujuan video": "Purpose of the video",
+  "Gaya suara narator": "Narrator voice style", "Model ElevenLabs": "ElevenLabs model", "Maklumat tambahan (pilihan)": "Extra details (optional)",
+  "Salin prompt skrip": "Copy script prompt", "Tampal skrip daripada Claude di sini": "Paste Claude's script here",
+  "Semak babak": "Check scenes", "Salin teks untuk ElevenLabs": "Copy text for ElevenLabs",
+  "Tempoh audio sebenar (pilihan)": "Actual audio length (optional)", "Gaya animasi": "Animation style",
+  "Nisbah skrin": "Aspect ratio", "Watak utama (pilihan)": "Main character (optional)", "Sari kata di skrin": "On-screen subtitles",
+  "Salin prompt video": "Copy video prompt", "versi ringkas": "simplified", "Mula semula": "Start over",
+};
+addDict(DICT);
+
+const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub", "vd_out"];
+
+// ---------- step 1: script prompt ----------
+function scriptPrompt(f) {
+  const en = f.vd_lang === "en";
+  const v3 = f.vd_model === "v3";
+  const secs = Number(f.vd_len) || 90;
+  const words = Math.round(secs * (en ? 2.4 : 2.2));
+  const scenes = Math.max(3, Math.min(14, Math.round(secs / 12)));
+  const tagRule = v3
+    ? `- Model ElevenLabs: Eleven v3 atau lebih baharu. Gunakan "audio tags" dalam kurungan siku (dalam Bahasa Inggeris) untuk emosi dan jeda, contohnya [cheerfully], [curious], [excited], [whispers], [short pause], [pause]. Jangan guna tag SSML <break>. Gunakan elipsis (...) untuk jeda semula jadi. Jangan berlebihan: 1–2 tag setiap babak.`
+    : `- Model ElevenLabs: Multilingual v2 / Flash / Turbo. Gunakan tag jeda <break time="0.6s" /> (maksimum 3s) di antara idea dan selepas soalan kepada murid. Jangan guna tag lain selain <break>.`;
+  return `Anda penulis skrip video pendidikan dan guru berpengalaman di Malaysia. Tulis skrip narasi untuk video animasi PdP yang akan disuarakan dengan ElevenLabs (text-to-speech).
+
+MAKLUMAT PdP
+- Mata pelajaran: ${f.vd_mp || "-"}
+- Tahun / Tingkatan: ${f.vd_tahun || "-"}
+- Topik: ${f.vd_topik || "-"}
+${f.vd_sksp ? `- Standard Kandungan / Standard Pembelajaran (ikut tepat, jangan reka isi di luar SP ini):\n${f.vd_sksp.split("\n").map((l) => "  " + l).join("\n")}\n` : ""}${f.vd_obj ? `- Objektif / mesej utama: ${f.vd_obj}\n` : ""}- Tujuan video: ${f.vd_purpose || "Penerangan konsep"}
+- Bahasa narasi: ${en ? "English (British/Malaysian English, simple words suited to the pupils' level)" : "Bahasa Melayu baku, mesra murid, sesuai dengan tahap umur murid"}
+- Tempoh sasaran: kira-kira ${secs} saat (lebih kurang ${words} patah perkataan narasi), ${scenes} babak
+- Gaya suara narator: ${f.vd_voice || "Guru yang mesra dan bersemangat"}
+${f.vd_extra ? `- Maklumat tambahan: ${f.vd_extra}\n` : ""}
+PERATURAN NARASI (supaya ElevenLabs menyebut dengan betul)
+- Ayat pendek (maksimum 15–18 patah perkataan), satu idea setiap ayat.
+- Tulis nombor, simbol, unit dan singkatan dalam perkataan seperti yang patut disebut (cth. "dua puluh lima peratus", "sentimeter padu", "K-P-M"), kecuali dalam TEKS SKRIN.
+- Elakkan perkataan yang mudah tersalah sebut; jika perlu, tulis ejaan sebutan dalam kurungan selepas perkataan itu hanya dalam bahagian SKRIP VIDEO, dan gunakan ejaan sebutan itu dalam TEKS UNTUK ELEVENLABS.
+${tagRule}
+- Mulakan dengan cangkuk yang menarik (soalan atau situasi harian murid), akhiri dengan rumusan dan satu soalan refleksi.
+- Isi mesti tepat dari segi fakta dan sesuai dengan DSKP. Jangan reka fakta.
+
+FORMAT JAWAPAN (ikut tepat, tanpa penerangan lain, jangan guna Canvas/Artifact)
+
+=== SKRIP VIDEO ===
+Tajuk: <tajuk video>
+
+[BABAK 1] <tajuk babak> | <anggaran mula>–<anggaran tamat> (cth. 0:00–0:12)
+VISUAL: <apa yang dipaparkan dan bergerak di skrin, cukup terperinci untuk animator>
+TEKS SKRIN: <teks pendek di skrin, maksimum 8 patah perkataan, atau "-">
+NARASI: <narasi babak ini, sama tepat dengan teks ElevenLabs termasuk tag>
+
+[BABAK 2] ...
+(teruskan hingga babak terakhir)
+
+=== TEKS UNTUK ELEVENLABS ===
+<semua NARASI babak 1 hingga akhir disambung mengikut urutan, satu perenggan setiap babak, tanpa label BABAK/VISUAL, sedia untuk ditampal terus ke ElevenLabs>`;
+}
+
+// ---------- step 2: parse script ----------
+const clean = (t) => String(t || "").replace(/<break[^>]*>/gi, " ").replace(/\[[^\]]{1,30}\]/g, " ").replace(/\s+/g, " ").trim();
+const pauseSecs = (t) => [...String(t || "").matchAll(/<break\s+time="([\d.]+)\s*(m?s)"/gi)].reduce((a, m) => a + (m[2].toLowerCase() === "ms" ? m[1] / 1000 : +m[1]), 0)
+  + (String(t || "").match(/\[(short )?pause\]/gi) || []).length * 0.6 + (String(t || "").match(/\.\.\./g) || []).length * 0.3;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const parseTime = (v) => { const m = String(v || "").trim().match(/^(\d+)(?::(\d{1,2}))?$/); return m ? (m[2] != null ? +m[1] * 60 + +m[2] : +m[1]) : 0; };
+
+export function parseScript(raw, en) {
+  const txt = String(raw || "").replace(/\r/g, "").replace(/\*\*/g, "");
+  const elIdx = txt.search(/===\s*(TEKS UNTUK ELEVENLABS|TEXT FOR ELEVENLABS)/i);
+  const body = elIdx >= 0 ? txt.slice(0, elIdx) : txt;
+  const el = elIdx >= 0 ? txt.slice(elIdx).replace(/^.*\n/, "").trim() : "";
+  const title = (body.match(/^\s*(?:Tajuk|Title)\s*:\s*(.+)$/im) || [])[1]?.trim() || "";
+  const parts = body.split(/^\s*#*\s*\[?\s*(?:BABAK|SCENE)\s*(\d+)\s*\]?\s*[:.\-–]?/im);
+  const scenes = [];
+  const grab = (block, re) => { const m = block.match(re); return m ? m[1].trim() : ""; };
+  const LBL = "(?:VISUAL|TEKS SKRIN|ON-SCREEN TEXT|TEKS DI SKRIN|NARASI|NARRATION|NARATOR)";
+  if (parts.length > 2) {
+    for (let i = 1; i < parts.length; i += 2) {
+      const block = parts[i + 1] || "";
+      const head = block.split("\n")[0].trim();
+      const name = head.split("|")[0].replace(/^[\s:–-]+/, "").trim();
+      const re = (l) => new RegExp(`^\\s*(?:${l})\\s*:\\s*([\\s\\S]*?)(?=^\\s*${LBL}\\s*:|$(?![\\s\\S]))`, "im");
+      scenes.push({ no: +parts[i], name, visual: grab(block, re("VISUAL")), text: grab(block, re("TEKS SKRIN|ON-SCREEN TEXT|TEKS DI SKRIN")).replace(/^["“]|["”]$/g, ""),
+        narr: grab(block, re("NARASI|NARRATION|NARATOR")) });
+    }
+  } else {
+    // no scene labels: one scene per paragraph of narration
+    (el || body).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).forEach((p, i) => scenes.push({ no: i + 1, name: "", visual: "", text: "", narr: p }));
+  }
+  const rate = en ? 2.5 : 2.3; // words per second, typical ElevenLabs narration
+  let t = 0;
+  for (const s of scenes) {
+    const w = clean(s.narr).split(" ").filter(Boolean).length;
+    s.dur = Math.max(2, w / rate + pauseSecs(s.narr) + 0.4);
+    s.start = t; t += s.dur;
+  }
+  const elText = el || scenes.map((s) => s.narr).join("\n\n");
+  return { title, scenes, total: t, elText };
+}
+
+// ---------- step 3: video prompt ----------
+function videoPrompt(f, p) {
+  const st = STYLES.find((s) => s.id === f.vd_style) || STYLES[4];
+  const en = f.vd_lang === "en";
+  const actual = parseTime(f.vd_dur);
+  const k = actual && p.total ? actual / p.total : 1;
+  const ratio = f.vd_ratio || "16:9";
+  const [W, H] = ratio === "9:16" ? [1080, 1920] : ratio === "1:1" ? [1080, 1080] : [1920, 1080];
+  const rec = f.vd_out === "webm";
+  const scenes = p.scenes.map((s) => {
+    const a = s.start * k, b = (s.start + s.dur) * k;
+    return `BABAK ${s.no}${s.name ? ` – ${s.name}` : ""} | ${a.toFixed(1)}s – ${b.toFixed(1)}s
+  Visual: ${s.visual || "(cadangkan visual yang sesuai dengan narasi)"}
+  Teks skrin: ${s.text || "-"}
+  Narasi: ${clean(s.narr)}`;
+  }).join("\n\n");
+  return `Bina SATU fail HTML lengkap (HTML + CSS + JavaScript dalam satu fail, sebagai Artifact) yang memainkan video animasi PdP, disegerakkan dengan fail audio narasi MP3 daripada ElevenLabs.
+
+MAKLUMAT VIDEO
+- Tajuk: ${p.title || f.vd_topik || "-"}
+- Mata pelajaran / tahap: ${f.vd_mp || "-"}, ${f.vd_tahun || "-"}
+- Bahasa teks di skrin: ${en ? "English" : "Bahasa Melayu"}
+- Jumlah tempoh: ${(p.total * k).toFixed(1)} saat${actual ? " (ikut tempoh sebenar audio)" : " (anggaran; skala semula ikut tempoh sebenar audio, lihat di bawah)"}
+- Nisbah skrin: ${ratio} (pentas ${W}×${H} piksel, diskala supaya muat tetingkap tanpa herot, latar hitam di luar pentas)
+
+GAYA ANIMASI: ${st.n}
+${st.tech}
+${st.simple ? `(Ini versi ringkas yang boleh dibina dalam pelayar web; tidak perlu sama seperti render 3D/foto sebenar, tetapi pastikan rupa ${st.n} jelas dan kemas.)\n` : ""}Kekalkan gaya, palet warna dan rupa watak yang SAMA dalam semua babak.
+${f.vd_char ? `\nWATAK UTAMA (muncul dalam kebanyakan babak, rupa konsisten): ${f.vd_char}\n` : ""}
+BABAK (masa dalam saat dari mula audio)
+${scenes}
+
+AUDIO DAN PENYEGERAKAN
+- Sediakan butang "🎵 Pilih audio MP3" (input fail, terima .mp3/.wav/.m4a) dan sokong seret-dan-lepas fail ke pentas. Saya akan memilih fail MP3 ElevenLabs saya sendiri. Jika saya melampirkan fail MP3 dalam chat ini dan anda boleh membaca fail, benamkan audio itu sebagai data base64 supaya video terus berbunyi; jika tidak, guna butang ini sahaja.
+- Selepas audio dimuatkan, baca audio.duration dan SKALA semua masa babak secara berkadar (masa_baharu = masa × tempoh_audio / ${(p.total * k).toFixed(1)}), supaya babak terakhir tamat bersama audio.
+- Semua animasi mesti dipacu oleh audio.currentTime (gelung requestAnimationFrame), bukan setTimeout, supaya kekal segerak semasa jeda, main semula atau anjak (seek).
+- Tanpa audio, video masih boleh dimainkan dengan jam dalaman mengikut masa di atas.
+
+KAWALAN
+- Butang Main/Jeda, Mula semula, bar kemajuan boleh diklik untuk anjak, paparan masa, butang Skrin Penuh.
+- Butang "🎥 Mod Rakam": sembunyikan semua kawalan dan kursor, kira detik 3-2-1 di skrin, kemudian mainkan dari mula; selepas tamat, kawalan muncul semula. Ini untuk saya rakam skrin.
+${f.vd_sub === "no" ? "- Tiada sari kata narasi di skrin (hanya TEKS SKRIN setiap babak)." : "- Sari kata: paparkan narasi babak semasa sebagai sari kata di bahagian bawah (2 baris maksimum, ayat demi ayat ikut masa anggaran dalam babak), mudah dibaca, boleh dihidupkan/dimatikan dengan butang CC."}
+${rec ? `- Butang "⬇ Muat turun video (.webm)": lukis semua animasi pada satu <canvas> ${W}×${H} supaya boleh dirakam. Gunakan canvas.captureStream(30) + audio melalui AudioContext.createMediaElementSource → MediaStreamDestination, gabungkan trek, rakam dengan MediaRecorder (video/webm; codecs=vp9,opus, atau vp8,opus jika tiada), main dari mula hingga tamat, kemudian muat turun fail .webm. Tunjukkan peratus kemajuan semasa merakam.
+` : ""}
+KUALITI
+- Setiap babak ada pergerakan berterusan (bukan gambar pegun): elemen masuk satu demi satu, objek bergerak, penekanan pada kata kunci ketika ia disebut.
+- Peralihan antara babak yang licin (0.4–0.8 saat) dan sesuai dengan gaya ${st.n}.
+- Teks skrin besar dan jelas (sekurang-kurangnya 48px pada pentas ${W}×${H}), kontras tinggi, tidak bertindih dengan sari kata.
+- Semua grafik dilukis dengan kod (SVG/CSS/canvas${/three\.js/.test(st.tech) ? "/three.js" : ""}); jangan guna gambar luar atau fon luar. Tiada logo atau jenama sebenar.
+- Kandungan mesti tepat dan sesuai untuk murid ${f.vd_tahun || "sekolah"}; ikut maksud narasi setiap babak.
+- Jika kod terlalu panjang dan jawapan terhenti, saya akan taip "teruskan"; sambung tepat dari baris terakhir.`;
+}
+
+// ---------- UI ----------
+function readForm() {
+  const f = {};
+  for (const id of FIELDS) { const e = $("#" + id); if (e) f[id] = e.value; }
+  f.vd_style = S().vd_style || "cartoon";
+  return f;
+}
+function setMsg(id, t, cls = "ok") { const e = $(id); if (!e) return; e.textContent = t; e.className = "status " + (t ? cls : ""); }
+async function copy(text, msgId, okText) {
+  const box = $(msgId.replace("_msg", "_promptBox"));
+  if (box) box.value = text;
+  try { await navigator.clipboard.writeText(text); setMsg(msgId, okText); }
+  catch { setMsg(msgId, "Tidak dapat menyalin secara automatik. Salin teks dalam kotak di bawah.", "err"); if (box) { box.hidden = false; box.focus(); box.select(); } }
+}
+
+function renderScenes() {
+  const out = $("#vd_scenes"); if (!out) return;
+  const f = readForm();
+  const raw = f.vd_script.trim();
+  if (!raw) { out.innerHTML = ""; $("#vd_step3").classList.add("off"); return; }
+  const p = parseScript(raw, f.vd_lang === "en");
+  const actual = parseTime(f.vd_dur), k = actual && p.total ? actual / p.total : 1;
+  out.innerHTML = p.scenes.length ? `<p class="note"><b>${p.scenes.length} babak</b> · anggaran ${fmt(p.total)}${actual ? ` → diskala ke ${fmt(actual)} (audio sebenar)` : ""}${p.title ? ` · ${esc(p.title)}` : ""}</p>` +
+    `<div class="vd-sc">${p.scenes.map((s) => `<div><span class="vd-t">${fmt(s.start * k)}–${fmt((s.start + s.dur) * k)}</span><b>Babak ${s.no}${s.name ? `: ${esc(s.name)}` : ""}</b>${s.text && s.text !== "-" ? `<em>“${esc(s.text)}”</em>` : ""}<small>${esc(clean(s.narr)).slice(0, 160)}${clean(s.narr).length > 160 ? "…" : ""}</small></div>`).join("")}</div>`
+    : `<p class="note">Tiada babak dikesan.</p>`;
+  $("#vd_step3").classList.toggle("off", !p.scenes.length);
+}
+
+function renderStyles() {
+  const box = $("#vd_styles"); if (!box) return;
+  const cur = S().vd_style || "cartoon";
+  box.innerHTML = STYLES.map((s, i) => `<button type="button" class="vd-st${s.id === cur ? " on" : ""}" data-st="${s.id}" aria-pressed="${s.id === cur}">
+    <span class="vd-th">${s.th}</span><span class="vd-n">${i + 1}. ${s.e} ${s.n}</span>${s.simple ? `<span class="vd-simple">versi ringkas</span>` : ""}<small>${esc(s.d)}</small></button>`).join("");
+  const s = STYLES.find((x) => x.id === cur) || STYLES[4], big = $("#vd_stBig");
+  if (big) big.innerHTML = `<div class="vd-bigimg">${s.th}</div><div><b>${s.e} ${s.n}</b><p>${esc(s.d)}</p><small>Contoh gaya. Video sebenar dilukis oleh Claude mengikut skrip anda.</small></div>`;
+}
+
+function initPicker() {
+  const mp = $("#vdk_mp"), th = $("#vdk_th"), tp = $("#vdk_tp"), sk = $("#vdk_sk"), spBox = $("#vd_sp"), btn = $("#vdk_isi");
+  const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  const doc = () => DSKP[mp.value]?.[th.value];
+  const topic = () => (doc()?.t || [])[tp.value];
+  const skObj = () => (topic()?.[2] || [])[sk.value];
+  const reset = (...els) => els.forEach((e) => { e.innerHTML = ""; e.disabled = true; });
+  mp.innerHTML = opt("", "— pilih —") + Object.keys(DSKP).map((s) => opt(s, s)).join("");
+  const showSp = () => {
+    const s = skObj(); spBox.innerHTML = ""; btn.disabled = !s; if (!s) return;
+    spBox.classList.toggle("rtl", !!doc()?.rtl);
+    spBox.innerHTML = s[2].map(([n, t, r], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}${r ? `<small class="dk-rumi" dir="ltr">${esc(r)}</small>` : ""}</span></label>`).join("");
+  };
+  mp.onchange = () => { reset(th, tp, sk); spBox.innerHTML = ""; btn.disabled = true; if (!DSKP[mp.value]) return; th.innerHTML = opt("", "— pilih —") + Object.keys(DSKP[mp.value]).map((l) => opt(l, l)).join(""); th.disabled = false; };
+  th.onchange = () => { reset(tp, sk); spBox.innerHTML = ""; btn.disabled = true; const d = doc(); if (!d) return;
+    tp.innerHTML = opt("", "— pilih —") + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : "Tajuk " + t[0]}${t[3] ? ` (${t[3]})` : ""}`)).join(""); tp.disabled = false;
+    [tp, sk].forEach((e) => (e.dir = d.rtl ? "rtl" : "")); };
+  tp.onchange = () => { reset(sk); spBox.innerHTML = ""; btn.disabled = true; const t = topic(); if (!t) return; sk.innerHTML = t[2].map((s, i) => opt(i, `${s[0]} ${s[1]}`)).join(""); sk.disabled = false; showSp(); };
+  sk.onchange = showSp;
+  btn.onclick = () => {
+    const t = topic(), s = skObj(); if (!t || !s) return;
+    const picked = [...spBox.querySelectorAll("input:checked")].map((c) => s[2][+c.value]);
+    const both = (j, r) => (r ? `${j} (${r})` : j);
+    $("#vd_mp").value = mp.value; $("#vd_tahun").value = th.value;
+    $("#vd_topik").value = t[1] ? both(titleCase(t[1]), t[3]) : both(s[1], s[3]);
+    $("#vd_sksp").value = [`SK ${both(`${s[0]} ${s[1]}`, s[3])}`, ...picked.map(([n, x, r]) => `SP ${both(`${n} ${x}`, r)}`)].join("\n");
+    if (mp.value === "Pendidikan Islam" && !$("#vd_lang").value) $("#vd_lang").value = "ms";
+    persist(); setMsg("#vd_msg1", `SK ${s[0]} dan ${picked.length} SP dimasukkan.`);
+  };
+}
+
+function persist() { const f = readForm(); delete f.vd_style; save(f); }
+
+export function renderVideo() { renderStyles(); renderScenes(); }
+
+export function initVideo() {
+  const v = $("#v-video"); if (!v) return;
+  const st = S();
+  $("#vd_ratio").innerHTML = RATIOS.map(([r, l]) => `<option value="${r}">${l}</option>`).join("");
+  for (const id of FIELDS) { const e = $("#" + id); if (e && st[id] != null) e.value = st[id]; }
+  initPicker();
+  v.addEventListener("input", (e) => { if (e.target.id?.startsWith("vd_")) { persist(); if (e.target.id === "vd_script" || e.target.id === "vd_dur") renderScenes(); } });
+  v.addEventListener("change", (e) => { if (e.target.id?.startsWith("vd_")) persist(); });
+  $("#vd_copy1").onclick = () => {
+    const f = readForm();
+    if (!f.vd_topik.trim()) { setMsg("#vd_msg1", "Isi sekurang-kurangnya Topik.", "err"); $("#vd_topik").focus(); return; }
+    copy(scriptPrompt(f), "#vd_msg1", "Prompt skrip disalin. Tampal di claude.ai (chat baharu), kemudian salin keseluruhan jawapan dan tampal di Langkah 2.");
+  };
+  $("#vd_parse").onclick = () => { renderScenes(); setMsg("#vd_msg2", $("#vd_scenes .vd-sc") ? "" : "Tampal skrip dahulu.", "err"); };
+  $("#vd_copyEl").onclick = () => {
+    const f = readForm(); if (!f.vd_script.trim()) { setMsg("#vd_msg2", "Tampal skrip dahulu.", "err"); return; }
+    copy(parseScript(f.vd_script, f.vd_lang === "en").elText, "#vd_msg2", "Teks narasi disalin. Tampal di ElevenLabs (Text to Speech), pilih suara, jana dan muat turun MP3.");
+  };
+  $("#vd_styles").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (!b) return; save({ vd_style: b.dataset.st }); renderStyles(); });
+  $("#vd_copy2").onclick = () => {
+    const f = readForm();
+    if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
+    const p = parseScript(f.vd_script, f.vd_lang === "en");
+    if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
+    copy(videoPrompt(f, p), "#vd_msg3", "Prompt video disalin. Buka chat baharu di claude.ai, lampirkan MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.");
+  };
+  $("#vd_reset").onclick = (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tekan lagi untuk kosongkan"; setTimeout(() => { delete b.dataset.sure; b.textContent = "↺ Mula semula"; }, 3000); return; }
+    const keep = { vd_style: S().vd_style, vd_lang: $("#vd_lang").value, vd_model: $("#vd_model").value, vd_ratio: $("#vd_ratio").value, vd_voice: $("#vd_voice").value };
+    localStorage.setItem(KEY, JSON.stringify(keep));
+    for (const id of FIELDS) { const el = $("#" + id); if (el && !(id in keep) && el.tagName !== "SELECT") el.value = ""; }
+    ["#vd_promptBox1", "#vd_promptBox2", "#vd_promptBox3"].forEach((s) => { const x = $(s); if (x) { x.hidden = true; x.value = ""; } });
+    ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((s) => setMsg(s, ""));
+    delete b.dataset.sure; b.textContent = "↺ Mula semula"; renderVideo();
+  };
+  renderVideo();
+}
