@@ -531,9 +531,18 @@ function initDskp() {
     spBox.innerHTML = "";
     btn.disabled = !s;
     if (!s) return;
-    spBox.classList.toggle("rtl", !!doc()?.rtl);
-    spBox.innerHTML = `<button type="button" class="dk-all">${en ? "Tick all standards" : "Tandakan semua SP"}</button>` +
-      s[2].map(([n, t], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}</span></label>`).join("");
+    const d = doc(), rumi = !!d?.rumi;
+    spBox.classList.toggle("rtl", !!d?.rtl);
+    // Pendidikan Islam: Jawi as in the DSKP + Rumi transliteration (made by the app); teacher picks what goes into the form.
+    const ws = rumi ? (localStorage.getItem("rph_dk_tulisan") || "jawi") : "";
+    spBox.innerHTML = (rumi ? `<div class="dk-tul" dir="ltr"><label>${en ? "Fill the form in" : "Isi borang dalam tulisan"} <select id="dk_tul">` +
+        [["jawi", "Jawi"], ["rumi", "Rumi"], ["both", "Jawi + Rumi"]].map(([v, l]) => `<option value="${v}"${v === ws ? " selected" : ""}>${l}</option>`).join("") +
+        `</select></label><small>${en ? "Rumi is a transliteration by this app, not the official DSKP text." : "Rumi ialah transliterasi oleh apps ini, bukan teks rasmi DSKP."}</small>` +
+        (s[3] ? `<div class="dk-skr"><b>SK ${esc(s[0])}</b> ${esc(s[3])}</div>` : "") + `</div>` : "") +
+      `<button type="button" class="dk-all">${en ? "Tick all standards" : "Tandakan semua SP"}</button>` +
+      s[2].map(([n, t, r], i) => `<label><input type="checkbox" value="${i}"${i === 0 ? " checked" : ""}><span><b>${esc(n)}</b> ${esc(t)}${r ? `<small class="dk-rumi" dir="ltr">${esc(r)}</small>` : ""}</span></label>`).join("");
+    const tul = spBox.querySelector("#dk_tul");
+    if (tul) tul.onchange = () => localStorage.setItem("rph_dk_tulisan", tul.value);
     spBox.querySelector(".dk-all").onclick = () => spBox.querySelectorAll("input").forEach((c) => (c.checked = true));
   }
   mp.onchange = () => {
@@ -545,7 +554,7 @@ function initDskp() {
   th.onchange = () => {
     reset(tp, sk); spBox.innerHTML = ""; btn.disabled = true;
     const d = doc(); if (!d) { src.textContent = ""; return; }
-    tp.innerHTML = opt("", choose()) + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : (en ? "Topic " : "Tajuk ") + t[0]}`)).join("");
+    tp.innerHTML = opt("", choose()) + d.t.map((t, i) => opt(i, `${t[0]}.0 ${t[1] ? titleCase(t[1]) : (en ? "Topic " : "Tajuk ") + t[0]}${t[3] ? ` (${t[3]})` : ""}`)).join("");
     tp.disabled = false;
     [tp, sk].forEach((e) => (e.dir = d.rtl ? "rtl" : ""));
     const isEn = !!d.en || (en && !!DSKP_EN[mp.value]?.[th.value]);
@@ -587,10 +596,13 @@ function initDskp() {
     $("#mp").value = en ? SUBJ_EN[mp.value] || mp.value : mp.value;
     const tv = $("#tahun").value.trim().toLowerCase();
     if (!tv.startsWith(th.value.toLowerCase()) && !tv.startsWith(lvlEn(th.value).toLowerCase())) $("#tahun").value = lv;
-    $("#topik").value = t[1] ? titleCase(t[1]) : "";
-    if (!$("#tajuk").value.trim()) $("#tajuk").value = s[1];
-    $("#sk").value = `${s[0]} ${s[1]}`;
-    $("#sp").value = picked.map(([n, x]) => `${n} ${x}`).join("\n");
+    // ws: "" (no Rumi), "jawi", "rumi" or "both"
+    const ws = doc()?.rumi ? (spBox.querySelector("#dk_tul")?.value || "jawi") : "";
+    const pick = (j, r, sep = " / ") => !r || !ws || ws === "jawi" ? j : ws === "rumi" ? r : j + sep + r;
+    $("#topik").value = t[1] ? pick(titleCase(t[1]), t[3]) : "";
+    if (!$("#tajuk").value.trim()) $("#tajuk").value = pick(s[1], s[3]);
+    $("#sk").value = pick(`${s[0]} ${s[1]}`, s[3] && `${s[0]} ${s[3]}`, "\n");
+    $("#sp").value = picked.map(([n, x, r]) => pick(`${n} ${x}`, r && `${n} ${r}`, "\n")).join("\n");
     $("#form").dispatchEvent(new Event("input", { bubbles: true }));
     setStatus(en ? `Content standard ${s[0]} and ${picked.length} learning standard(s) added from the DSKP.` : `SK ${s[0]} dan ${picked.length} SP dimasukkan dari DSKP.`, "ok");
     $("#mp").scrollIntoView({ behavior: "smooth", block: "center" });
