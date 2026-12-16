@@ -461,6 +461,10 @@ export function initVideo() {
   for (const id of FIELDS) { const e = $("#" + id); if (e && st[id] != null) e.value = st[id]; }
   initPicker();
   initRefs();
+  document.addEventListener("click", (e) => { const g = $("#vd_guide"); if (!e.target.closest("[data-vdguide]") || !g) return;
+    setTimeout(() => { g.open = true; g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); });
+  // Guide open the first time; afterwards remember whether the teacher closed it.
+  const g = $("#vd_guide"); if (g) { g.open = localStorage.getItem("rph_vd_guide") !== "0"; g.addEventListener("toggle", () => localStorage.setItem("rph_vd_guide", g.open ? "1" : "0")); }
   initBuku();
   const lenC = () => { $("#vd_lenC").hidden = $("#vd_len").value !== "custom"; };
   $("#vd_len").addEventListener("change", () => { lenC(); if (!$("#vd_lenC").hidden) $("#vd_lenC").focus(); });
@@ -501,7 +505,7 @@ export function initVideo() {
     $("#vdk_mp").value = ""; $("#vdk_mp").onchange();
     ["#vd_promptBox1", "#vd_promptBox2", "#vd_promptBox3"].forEach((x) => { const t = $(x); if (t) { t.hidden = true; t.value = ""; } });
     ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((x) => setMsg(x, ""));
-    v.querySelectorAll("details").forEach((d) => (d.open = false));
+    v.querySelectorAll("details:not(#vd_guide)").forEach((d) => (d.open = false));
     renderBuku(); renderRefs(); renderVideo(); lenC();
   };
   v.querySelectorAll("[data-vdclear]").forEach((btn) => {
