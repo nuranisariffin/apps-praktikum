@@ -286,7 +286,9 @@ function videoPrompt(f, p) {
   Teks skrin: ${s.text || "-"}
   Narasi: ${clean(s.narr)}`;
   }).join("\n\n");
-  return `Bina SATU fail HTML lengkap (HTML + CSS + JavaScript dalam satu fail, sebagai Artifact) yang memainkan video animasi PdP, disegerakkan dengan fail audio narasi MP3 daripada ElevenLabs.
+  return `HASIL: SATU Artifact HTML sahaja. Jangan jalankan kod (code execution) dan jangan hasilkan fail video MP4/WebM sendiri; fail MP4 akan saya muat turun melalui butang dalam Artifact.
+
+Bina SATU fail HTML lengkap (HTML + CSS + JavaScript dalam satu fail, sebagai Artifact) yang memainkan video animasi PdP, disegerakkan dengan fail audio narasi MP3 daripada ElevenLabs.
 
 MAKLUMAT VIDEO
 - Tajuk: ${p.title || f.vd_topik || "-"}
@@ -303,7 +305,7 @@ BABAK (masa dalam saat dari mula audio)
 ${scenes}
 
 AUDIO DAN PENYEGERAKAN
-- Sediakan butang "🎵 Pilih audio MP3" (input fail, terima .mp3/.wav/.m4a) dan sokong seret-dan-lepas fail ke pentas. Saya akan memilih fail MP3 ElevenLabs saya sendiri. Jika saya melampirkan fail MP3 dalam chat ini dan anda boleh membaca fail, benamkan audio itu sebagai data base64 supaya video terus berbunyi; jika tidak, guna butang ini sahaja.
+- Sediakan butang "🎵 Pilih audio MP3" (input fail, terima .mp3/.wav/.m4a) dan sokong seret-dan-lepas fail ke pentas. Saya akan memilih fail MP3 ElevenLabs saya sendiri. Jangan cuba membaca atau memproses fail audio dengan alat kod; audio dimuatkan oleh saya dalam Artifact sahaja.
 - Selepas audio dimuatkan, baca audio.duration dan SKALA semua masa babak secara berkadar (masa_baharu = masa × tempoh_audio / ${(p.total * k).toFixed(1)}), supaya babak terakhir tamat bersama audio.
 - Semua animasi mesti dipacu oleh audio.currentTime (gelung requestAnimationFrame), bukan setTimeout, supaya kekal segerak semasa jeda, main semula atau anjak (seek).
 - Tanpa audio, video masih boleh dimainkan dengan jam dalaman mengikut masa di atas.
@@ -347,7 +349,7 @@ function mp4Prompt(f, p) {
   Narasi: ${clean(s.narr)}`;
   }).join("\n\n");
   const fname = (p.title || f.vd_topik || "video").replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "").slice(0, 50) || "video";
-  return `Hasilkan SATU FAIL VIDEO MP4 untuk saya muat turun (bukan Artifact/HTML interaktif). Gunakan alat kod (code execution / file creation) anda: lukis setiap bingkai animasi dengan Python, gabungkan dengan fail audio MP3 ElevenLabs yang saya lampirkan, dan berikan fail ${fname}.mp4.
+  return `HASIL: SATU FAIL VIDEO MP4 sahaja untuk saya muat turun. Jangan cipta Artifact, halaman HTML atau pratonton interaktif. Gunakan alat kod (code execution / file creation) anda: lukis setiap bingkai animasi dengan Python, gabungkan dengan fail audio MP3 ElevenLabs yang saya lampirkan, dan berikan fail ${fname}.mp4.
 
 MAKLUMAT VIDEO
 - Tajuk: ${p.title || f.vd_topik || "-"}
@@ -375,7 +377,7 @@ CARA MENJANA (supaya tidak tamat masa)
 2. Lukis latar statik setiap babak sekali sahaja, kemudian lukis elemen bergerak di atasnya untuk setiap bingkai.
 3. Hantar bingkai terus ke ffmpeg melalui paip (stdin rawvideo rgb24) atau render babak demi babak ke fail MP4 berasingan, kemudian sambung (concat) dan gabungkan dengan audio. Jika satu panggilan kod hampir tamat masa, sambung babak seterusnya dalam panggilan berikutnya.
 4. Sebelum memberikan fail, ekstrak 1 bingkai dari tengah setiap babak dan semak sendiri bahawa teks tidak terpotong dan visual sepadan dengan narasi. Betulkan jika perlu.
-5. Berikan fail ${fname}.mp4 untuk dimuat turun, bersama ringkasan pendek setiap babak. Jangan tunjukkan semua kod dalam jawapan.
+5. Berikan fail ${fname}.mp4 untuk dimuat turun, bersama ringkasan pendek setiap babak. Jangan tunjukkan semua kod dalam jawapan dan jangan buat Artifact.
 
 Jika saya minta pembetulan selepas ini, ubah babak yang diminta sahaja dan jana semula fail MP4.`;
 }
@@ -489,7 +491,7 @@ export function initVideo() {
     if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
     const p = parseScript(f.vd_script, f.vd_lang === "en");
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
-    copy(videoPrompt(f, p), "#vd_msg3", `Prompt Artifact disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan anda (ikut urutan) dan ` : ""}MP3 (pilihan), tampal dan hantar. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
+    copy(videoPrompt(f, p), "#vd_msg3", `Prompt Artifact disalin. Buka chat baharu di claude.ai, ${refs().length ? `lampirkan ${refs().length} gambar rujukan (ikut urutan), ` : ""}tampal dan hantar. Jangan lampirkan MP3 di sini. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
   };
   $("#vd_reset").onclick = (e) => {
     const b = e.currentTarget;
