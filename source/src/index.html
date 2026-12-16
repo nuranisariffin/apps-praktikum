@@ -849,6 +849,12 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <label style="margin-top:12px">SK / SP (pilihan)<textarea id="vd_sksp" placeholder="Tampal SK/SP atau guna Pilih dari DSKP"></textarea></label>
       <label style="margin-top:12px">Objektif / mesej utama (pilihan)<input id="vd_obj" placeholder="cth. Murid dapat menyusun 4 peringkat kitaran hidup rama-rama"></label>
+      <details class="vd-ref" id="vd_bukuBox"><summary><b>📖 Buku teks (pilihan)</b> <small>supaya skrip ikut isi buku teks</small></summary>
+        <label style="margin-top:8px">Judul buku dan muka surat<input id="vd_buku" placeholder="cth. Buku Teks Sains Tahun 4, m/s 24–27"></label>
+        <p class="note">Ambil gambar halaman buku teks (hingga 4 halaman). Apps akan memberitahu Claude supaya mengikut isi, istilah dan contoh dalam gambar ini. <b>Lampirkan gambar yang sama</b> bersama prompt skrip di Claude.</p>
+        <div id="vd_bukuImgs" class="vd-refs"></div>
+        <label class="vd-refadd">📷 Tambah gambar halaman<input type="file" id="vd_bukuIn" accept="image/*" multiple hidden></label>
+      </details>
       <label style="margin-top:12px">Maklumat tambahan (pilihan)<input id="vd_extra" placeholder="cth. murid tahap sederhana, guna contoh kebun sekolah"></label>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="vd_copy1">Salin prompt skrip</button></div>
       <div id="vd_msg1" class="status"></div>

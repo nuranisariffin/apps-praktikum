@@ -90,7 +90,7 @@ addDict(DICT);
 
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
-const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_buku", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
 
 // Video length: preset seconds or typed ("50", "50 saat", "1:20", "2 minit", "1.5 min").
 export function parseLen(t) {
@@ -150,6 +150,39 @@ function initRefs() {
   renderRefs();
 }
 
+// Textbook pages (optional): pictures the teacher also attaches to the script prompt in Claude.
+const BKEY = "rph_video_buku";
+const bpages = () => { try { return JSON.parse(localStorage.getItem(BKEY) || "[]"); } catch { return []; } };
+function renderBuku() {
+  const box = $("#vd_bukuImgs"); if (!box) return;
+  const a = bpages();
+  box.innerHTML = a.map((r, i) => `<div class="vd-rf" data-i="${i}"><img src="${r.src}" alt=""><b>Halaman ${i + 1}</b><button type="button" class="pink" data-del>Buang</button></div>`).join("");
+  const sum = $("#vd_bukuBox summary b"); if (sum) sum.textContent = a.length ? `📖 Buku teks (${a.length} halaman)` : "📖 Buku teks (pilihan)";
+}
+function initBuku() {
+  const inp = $("#vd_bukuIn"); if (!inp) return;
+  inp.onchange = async () => {
+    const a = bpages();
+    for (const f of [...inp.files]) {
+      if (a.length >= 4) { setMsg("#vd_msg1", "Maksimum 4 halaman buku teks.", "err"); break; }
+      try { a.push({ src: await shrink(f, 1200) }); } catch { setMsg("#vd_msg1", "Fail ini bukan gambar yang boleh dibaca.", "err"); }
+    }
+    try { localStorage.setItem(BKEY, JSON.stringify(a)); } catch { setMsg("#vd_msg1", "Ruang storan penuh. Buang satu gambar dahulu.", "err"); }
+    inp.value = ""; renderBuku();
+  };
+  $("#vd_bukuImgs").addEventListener("click", (e) => { if (!e.target.closest("[data-del]")) return; const a = bpages(); a.splice(+e.target.closest(".vd-rf").dataset.i, 1); localStorage.setItem(BKEY, JSON.stringify(a)); renderBuku(); });
+  renderBuku();
+}
+function bukuPrompt(f) {
+  const n = bpages().length;
+  if (!n && !f.vd_buku) return "";
+  return `
+BUKU TEKS (ikut kandungan ini)
+${f.vd_buku ? `- Rujukan: ${f.vd_buku}\n` : ""}${n ? `- Saya lampirkan ${n} gambar halaman buku teks bersama prompt ini. Baca gambar itu dan ikut isi, fakta, istilah, contoh dan rajah di dalamnya. Gunakan istilah yang sama seperti buku teks.\n` : ""}- Jangan tambah fakta yang bercanggah dengan buku teks. Jika ada maklumat yang tidak jelas dalam gambar, jangan teka; gunakan isi yang jelas sahaja.
+- Dalam VISUAL setiap babak, cadangkan visual yang menyerupai rajah/contoh buku teks (dilukis semula, bukan disalin), dan sebut "(buku teks m/s …)" jika babak itu berdasarkan halaman tertentu.
+`;
+}
+
 // ---------- step 1: script prompt ----------
 function scriptPrompt(f) {
   const en = f.vd_lang === "en";
@@ -170,7 +203,7 @@ ${f.vd_sksp ? `- Standard Kandungan / Standard Pembelajaran (ikut tepat, jangan 
 - Bahasa narasi: ${en ? "English (British/Malaysian English, simple words suited to the pupils' level)" : "Bahasa Melayu baku, mesra murid, sesuai dengan tahap umur murid"}
 - Tempoh sasaran: kira-kira ${secs >= 60 ? `${fmt(secs)} minit (${secs} saat)` : `${secs} saat`} (lebih kurang ${words} patah perkataan narasi), ${scenes} babak
 - Gaya suara narator: ${f.vd_voice || "Guru yang mesra dan bersemangat"}
-${f.vd_extra ? `- Maklumat tambahan: ${f.vd_extra}\n` : ""}
+${f.vd_extra ? `- Maklumat tambahan: ${f.vd_extra}\n` : ""}${bukuPrompt(f)}
 PERATURAN NARASI (supaya ElevenLabs menyebut dengan betul)
 - Ayat pendek (maksimum 15–18 patah perkataan), satu idea setiap ayat.
 - Tulis nombor, simbol, unit dan singkatan dalam perkataan seperti yang patut disebut (cth. "dua puluh lima peratus", "sentimeter padu", "K-P-M"), kecuali dalam TEKS SKRIN.
@@ -426,6 +459,7 @@ export function initVideo() {
   for (const id of FIELDS) { const e = $("#" + id); if (e && st[id] != null) e.value = st[id]; }
   initPicker();
   initRefs();
+  initBuku();
   const lenC = () => { $("#vd_lenC").hidden = $("#vd_len").value !== "custom"; };
   $("#vd_len").addEventListener("change", () => { lenC(); if (!$("#vd_lenC").hidden) $("#vd_lenC").focus(); });
   lenC();
@@ -435,7 +469,7 @@ export function initVideo() {
     const f = readForm();
     if (f.vd_len === "custom" && !parseLen(f.vd_lenC)) { setMsg("#vd_msg1", "Taip tempoh video, contohnya 50 saat, 1:20 atau 2 minit.", "err"); $("#vd_lenC").focus(); return; }
     if (!f.vd_topik.trim()) { setMsg("#vd_msg1", "Isi sekurang-kurangnya Topik.", "err"); $("#vd_topik").focus(); return; }
-    copy(scriptPrompt(f), "#vd_msg1", "Prompt skrip disalin. Tampal di claude.ai (chat baharu), kemudian salin keseluruhan jawapan dan tampal di Langkah 2.");
+    copy(scriptPrompt(f), "#vd_msg1", `Prompt skrip disalin. Buka chat baharu di claude.ai, ${bpages().length ? `lampirkan ${bpages().length} gambar halaman buku teks, ` : ""}tampal dan hantar. Kemudian salin keseluruhan jawapan dan tampal di Langkah 2.`);
   };
   $("#vd_parse").onclick = () => { renderScenes(); setMsg("#vd_msg2", $("#vd_scenes .vd-sc") ? "" : "Tampal skrip dahulu.", "err"); };
   $("#vd_copyEl").onclick = () => {
@@ -462,6 +496,7 @@ export function initVideo() {
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tekan lagi untuk kosongkan"; setTimeout(() => { delete b.dataset.sure; b.textContent = "↺ Mula semula"; }, 3000); return; }
     const keep = { vd_style: S().vd_style, vd_lang: $("#vd_lang").value, vd_model: $("#vd_model").value, vd_ratio: $("#vd_ratio").value, vd_voice: $("#vd_voice").value };
     localStorage.setItem(KEY, JSON.stringify(keep));
+    localStorage.removeItem(BKEY); renderBuku();
     for (const id of FIELDS) { const el = $("#" + id); if (el && !(id in keep) && el.tagName !== "SELECT") el.value = ""; }
     ["#vd_promptBox1", "#vd_promptBox2", "#vd_promptBox3"].forEach((s) => { const x = $(s); if (x) { x.hidden = true; x.value = ""; } });
     ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((s) => setMsg(s, ""));
