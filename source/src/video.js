@@ -90,7 +90,7 @@ addDict(DICT);
 
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
-const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_buku", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_buku", "vd_purpose", "vd_voice", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
 
 // Video length: preset seconds or typed ("50", "50 saat", "1:20", "2 minit", "1.5 min").
 export function parseLen(t) {
@@ -186,13 +186,13 @@ ${f.vd_buku ? `- Rujukan: ${f.vd_buku}\n` : ""}${n ? `- Saya lampirkan ${n} gamb
 // ---------- step 1: script prompt ----------
 function scriptPrompt(f) {
   const en = f.vd_lang === "en";
-  const v3 = f.vd_model === "v3";
+  const v3 = false; // one model only (user decision): Eleven Multilingual v2
   const secs = lenSecs(f) || 90;
   const words = Math.round(secs * (en ? 2.4 : 2.2));
   const scenes = Math.max(2, Math.min(30, Math.round(secs / (secs <= 40 ? 8 : 12))));
   const tagRule = v3
     ? `- Model ElevenLabs: Eleven v3 atau lebih baharu. Gunakan "audio tags" dalam kurungan siku (dalam Bahasa Inggeris) untuk emosi dan jeda, contohnya [cheerfully], [curious], [excited], [whispers], [short pause], [pause]. Jangan guna tag SSML <break>. Gunakan elipsis (...) untuk jeda semula jadi. Jangan berlebihan: 1–2 tag setiap babak.`
-    : `- Model ElevenLabs: Multilingual v2 / Flash / Turbo. Gunakan tag jeda <break time="0.6s" /> (maksimum 3s) di antara idea dan selepas soalan kepada murid. Jangan guna tag lain selain <break>.`;
+    : `- Model ElevenLabs: Eleven Multilingual v2. Gunakan tag jeda <break time="0.6s" /> (maksimum 3s) di antara idea dan selepas soalan kepada murid. Jangan guna tag lain selain <break>.`;
   return `Anda penulis skrip video pendidikan dan guru berpengalaman di Malaysia. Tulis skrip narasi untuk video animasi PdP yang akan disuarakan dengan ElevenLabs (text-to-speech).
 
 MAKLUMAT PdP
