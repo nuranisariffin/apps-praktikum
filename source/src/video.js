@@ -493,16 +493,25 @@ export function initVideo() {
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
     copy(videoPrompt(f, p), "#vd_msg3", `Prompt Artifact disalin. Buka chat baharu di claude.ai, ${refs().length ? `lampirkan ${refs().length} gambar rujukan (ikut urutan), ` : ""}tampal dan hantar. Jangan lampirkan MP3 di sini. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
   };
-  $("#vd_reset").onclick = (e) => {
-    const b = e.currentTarget;
-    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tekan lagi untuk kosongkan"; setTimeout(() => { delete b.dataset.sure; b.textContent = "↺ Mula semula"; }, 3000); return; }
-    const keep = { vd_style: S().vd_style, vd_lang: $("#vd_lang").value, vd_model: $("#vd_model").value, vd_ratio: $("#vd_ratio").value, vd_voice: $("#vd_voice").value };
-    localStorage.setItem(KEY, JSON.stringify(keep));
-    localStorage.removeItem(BKEY); renderBuku();
-    for (const id of FIELDS) { const el = $("#" + id); if (el && !(id in keep) && el.tagName !== "SELECT") el.value = ""; }
-    ["#vd_promptBox1", "#vd_promptBox2", "#vd_promptBox3"].forEach((s) => { const x = $(s); if (x) { x.hidden = true; x.value = ""; } });
-    ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((s) => setMsg(s, ""));
-    delete b.dataset.sure; b.textContent = "↺ Mula semula"; renderVideo();
+  // Clear everything in Video Animasi (all 3 steps, pictures, DSKP picker, chosen style). Two taps to confirm.
+  const clearAll = () => {
+    [KEY, BKEY, REFKEY].forEach((k) => localStorage.removeItem(k));
+    for (const id of FIELDS) { const el = $("#" + id); if (!el) continue;
+      if (el.tagName === "SELECT") { const d = [...el.options].findIndex((o) => o.defaultSelected); el.selectedIndex = d >= 0 ? d : 0; } else el.value = ""; }
+    $("#vdk_mp").value = ""; $("#vdk_mp").onchange();
+    ["#vd_promptBox1", "#vd_promptBox2", "#vd_promptBox3"].forEach((x) => { const t = $(x); if (t) { t.hidden = true; t.value = ""; } });
+    ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((x) => setMsg(x, ""));
+    v.querySelectorAll("details").forEach((d) => (d.open = false));
+    renderBuku(); renderRefs(); renderVideo(); lenC();
   };
+  v.querySelectorAll("[data-vdclear]").forEach((btn) => {
+    const label = btn.textContent;
+    btn.onclick = () => {
+      if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = "Tekan lagi untuk kosongkan semua"; setTimeout(() => { delete btn.dataset.sure; btn.textContent = label; }, 3000); return; }
+      delete btn.dataset.sure; btn.textContent = label; clearAll();
+      setMsg("#vd_msg1", "Semua maklumat Video Animasi telah dikosongkan.");
+      v.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  });
   renderVideo();
 }

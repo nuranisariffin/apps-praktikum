@@ -824,6 +824,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
     <button type="button" class="back" data-go="home">← Kembali</button>
     <div class="panel vd"><h2><span class="num">🎬</span> Video Animasi</h2>
       <p>Bina video animasi PdP dalam 3 langkah: skrip suara (ElevenLabs), kemudian animasi oleh Claude yang ikut masa audio.</p>
+      <div class="row" style="justify-content:flex-end;margin:-6px 0 6px"><button type="button" class="pink vd-alt" data-vdclear>🧹 Kosongkan semua</button></div>
       <div class="vd-flow"><span><i>1</i>Salin prompt skrip → Claude</span><span><i>2</i>Tampal skrip → ElevenLabs (MP3)</span><span><i>3</i>Pilih gaya → Claude jadikan animasi</span></div>
 
       <h3 class="vd-h"><span class="num">1</span> Skrip suara</h3>
@@ -892,7 +893,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <div id="vd_msg3" class="status"></div>
       <textarea id="vd_promptBox3" class="vd-box" hidden readonly></textarea>
-      <div class="row" style="margin-top:10px"><button type="button" class="pink" id="vd_reset">↺ Mula semula</button></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="pink" id="vd_reset" data-vdclear>🧹 Kosongkan semua</button></div>
       <div class="simbox vd-tips"><b>🎥 Selepas Claude siap</b><ol><li><b>Artifact:</b> tekan 🎵 Pilih audio MP3, semak dengan Main, kemudian tekan ⬇ Muat turun MP4 dan tunggu hingga 100% (Chrome, Edge atau Safari). Jika muat turun disekat, tekan kanan pada video yang muncul → Save video as.</li><li><b>Fail MP4 terus:</b> tekan fail .mp4 yang diberi Claude untuk menonton dan memuat turunnya.</li><li>Mahu ubah? Beritahu Claude babak mana dan apa yang perlu diubah.</li><li>Jika jawapan Claude terhenti separuh, taip <b>teruskan</b>.</li></ol></div>
       </div>
     </div>
