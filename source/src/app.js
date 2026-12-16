@@ -385,7 +385,9 @@ function renderFormat3(d, f) {
 }
 
 function render(d, f, scroll = true) {
-  const html = isV3(f) ? renderFormat3(d, f) : f.format === "v2" ? renderFormat2(d, f) : renderFormat1(d, f);
+  // header Tahun / Mata Pelajaran follow the RPH language even if filled in the other one
+  const fl = locHead(f, isV3(f) || (f.format !== "v2" && f.bahasa === "en"));
+  const html = isV3(fl) ? renderFormat3(d, fl) : fl.format === "v2" ? renderFormat2(d, fl) : renderFormat1(d, fl);
   $("#doc").innerHTML = html;
   show("result");
 }
@@ -509,6 +511,10 @@ const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a,
 const rphLangEn = () => { const f = $("#format")?.value; return f === "v3" || (f !== "v2" && $("#bahasa")?.value === "en"); };
 const SUBJ_EN = { "Sains": "Science", "Matematik": "Mathematics", "Bahasa Melayu": "Bahasa Melayu", "Pendidikan Islam": "Islamic Education" };
 const lvlEn = (l) => l.replace("Tahun", "Year").replace("Tingkatan", "Form");
+// Localise a free-text level / subject field to the RPH language (only known words; class names after them are kept).
+const locLvl = (t, en) => String(t || "").replace(en ? /^\s*(tahun|tingkatan)\b/i : /^\s*(year|form)\b/i, (m, w) => ({ tahun: "Year", tingkatan: "Form", year: "Tahun", form: "Tingkatan" })[w.toLowerCase()]);
+const locSubj = (t, en) => { const v = String(t || "").trim(); for (const [ms, e] of Object.entries(SUBJ_EN)) { if (v.toLowerCase() === (en ? ms : e).toLowerCase()) return en ? e : ms; } return t; };
+const locHead = (f, en) => ({ ...f, tahun: locLvl(f.tahun, en), mp: locSubj(f.mp, en) });
 function initDskp() {
   const mp = $("#dk_mp"), th = $("#dk_th"), tp = $("#dk_tp"), sk = $("#dk_sk"), spBox = $("#dk_sp"), btn = $("#dk_isi"), src = $("#dk_src");
   if (!mp) return;
@@ -575,6 +581,8 @@ function initDskp() {
   function relang() {
     const n = rphLangEn(); if (n === en) return;
     en = n;
+    // fields filled earlier in the other language follow the new language
+    for (const [id, fn] of [["tahun", locLvl], ["mp", locSubj]]) { const e = $("#" + id); if (e && e.value) e.value = fn(e.value, en); }
     const keep = [mp.value, th.value, tp.value, sk.value];
     fillSubjects();
     if (!keep[0]) return;
@@ -595,7 +603,9 @@ function initDskp() {
     const lv = en ? lvlEn(th.value) : th.value;
     $("#mp").value = en ? SUBJ_EN[mp.value] || mp.value : mp.value;
     const tv = $("#tahun").value.trim().toLowerCase();
-    if (!tv.startsWith(th.value.toLowerCase()) && !tv.startsWith(lvlEn(th.value).toLowerCase())) $("#tahun").value = lv;
+    // keep a class name the teacher typed after the level (e.g. "Tahun 2 Bestari"), but in the RPH language
+    if (tv.startsWith(th.value.toLowerCase()) || tv.startsWith(lvlEn(th.value).toLowerCase())) $("#tahun").value = locLvl($("#tahun").value, en);
+    else $("#tahun").value = lv;
     // ws: "" (no Rumi), "jawi", "rumi" or "both"
     const ws = doc()?.rumi ? (spBox.querySelector("#dk_tul")?.value || "jawi") : "";
     const pick = (j, r, sep = " / ") => !r || !ws || ws === "jawi" ? j : ws === "rumi" ? r : j + sep + r;
