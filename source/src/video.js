@@ -90,15 +90,25 @@ addDict(DICT);
 
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
-const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub", "vd_out"];
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_purpose", "vd_voice", "vd_model", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub", "vd_out"];
+
+// Video length: preset seconds or typed ("50", "50 saat", "1:20", "2 minit", "1.5 min").
+export function parseLen(t) {
+  const v = String(t || "").trim().toLowerCase().replace(",", ".");
+  let m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
+  m = v.match(/^([\d.]+)\s*(m|min|minit|minute|minutes|mnt)\b/); if (m) return Math.round(+m[1] * 60);
+  m = v.match(/^([\d.]+)\s*(s|saat|sec|secs|second|seconds)?$/); if (m) return Math.round(+m[1]);
+  return 0;
+}
+const lenSecs = (f) => (f.vd_len === "custom" ? parseLen(f.vd_lenC) : Number(f.vd_len));
 
 // ---------- step 1: script prompt ----------
 function scriptPrompt(f) {
   const en = f.vd_lang === "en";
   const v3 = f.vd_model === "v3";
-  const secs = Number(f.vd_len) || 90;
+  const secs = lenSecs(f) || 90;
   const words = Math.round(secs * (en ? 2.4 : 2.2));
-  const scenes = Math.max(3, Math.min(14, Math.round(secs / 12)));
+  const scenes = Math.max(2, Math.min(30, Math.round(secs / (secs <= 40 ? 8 : 12))));
   const tagRule = v3
     ? `- Model ElevenLabs: Eleven v3 atau lebih baharu. Gunakan "audio tags" dalam kurungan siku (dalam Bahasa Inggeris) untuk emosi dan jeda, contohnya [cheerfully], [curious], [excited], [whispers], [short pause], [pause]. Jangan guna tag SSML <break>. Gunakan elipsis (...) untuk jeda semula jadi. Jangan berlebihan: 1–2 tag setiap babak.`
     : `- Model ElevenLabs: Multilingual v2 / Flash / Turbo. Gunakan tag jeda <break time="0.6s" /> (maksimum 3s) di antara idea dan selepas soalan kepada murid. Jangan guna tag lain selain <break>.`;
@@ -110,7 +120,7 @@ MAKLUMAT PdP
 - Topik: ${f.vd_topik || "-"}
 ${f.vd_sksp ? `- Standard Kandungan / Standard Pembelajaran (ikut tepat, jangan reka isi di luar SP ini):\n${f.vd_sksp.split("\n").map((l) => "  " + l).join("\n")}\n` : ""}${f.vd_obj ? `- Objektif / mesej utama: ${f.vd_obj}\n` : ""}- Tujuan video: ${f.vd_purpose || "Penerangan konsep"}
 - Bahasa narasi: ${en ? "English (British/Malaysian English, simple words suited to the pupils' level)" : "Bahasa Melayu baku, mesra murid, sesuai dengan tahap umur murid"}
-- Tempoh sasaran: kira-kira ${secs} saat (lebih kurang ${words} patah perkataan narasi), ${scenes} babak
+- Tempoh sasaran: kira-kira ${secs >= 60 ? `${fmt(secs)} minit (${secs} saat)` : `${secs} saat`} (lebih kurang ${words} patah perkataan narasi), ${scenes} babak
 - Gaya suara narator: ${f.vd_voice || "Guru yang mesra dan bersemangat"}
 ${f.vd_extra ? `- Maklumat tambahan: ${f.vd_extra}\n` : ""}
 PERATURAN NARASI (supaya ElevenLabs menyebut dengan betul)
@@ -310,10 +320,14 @@ export function initVideo() {
   $("#vd_ratio").innerHTML = RATIOS.map(([r, l]) => `<option value="${r}">${l}</option>`).join("");
   for (const id of FIELDS) { const e = $("#" + id); if (e && st[id] != null) e.value = st[id]; }
   initPicker();
+  const lenC = () => { $("#vd_lenC").hidden = $("#vd_len").value !== "custom"; };
+  $("#vd_len").addEventListener("change", () => { lenC(); if (!$("#vd_lenC").hidden) $("#vd_lenC").focus(); });
+  lenC();
   v.addEventListener("input", (e) => { if (e.target.id?.startsWith("vd_")) { persist(); if (e.target.id === "vd_script" || e.target.id === "vd_dur") renderScenes(); } });
   v.addEventListener("change", (e) => { if (e.target.id?.startsWith("vd_")) persist(); });
   $("#vd_copy1").onclick = () => {
     const f = readForm();
+    if (f.vd_len === "custom" && !parseLen(f.vd_lenC)) { setMsg("#vd_msg1", "Taip tempoh video, contohnya 50 saat, 1:20 atau 2 minit.", "err"); $("#vd_lenC").focus(); return; }
     if (!f.vd_topik.trim()) { setMsg("#vd_msg1", "Isi sekurang-kurangnya Topik.", "err"); $("#vd_topik").focus(); return; }
     copy(scriptPrompt(f), "#vd_msg1", "Prompt skrip disalin. Tampal di claude.ai (chat baharu), kemudian salin keseluruhan jawapan dan tampal di Langkah 2.");
   };
