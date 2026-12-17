@@ -452,7 +452,7 @@ function initPicker() {
 
 function persist() { const f = readForm(); delete f.vd_style; save(f); }
 
-export function renderVideo() { renderStyles(); renderScenes(); }
+export function renderVideo() { renderStyles(); renderScenes(); window.dispatchEvent(new Event("resize")); }
 
 export function initVideo() {
   const v = $("#v-video"); if (!v) return;
@@ -463,6 +463,21 @@ export function initVideo() {
   initRefs();
   document.addEventListener("click", (e) => { const g = $("#vd_guide"); if (!e.target.closest("[data-vdguide]") || !g) return;
     setTimeout(() => { g.open = true; g.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); });
+  // Guide as a flow chart: boxes snake left-to-right, then right-to-left, with arrows between them.
+  const flow = () => {
+    const ol = $(".vd-steps"); if (!ol || !ol.offsetWidth) return;
+    const w = ol.offsetWidth, cols = w >= 760 ? 3 : w >= 470 ? 2 : 1;
+    ol.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    const li = [...ol.children];
+    li.forEach((el, i) => {
+      const row = Math.floor(i / cols), pos = i % cols, col = row % 2 ? cols - 1 - pos : pos;
+      el.style.gridRow = row + 1; el.style.gridColumn = col + 1;
+      el.className = el.className.replace(/\s*ar-\w+/g, "") + " " + (i === li.length - 1 ? "ar-none" : pos === cols - 1 ? "ar-d" : row % 2 ? "ar-l" : "ar-r");
+    });
+  };
+  window.addEventListener("resize", flow);
+  $("#vd_guide")?.addEventListener("toggle", flow);
+  new MutationObserver(flow).observe(v, { attributes: true, attributeFilter: ["hidden"] });
   // Guide open the first time; afterwards remember whether the teacher closed it.
   const g = $("#vd_guide"); if (g) { g.open = localStorage.getItem("rph_vd_guide") !== "0"; g.addEventListener("toggle", () => localStorage.setItem("rph_vd_guide", g.open ? "1" : "0")); }
   initBuku();
