@@ -1949,7 +1949,7 @@ function init() {
   // "Cipta Semula": clear the form and the AI answer (two taps, so nothing is lost by accident).
   // Clears everything in step 2 (DSKP picker, all fields, style sample); keeps only the chosen format.
   let resetT;
-  $("#resetCreate").onclick = (e) => {
+  const resetCreate = (e) => {
     const btn = e.currentTarget;
     if (!btn.dataset.confirm) {
       btn.dataset.confirm = "1"; btn.textContent = "Tekan sekali lagi untuk kosongkan";
@@ -1973,6 +1973,8 @@ function init() {
     setStatus("Borang dikosongkan. Isi semula maklumat, tekan Salin prompt dan buka chat baharu di AI.", "ok");
     $("#form").scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  $("#resetCreate").onclick = resetCreate;
+  if ($("#resetCreateTop")) $("#resetCreateTop").onclick = resetCreate;
   // V2 (2026) comes in an English (v3) and a Bahasa Melayu (v2) version
   const syncLang = () => {
     const v = $("#format").value;
