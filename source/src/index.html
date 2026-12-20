@@ -66,6 +66,10 @@ h1,h2,h3,.fred,button,.tile b,.nav a{font-family:"Fredoka","Nunito",system-ui,sa
 .link{color:var(--purple);font-weight:700;background:none;border:0;cursor:pointer;font-size:16px;padding:8px}
 /* list */
 .rlist{display:grid;gap:10px}
+.rlist.scrolly{max-height:min(460px,62vh);overflow-y:auto;padding:4px 6px 4px 2px;border-radius:18px;overscroll-behavior:contain}
+.ltools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.ltools select{width:auto}
+.newtag{display:inline-block;background:#e8553f;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .ritem{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #d9d2f0;border-radius:18px;padding:10px 12px;cursor:pointer;transition:transform .15s,border-color .15s}
 .ritem:hover{transform:translateX(4px);border-color:var(--purple)}
 .date{flex:none;width:62px;text-align:center;border:2.5px solid var(--line);border-radius:12px;overflow:hidden;font-family:"Fredoka",sans-serif;background:#fff}
@@ -965,8 +969,9 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       <div class="myver" id="jver"></div>
       <h3>Jurnal harian saya <small class="note" id="jCount"></small></h3>
       <input id="jSearch" placeholder="Cari subjek, kelas, topik atau isi jurnal…" style="width:100%;margin-bottom:10px">
-      <div class="rlist" id="jList"></div>
-      <p class="note">Disusun mengikut tarikh kelas. Klik jurnal untuk menyemak atau menyunting semula di atas.</p>
+      <div class="ltools"><label>Susun: <select id="jSort"><option value="new">Terbaru dikemas kini di atas</option><option value="date">Ikut tarikh kelas</option></select></label><button type="button" class="primary" id="jSaveAll">💾 Simpan senarai jurnal harian</button><span class="note" id="jAllMsg"></span></div>
+      <div class="rlist scrolly" id="jList"></div>
+      <p class="note">Skrol dalam kotak untuk melihat semua jurnal. Klik jurnal untuk menyemak atau menyunting semula di atas. Butang Simpan senarai memuat turun semua jurnal harian (Word) dalam satu fail ZIP.</p>
     </div>
   </section>
 
@@ -1203,9 +1208,10 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="wSave">Simpan jurnal</button><button type="button" class="sun" id="wWord">Muat turun Word</button><button type="button" class="pink" id="wPdf">Muat turun PDF</button><button type="button" class="teal" id="wPrint">Cetak</button><span class="note" id="wMsg"></span></div>
       <div class="myver" id="wver"></div>
-      <h3>Jurnal mingguan saya</h3>
-      <div class="rlist" id="wList"></div>
-      <p class="note">Disusun mengikut minggu. Klik jurnal untuk menyemak atau menyunting semula di atas.</p>
+      <h3>Jurnal mingguan saya <small class="note" id="wCount"></small></h3>
+      <div class="ltools"><label>Susun: <select id="wSort"><option value="new">Terbaru dikemas kini di atas</option><option value="date">Ikut minggu</option></select></label><button type="button" class="primary" id="wSaveAll">💾 Simpan senarai jurnal mingguan</button><span class="note" id="wAllMsg"></span></div>
+      <div class="rlist scrolly" id="wList"></div>
+      <p class="note">Skrol dalam kotak untuk melihat semua jurnal. Klik jurnal untuk menyemak atau menyunting semula di atas. Butang Simpan senarai memuat turun semua jurnal mingguan (Word) dalam satu fail ZIP.</p>
     </div>
   </section>
   <!-- GUIDE -->

@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from "fflate";
+import { unzipSync, zipSync, strFromU8 } from "fflate";
 import { jsonrepair } from "jsonrepair";
 import html2pdf from "html2pdf.js";
 import DSKP from "./dskp.json";
@@ -812,10 +812,41 @@ function fillJournal() {
 }
 const jMs = (it) => !(isV3(it.f) || (it.f.format !== "v2" && it.f.bahasa === "en"));
 const jName = (it, ext) => `Jurnal_Harian_${(it.f.mp || "").replace(/\W+/g, "_")}_${rphDay(it)}.${ext}`.replace(/_+\./, ".");
+const jUpd = (it) => it.jAt || it.at || "";
+const zipName = (pre) => `${pre}_${new Date().toISOString().slice(0, 10)}.zip`;
+// Pack many files into one ZIP and download it; names made unique
+async function saveZip(files, name, msgEl) {
+  const en = uiLang() === "en";
+  if (!files.length) { msgEl.textContent = en ? "No journal to save yet." : "Belum ada jurnal untuk disimpan."; return; }
+  msgEl.textContent = "⏳";
+  try {
+    const out = {}, seen = {};
+    for (const f of files) {
+      let data = await f.get(); if (!data) continue;
+      if (data instanceof Blob) data = new Uint8Array(await data.arrayBuffer());
+      else if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
+      let n = f.name; const k = n.toLowerCase();
+      if (seen[k]) n = n.replace(/(\.\w+)$/, `_${++seen[k]}$1`); else seen[k] = 1;
+      out[n] = [data, { level: 0 }];
+    }
+    downloadBytes(zipSync(out), name, "application/zip");
+    msgEl.textContent = (en ? `Saved ${Object.keys(out).length} files ✓` : `${Object.keys(out).length} fail disimpan ✓`);
+  } catch (e) { console.error(e); msgEl.textContent = e?.message || String(e); }
+}
+function saveAllDaily() {
+  const files = [];
+  for (const it of loadH().filter(hasJAny).sort((a, b) => (rphDay(a) + a.at > rphDay(b) + b.at ? 1 : -1))) {
+    if (hasJ(it)) files.push({ name: jName(it, "docx"), get: () => dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), myLogo()) });
+    if (it.jup) files.push({ name: `Versi_saya_${it.jup.name}`, get: () => fileGet(it.jup.id) });
+  }
+  return saveZip(files, zipName("Senarai_Jurnal_Harian"), $("#jAllMsg"));
+}
 function renderJList() {
   const en = uiLang() === "en";
   const q = ($("#jSearch").value || "").toLowerCase();
-  const all = loadH().filter(hasJAny).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
+  const mode = $("#jSort").value;
+  const all = loadH().filter(hasJAny).sort(mode === "date" ? ((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1)) : ((a, b) => (jUpd(a) < jUpd(b) ? 1 : -1)));
+  const newest = all.reduce((m, it) => (!m || jUpd(it) > jUpd(m) ? it : m), null);
   const list = all.filter((it) => !q || (JSON.stringify(it.f) + JSON.stringify(it.d.jurnal)).toLowerCase().includes(q));
   $("#jCount").textContent = `(${all.length})`;
   const sel = $("#jSel").value;
@@ -824,7 +855,7 @@ function renderJList() {
     const day = it.f.hari ? esc(it.f.hari.slice(0, 3).toUpperCase()) : HARI[dt.getDay()];
     return `<div class="jli ${it.id === sel ? "on" : ""}" data-jid="${it.id}" role="button" tabindex="0">
       <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
-      <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}</b><span class="note">${it.jup ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(it.jup.name)}` : esc(j.pemerhatian || j.penilaian || "")}</span></div>
+      <div class="rtext"><b>${esc(it.f.mp)} ${esc(it.f.tahun)}: ${esc(it.f.topik)}${it === newest && all.length > 1 ? `<span class="newtag">${en ? "Latest" : "Terkini"}</span>` : ""}</b><span class="note">${it.jup ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(it.jup.name)}` : esc(j.pemerhatian || j.penilaian || "")}</span></div>
       <div class="jbtns">${it.jup ? `<button type="button" class="teal" data-jown="${it.id}">📎 ${it.jup.kind === "pdf" ? "PDF" : "Word"}</button>` : ""}${hasJ(it) ? `<button type="button" class="sun" data-jword="${it.id}">Word</button><button type="button" class="pink" data-jpdf="${it.id}">PDF</button>` : ""}</div></div>`;
   }).join("") : `<div class="empty">${q ? (en ? "No journal found." : "Tiada jurnal dijumpai.") : (en ? "No reflective journal yet. Fill one in above and press Save." : "Belum ada jurnal harian. Isi di atas dan tekan Simpan refleksi.")}</div>`;
 }
@@ -883,6 +914,9 @@ function initJVer() {
 function initJList() {
   initJVer();
   $("#jSearch").addEventListener("input", renderJList);
+  try { $("#jSort").value = localStorage.getItem("rph_jsort") || "new"; } catch {}
+  $("#jSort").onchange = () => { try { localStorage.setItem("rph_jsort", $("#jSort").value); } catch {} renderJList(); $("#jList").scrollTop = 0; };
+  $("#jSaveAll").onclick = saveAllDaily;
   $("#jList").addEventListener("click", async (e) => {
     const own = e.target.closest("[data-jown]");
     if (own) { e.stopPropagation(); const it = loadH().find((x) => x.id === own.dataset.jown); if (it?.jup) downloadOwn(it.jup); return; }
@@ -1214,13 +1248,16 @@ function weeklyDoc() {
 const hasW = (w) => WF.some((k) => w[k]);
 function renderWeeklyList() {
   const en = uiLang() === "en";
-  const list = loadJ(WKEY, []).filter((w) => hasW(w) || w.up).sort((a, b) => (a.week < b.week ? 1 : -1));
+  const mode = $("#wSort").value, upd = (w) => w.at || w.up?.at || "";
+  const list = loadJ(WKEY, []).filter((w) => hasW(w) || w.up).sort(mode === "date" ? ((a, b) => (a.week < b.week ? 1 : -1)) : ((a, b) => (upd(a) < upd(b) ? 1 : upd(a) > upd(b) ? -1 : a.week < b.week ? 1 : -1)));
+  const newest = list.reduce((m, w) => (!m || upd(w) > upd(m) ? w : m), null);
+  $("#wCount").textContent = `(${list.length})`;
   const cur = $("#w_week").value;
   $("#wList").innerHTML = list.length ? list.map((w) => {
     const no = weekNo(w.week), end = pd(w.week); end.setDate(end.getDate() + 4);
     return `<div class="jli ${w.week === cur ? "on" : ""}" data-wk="${w.week}" role="button" tabindex="0">
       <div class="date"><i>${en ? "WEEK" : "MINGGU"}</i><b>${no > 0 ? no : "–"}</b></div>
-      <div class="rtext"><b>${dmy(w.week)} – ${dmy(iso(end))}</b><span class="note">${w.up ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(w.up.name)}` : esc(w.obs || w.eva || "")}</span></div>
+      <div class="rtext"><b>${dmy(w.week)} – ${dmy(iso(end))}${w === newest && list.length > 1 && upd(w) ? `<span class="newtag">${en ? "Latest" : "Terkini"}</span>` : ""}</b><span class="note">${w.up ? `📎 ${en ? "My version" : "Versi saya"}: ${esc(w.up.name)}` : esc(w.obs || w.eva || "")}</span></div>
       <div class="jbtns">${w.up ? `<button type="button" class="teal" data-wown="${w.week}">📎 ${w.up.kind === "pdf" ? "PDF" : "Word"}</button>` : ""}${hasW(w) ? `<button type="button" class="sun" data-wword="${w.week}">Word</button><button type="button" class="pink" data-wpdf="${w.week}">PDF</button>` : ""}</div></div>`;
   }).join("") : `<div class="empty">${en ? "No weekly journal yet." : "Belum ada jurnal mingguan."}</div>`;
   renderWVer();
@@ -1250,7 +1287,7 @@ function initWVer() {
       let w = list.find((x) => x.week === wk);
       if (!w) { w = { week: wk, lang: $("#w_lang").value, ...Object.fromEntries(WF.map((k) => [k, ""])) }; list.push(w); }
       const old = w.up?.id;
-      w.up = up;
+      w.up = up; w.at = new Date().toISOString();
       saveJ(WKEY, list);
       if (old) fileDrop(old);
       renderWeeklyList();
@@ -1295,6 +1332,17 @@ function initWeekly() {
   $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
   $("#wPrint").onclick = () => printHtml(weeklyDoc());
   initWVer();
+  try { $("#wSort").value = localStorage.getItem("rph_wsort") || "new"; } catch {}
+  $("#wSort").onchange = () => { try { localStorage.setItem("rph_wsort", $("#wSort").value); } catch {} renderWeeklyList(); $("#wList").scrollTop = 0; };
+  $("#wSaveAll").onclick = () => {
+    const files = [];
+    for (const w of loadJ(WKEY, []).filter((x) => hasW(x) || x.up).sort((a, b) => (a.week > b.week ? 1 : -1))) {
+      const no = weekNo(w.week), tag = no > 0 ? `M${String(no).padStart(2, "0")}_${w.week}` : w.week;
+      if (hasW(w)) files.push({ name: `Jurnal_Mingguan_${tag}.docx`, get: () => weeklyDocx(WF.map((k) => w[k] || ""), myLogo()) });
+      if (w.up) files.push({ name: `Versi_saya_${tag}_${w.up.name}`, get: () => fileGet(w.up.id) });
+    }
+    saveZip(files, zipName("Senarai_Jurnal_Mingguan"), $("#wAllMsg"));
+  };
   $("#wList").addEventListener("click", (e) => {
     const own = e.target.closest("[data-wown]"), ww = e.target.closest("[data-wword]"), wp = e.target.closest("[data-wpdf]");
     const get = (k) => loadJ(WKEY, []).find((x) => x.week === k);
