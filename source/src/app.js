@@ -1947,7 +1947,7 @@ function init() {
     } catch (err) { setStatus("Ralat: " + err.message + " Jika ralat berterusan, tekan ↺ Cipta Semula dan mula semula.", "err"); }
   };
   // "Cipta Semula": clear the form and the AI answer (two taps, so nothing is lost by accident).
-  // Keeps the chosen format and the saved writing-style sample.
+  // Clears everything in step 2 (DSKP picker, all fields, style sample); keeps only the chosen format.
   let resetT;
   $("#resetCreate").onclick = (e) => {
     const btn = e.currentTarget;
@@ -1958,9 +1958,14 @@ function init() {
     }
     clearTimeout(resetT); delete btn.dataset.confirm; btn.textContent = "↺ Cipta Semula";
     for (const id of FIELDS) {
-      if (id === "format" || id === "bahasa" || id === "gaya") continue;
+      if (id === "format" || id === "bahasa") continue;
       const el = $("#" + id); if (el) el.value = el.defaultValue || "";
     }
+    try { localStorage.removeItem("rph_gaya"); } catch {}
+    if ($("#gayaUp")) $("#gayaUp").value = "";
+    if ($("#gayaMsg")) $("#gayaMsg").textContent = "";
+    // DSKP picker back to "— pilih —" (its change handler empties the other boxes)
+    const dk = $("#dk_mp"); if (dk) { dk.value = ""; dk.onchange?.(); }
     STEPS.forEach((st) => { const el = $("#min_" + st.key); if (el) { el.value = el.defaultValue || st.minit; el.dispatchEvent(new Event("input", { bubbles: true })); } });
     $("#refleksi").checked = false;
     $("#pasted").value = ""; $("#promptBox").value = ""; $("#promptBox").hidden = true;
