@@ -66,7 +66,8 @@ h1,h2,h3,.fred,button,.tile b,.nav a{font-family:"Fredoka","Nunito",system-ui,sa
 .link{color:var(--purple);font-weight:700;background:none;border:0;cursor:pointer;font-size:16px;padding:8px}
 /* list */
 .rlist{display:grid;gap:10px}
-.rlist.scrolly{max-height:min(460px,62vh);overflow-y:auto;padding:4px 6px 4px 2px;border-radius:18px;overscroll-behavior:contain}
+.scrolly{max-height:min(480px,62vh);overflow-y:auto;padding:6px 8px 6px 4px;border-radius:18px;overscroll-behavior:contain;border:2px dashed #d5e2c9;background:#fbfdf8}
+#evList.scrolly{max-height:min(620px,75vh)}
 .ltools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
 .ltools select{width:auto}
 .newtag{display:inline-block;background:#e8553f;color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
@@ -818,8 +819,9 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         </div>
         <div class="row" style="margin-top:10px"><button type="button" class="primary" id="upNew">Tambah RPH</button><span class="note" id="unMsg"></span></div>
       </details>
-      <div class="rlist" id="all"></div>
-      <p class="note">Senarai disusun mengikut tarikh kelas. RPH disimpan dalam pelayar peranti ini sahaja. Muat turun Word/PDF untuk simpanan kekal.</p>
+      <div class="ltools"><label>Susun: <select id="rSort"><option value="new">Terbaru dikemas kini di atas</option><option value="date">Ikut tarikh kelas</option></select></label><small class="note" id="rCount"></small></div>
+      <div class="rlist scrolly" id="all"></div>
+      <p class="note">Skrol dalam kotak untuk melihat semua RPH. Muat turun Word/PDF untuk simpanan kekal.</p>
     </div>
   </section>
 
@@ -996,7 +998,8 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="aAdd">Simpan rekod</button><span class="note" id="aMsg"></span></div>
       <h3>Rekod saya</h3>
-      <div id="aList"></div>
+      <p class="note">Rekod terbaru di atas. Skrol dalam kotak untuk melihat rekod lama.</p>
+      <div id="aList" class="scrolly"></div>
       <details class="adet"><summary>Maklumat borang (nama, ID pelajar, sekolah)</summary>
         <div class="grid" style="margin-top:10px">
           <label>Nama pelajar<input id="ai_name"></label>
@@ -1053,7 +1056,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="evAdd">Simpan gambar</button><span class="note" id="evMsg"></span></div>
       <h3>Gambar saya <small class="note" id="evCount"></small></h3>
-      <div id="evList"></div>
+      <div id="evList" class="scrolly"></div>
     </div>
   </section>
 

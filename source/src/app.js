@@ -682,8 +682,10 @@ function saveNew(d, f) {
 function saveEdits() {
   if (!current) return;
   const h = loadH(), it = h.find((x) => x.id === current);
-  if (it) { it.html = $("#doc").innerHTML; saveH(h); }
+  if (it) { it.html = $("#doc").innerHTML; it.mAt = new Date().toISOString(); saveH(h); }
 }
+// Latest time an RPH was created, edited or had a file uploaded
+const rUpd = (it) => [it.at, it.mAt, it.up?.at].filter(Boolean).sort().pop() || "";
 function openItem(id) {
   const it = loadH().find((x) => x.id === id);
   if (!it) return;
@@ -701,14 +703,14 @@ function fillForm(f) {
   $("#minit").dispatchEvent(new Event("input"));
 }
 const HARI = ["AHD", "ISN", "SEL", "RAB", "KHA", "JUM", "SAB"], BLN = ["Jan","Feb","Mac","Apr","Mei","Jun","Jul","Ogo","Sep","Okt","Nov","Dis"];
-function itemHtml(it) {
+function itemHtml(it, latest) {
   const dt = pd(rphDay(it));
   const day = it.f.hari ? esc(it.f.hari.slice(0, 3).toUpperCase()) : HARI[dt.getDay()];
   const title = `RPH ${esc(it.f.mp)} ${esc(it.f.tahun)}`;
   const sub = esc([it.f.topik, it.f.tajuk].filter(Boolean).join(": "));
   return `<div class="ritem" data-id="${it.id}" role="button" tabindex="0">
     <div class="date"><i>${day}</i><b>${dt.getDate()} ${BLN[dt.getMonth()]}</b></div>
-    <div class="rtext"><b>${title}</b><span>${sub}</span></div>
+    <div class="rtext"><b>${title}${latest ? `<span class="newtag">${uiLang() === "en" ? "Latest" : "Terkini"}</span>` : ""}</b><span>${sub}</span></div>
     <span class="chip">${it.upOnly ? "📎 Fail sendiri" : `✓ ${isV3(it.f) ? "V2 English" : it.f.format === "v2" ? "V2 BM" : "Format 1"}`}${it.up && !it.upOnly ? " · 📎 Versi saya" : ""}</span>
     <button type="button" class="dots" data-del="${it.id}" title="Padam" aria-label="Padam">🗑</button></div>`;
 }
@@ -796,8 +798,11 @@ function renderLists() {
   $("#pnum").textContent = `${wk.length} / 5`;
   renderWeekFeed();
   const q = ($("#search").value || "").toLowerCase();
-  const all = h.filter((it) => !q || JSON.stringify(it.f).toLowerCase().includes(q)).sort((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1));
-  $("#all").innerHTML = all.length ? all.map(itemHtml).join("") : `<div class="empty">Tiada RPH dijumpai.</div>`;
+  const byDate = $("#rSort")?.value === "date";
+  const all = h.filter((it) => !q || JSON.stringify(it.f).toLowerCase().includes(q)).sort(byDate ? ((a, b) => (rphDay(a) + a.at < rphDay(b) + b.at ? 1 : -1)) : ((a, b) => (rUpd(a) < rUpd(b) ? 1 : -1)));
+  const newest = h.reduce((m, it) => (!m || rUpd(it) > rUpd(m) ? it : m), null);
+  if ($("#rCount")) $("#rCount").textContent = `${h.length} RPH`;
+  $("#all").innerHTML = all.length ? all.map((it) => itemHtml(it, it === newest && h.length > 1)).join("") : `<div class="empty">Tiada RPH dijumpai.</div>`;
 }
 const JK = ["pemerhatian", "penilaian", "jangka_pendek", "jangka_panjang"];
 function jurnalCell(j, f) {
@@ -1068,6 +1073,8 @@ function initViews() {
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ritem")) openItem(e.target.dataset.id); else if (e.key === "Enter" && e.target.dataset?.act && e.target.closest(".week")) feedAct(e.target.dataset.act); });
   $("#search").addEventListener("input", renderLists);
+  try { $("#rSort").value = localStorage.getItem("rph_rsort") || "new"; } catch {}
+  $("#rSort").onchange = () => { try { localStorage.setItem("rph_rsort", $("#rSort").value); } catch {} renderLists(); $("#all").scrollTop = 0; };
   $("#backupOut").onclick = backupOut;
   $("#avatarIn").onchange = (e) => { if (e.target.files[0]) setAvatar(e.target.files[0]); e.target.value = ""; };
   $("#clearAvatar").onclick = () => { try { localStorage.removeItem("rph_avatar"); } catch {} renderAvatar(); $("#settingsMsg").textContent = "Gambar profil dibuang."; };
@@ -1139,7 +1146,7 @@ function renderAttend() {
   const bar = (id, n, max) => { $("#h" + id).style.width = Math.min(100, (n / max) * 100) + "%"; $("#n" + id).textContent = `${fmtH(n)} / ${max}`; };
   bar("All", tot, 240); bar("Teach", teach, 50); bar("Act", act, 190);
   $("#aList").innerHTML = list.length ? `<table class="atbl"><thead><tr><th>Tarikh</th><th>Hari</th><th>Masuk</th><th>Keluar</th><th>Jam</th><th>Mengajar</th><th>Aktiviti</th><th></th></tr></thead><tbody>${
-    weeks.map(([w, rs]) => `<tr class="wkrow"><td colspan="8">Minggu ${w} · ${fmtH(rs.reduce((a, r) => a + hrs(r.tin, r.tout), 0))} jam</td></tr>` + rs.map((r) =>
+    [...weeks].reverse().map(([w, rs]) => `<tr class="wkrow"><td colspan="8">Minggu ${w} · ${fmtH(rs.reduce((a, r) => a + hrs(r.tin, r.tout), 0))} jam</td></tr>` + [...rs].reverse().map((r) =>
       `<tr><td>${dmy(r.date)}</td><td>${HARI_P[pd(r.date).getDay()]}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td>${fmtH(Number(r.teach) || 0)}</td><td>${esc(r.note || "")}</td><td><button type="button" data-adel="${r.id}" title="Padam">🗑</button></td></tr>`).join("")).join("")
   }</tbody></table>` : `<div class="empty">Belum ada rekod kehadiran.</div>`;
 }
