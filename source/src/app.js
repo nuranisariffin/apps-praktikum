@@ -1088,6 +1088,14 @@ function initViews() {
   };
   $("#jOpen").onclick = () => $("#jSel").value && openItem($("#jSel").value);
   let t; $("#doc").addEventListener("input", () => { clearTimeout(t); t = setTimeout(saveEdits, 600); });
+  // RPH siap: kekalkan lebar halaman A4 (macam Word/laptop) dan kecilkan seluruh halaman di skrin sempit
+  const fitPaper = () => {
+    const box = $("#paperFit"), pp = box && box.firstElementChild;
+    if (!pp || !box.clientWidth) return;
+    const z = Math.min(1, box.clientWidth / 794);
+    pp.style.zoom = z < 1 ? z.toFixed(4) : "";
+  };
+  if (window.ResizeObserver) new ResizeObserver(fitPaper).observe($("#paperFit")); else addEventListener("resize", fitPaper);
   $("#edit").onclick = () => show("create");
   const KGI = ["🧠", "💬", "🤝", "🎨", "💻", "🔍", "🧩", "💼", "🌏", "💖"];
   const kgMark = () => { const cur = $("#kg").value.split(",").map((x) => x.trim()); $("#kgs").querySelectorAll("[data-kg]").forEach((k) => k.classList.toggle("on", cur.includes(k.dataset.kg))); };

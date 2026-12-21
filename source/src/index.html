@@ -135,6 +135,9 @@ button.primary::after{content:"";position:absolute;top:0;left:-80%;width:45%;hei
 .status.ok{color:#0f7a43;background:#dcf7e8}.status.err{color:#b42318;background:#ffe9e5}
 .note{font-size:.88rem;color:var(--muted)}
 .paper{background:#fff;border-radius:6px;border:1px solid #e5e0f5;box-shadow:0 10px 26px rgba(40,30,90,.12);padding:26px 28px;max-width:21cm;margin:16px auto 4px;overflow-x:auto}
+/* RPH siap: sentiasa selebar halaman A4 Word; di skrin kecil dikecilkan (zoom) supaya susun atur sama seperti di laptop */
+.paperFit{width:100%;overflow:hidden}
+.paperFit .paper{width:21cm;max-width:none}
 #doc[contenteditable]:focus{outline:2px dashed #b9a9ff;outline-offset:6px}
 .guide ol{padding-left:20px}.guide li{margin:6px 0}
 .gc1{--gb:#e6f4e2;--ga:#3f9a4a}.gc2{--gb:#fff3c9;--ga:#d09a00}.gc3{--gb:#fde3ea;--ga:#d4587a}.gc4{--gb:#e0effb;--ga:#3384c8}
@@ -443,6 +446,7 @@ label.pfi{display:flex;flex-direction:row;align-items:flex-start;gap:10px;paddin
   .no-print,.icons,.nav,footer,.view:not(#v-result){display:none!important}
   #v-result .panel{border:0;box-shadow:none;padding:0;margin:0}
   .paper{border:0;box-shadow:none;padding:0;margin:0;max-width:none}
+  .paperFit .paper{width:auto;zoom:1!important}
   @page{size:A4;margin:1.6cm 1.5cm}
   #doc tr{page-break-inside:avoid}
 }
@@ -799,7 +803,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <p class="note no-print">Klik pada mana-mana teks dalam RPH untuk menyuntingnya. Perubahan disimpan secara automatik. Kandungan AI ialah draf: semak SK/SP dengan DSKP.</p>
       <div class="myver no-print" id="myver"></div>
-      <div class="paper"><div id="doc" contenteditable="true" spellcheck="false"></div></div>
+      <div class="paperFit" id="paperFit"><div class="paper"><div id="doc" contenteditable="true" spellcheck="false"></div></div></div>
     </div>
   </section>
 
