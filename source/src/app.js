@@ -1093,9 +1093,11 @@ function initViews() {
     const box = $("#paperFit"), pp = box && box.firstElementChild;
     if (!pp || !box.clientWidth) return;
     const z = Math.min(1, box.clientWidth / 794);
-    pp.style.zoom = z < 1 ? z.toFixed(4) : "";
+    box.classList.toggle("fit", z < 1);
+    pp.style.transform = z < 1 ? `scale(${z.toFixed(4)})` : "";
+    box.style.height = z < 1 ? Math.ceil(pp.offsetHeight * z + 8) + "px" : "";
   };
-  if (window.ResizeObserver) new ResizeObserver(fitPaper).observe($("#paperFit")); else addEventListener("resize", fitPaper);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(fitPaper); ro.observe($("#paperFit")); ro.observe($("#doc")); } else addEventListener("resize", fitPaper);
   $("#edit").onclick = () => show("create");
   const KGI = ["🧠", "💬", "🤝", "🎨", "💻", "🔍", "🧩", "💼", "🌏", "💖"];
   const kgMark = () => { const cur = $("#kg").value.split(",").map((x) => x.trim()); $("#kgs").querySelectorAll("[data-kg]").forEach((k) => k.classList.toggle("on", cur.includes(k.dataset.kg))); };
