@@ -33,7 +33,7 @@ main>section{flex:1;display:flex;flex-direction:column}
 #home nav{position:relative;margin-top:auto;padding:calc(2*var(--u)) max(16px,4vw) calc(3*var(--u));display:grid;grid-template-columns:repeat(var(--m),minmax(0,1fr));gap:calc(2*var(--u))}
 #home nav button{font-weight:800;font-size:1.45em;padding:.6em .7em;text-align:left;display:flex;gap:.6em;align-items:center;box-shadow:0 .25em 0 #0005}
 #home nav button svg{width:2.6em;height:2.6em;flex:none}
-#bX{position:absolute;right:16px;top:12px}
+#bX{z-index:2;position:absolute;right:16px;top:12px}
 #home nav small{display:block;font-weight:600;font-size:.62em}
 #home>#fan.f1,#home #fan{position:absolute;right:4vw;top:16%;padding:0;width:calc(62*var(--u));height:calc(25*var(--u));display:flex;gap:calc(1.2*var(--u))}
 #fan .card{flex:1;height:calc(22*var(--u))}#fan .card:nth-child(1){transform:rotate(-7deg) translateY(12%)}#fan .card:nth-child(3){transform:rotate(7deg) translateY(12%)}
@@ -74,7 +74,7 @@ body[data-th=hutan] #gB ul{background:#ffffffc9;border-radius:.6em;padding:.5em 
 #home #mzH{position:absolute;right:16px;top:12px;z-index:2;padding:.5em .7em}#bX:not([hidden])~#mzH{right:9.5em}
 @media(max-width:800px){#bar .mz input{display:none}}
 /* tetingkap pendek (paparan Windows dibesarkan 150% atau 200%): semua mengecil bersama supaya papan markah kekal kelihatan */
-@media(min-width:801px){:root{--mf:9px}.team .mid{font-size:min(1em,1.5vw)}#q:not(.pic):has(.card:nth-child(2):last-child){grid-template-columns:1fr 1fr}#q:not(.pic):has(.card:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}#bar button,footer button,#home button{min-height:0}.head{padding:.35em 16px .2em}.head h2{font-size:1.5em}.head h2.pj{font-size:1.18em}.ops button{padding:.2em .9em}}
+@media(min-width:801px){:root{--mf:9px}#q:not(.pic):has(.card:nth-child(2):last-child){grid-template-columns:1fr 1fr}#q:not(.pic):has(.card:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}#bar button,footer button,#home button{min-height:0}.head{padding:.35em 16px .2em}.head h2{font-size:1.5em}.head h2.pj{font-size:1.18em}.ops button{padding:.2em .9em}}
 /* pentas game lain */
 #gB{flex:1;min-height:calc(28*var(--u));padding:.3em max(16px,2.4vw) .6em;display:grid;gap:calc(1.6*var(--u))}
 .card.show{border-color:#fff;box-shadow:0 .25em 0 #2a171033}
@@ -168,6 +168,7 @@ footer{background:var(--soil);padding:.55em max(16px,1.6vw) .7em;display:grid;gr
 .team{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;border-radius:.8em;background:var(--soil2);color:#fff;border:.22em solid transparent}
 .team button{background:none;color:inherit;padding:0}
 .team .mid{line-height:1.05;padding:.25em 0;font-size:.85em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:801px){.team .mid{font-size:min(.85em,1.32vw)}}
 .team .mid b{display:block;font-size:2em;font-weight:800;line-height:.95}
 .team.on{background:var(--c);color:var(--ink);border-color:#fff}
 /* tetapan */
@@ -322,7 +323,7 @@ let mode='home';
 const VIEW={home:'',match:t('Padankan'),quiz:t('Pilih kad gambar'),roda:t('Roda berputar'),kotak:t('Kotak misteri'),sort:t('Asingkan kumpulan'),seq:t('Susun urutan'),bf:t('Betul atau salah'),memori:t('Kad memori'),teka:t('Teka gambar'),cari:t('Cari perkataan'),huruf:t('Susun huruf'),ular:t('Tangga dan ular'),end:t('Keputusan')};
 const SEC=['home','match','quiz','roda','stage','end'];
 let cur='home';
-const show=m=>{mode=m;if(!(m==='quiz'&&wheelQ))cur=m==='end'?'home':m;if(m!=='end')paint();music(cur);const v=SEC.includes(m)?m:'stage';for(const k of SEC)$(k).hidden=k!==v;$('dec').parentElement.style.display=m==='home'?'none':'';$('bar').hidden=m==='home';$('score').hidden=m==='home'||m==='end';$('ttl').textContent=VIEW[m];$('bEnd').hidden=m==='end'};
+const show=m=>{$('kf')?.remove();mode=m;if(!(m==='quiz'&&wheelQ))cur=m==='end'?'home':m;if(m!=='end')paint();music(cur);const v=SEC.includes(m)?m:'stage';for(const k of SEC)$(k).hidden=k!==v;$('dec').parentElement.style.display=m==='home'?'none':'';$('bar').hidden=m==='home';$('score').hidden=m==='home'||m==='end';$('ttl').textContent=VIEW[m];$('bEnd').hidden=m==='end'};
 const who=()=>`<b>${esc(st.names[st.on])}</b>`;
 
 /* ---------- padankan ---------- */
