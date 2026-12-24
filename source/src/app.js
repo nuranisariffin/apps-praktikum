@@ -509,7 +509,7 @@ function printHtml(html) {
   document.body.appendChild(fr);
   const d = fr.contentDocument;
   d.open();
-  d.write(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{margin:0}${docCss()}#doc thead tr,#doc .r-att tr{page-break-inside:avoid}</style></head><body><div id="doc">${html}</div></body></html>`);
+  d.write(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{margin:0}${docCss()}#doc table:not(.r-att) thead{display:table-row-group}#doc thead tr{page-break-after:avoid}#doc thead tr,#doc .r-att tr{page-break-inside:avoid}</style></head><body><div id="doc">${html}</div></body></html>`);
   d.close();
   setTimeout(() => {
     try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch { alert("Cetakan disekat di sini. Guna butang Muat turun PDF."); }

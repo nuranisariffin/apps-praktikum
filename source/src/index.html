@@ -451,7 +451,7 @@ label.pfi{display:flex;flex-direction:row;align-items:flex-start;gap:10px;paddin
   .paperFit{height:auto!important}
   .paperFit .paper{width:auto;transform:none!important}
   @page{size:A4;margin:1.6cm 1.5cm}
-  #doc thead tr,#doc .r-att tr{page-break-inside:avoid}
+  #doc table:not(.r-att) thead{display:table-row-group}#doc thead tr{page-break-after:avoid}#doc thead tr,#doc .r-att tr{page-break-inside:avoid}
 }
 /* cloud account */
 .cloudChip{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:4px 12px;border-radius:999px;background:#fff;border:2px solid #c7d3c0;font:700 13px "Nunito",sans-serif;color:var(--muted);cursor:pointer}

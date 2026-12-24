@@ -144,13 +144,13 @@ function convTable(t, sp, counters) {
         margins: { top: 40, bottom: 40, left: 100, right: 100 },
         children: blocks(c, { ...sp, line }, {
           run: dark ? { bold: true, color: "FFFFFF" } : th ? { bold: true } : c.classList.contains("lbl") || wk ? { bold: true } : {},
-          para: center ? { alignment: AlignmentType.CENTER } : {},
+          para: { ...(center ? { alignment: AlignmentType.CENTER } : {}), ...(isHead ? { keepNext: true } : {}) },
         }),
       });
     });
     let h = sp.rowHeight?.[cls];
     if (cls === "r-wj" && !isHead) h = sp.rowHeight["r-wj-body"];
-    return new TableRow({ children: cells, tableHeader: isHead, cantSplit: isHead || cls === "r-att", height: h ? { value: h, rule: HeightRule.ATLEAST } : undefined });
+    return new TableRow({ children: cells, tableHeader: isHead && cls === "r-att", cantSplit: isHead || cls === "r-att", height: h ? { value: h, rule: HeightRule.ATLEAST } : undefined });
   });
   return new Table({
     rows, layout: TableLayoutType.FIXED, columnWidths: widths,
