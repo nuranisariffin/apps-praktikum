@@ -2310,6 +2310,52 @@ function initSideMenu() {
   };
 }
 
+// ---------- Terms & consent ----------
+// Asked once per account, right after the first sign-in; the record is kept in the cloud
+// (users/{uid}/consent/v{n}). Raise TERMS_V when the terms change so everyone is asked again.
+const TERMS_KEY = "rph_terms", TERMS_V = 1;
+let termsUid = null; // account already checked in this visit
+const termsCached = (uid) => { try { const t = JSON.parse(localStorage.getItem(TERMS_KEY)); return t?.uid === uid && t.v >= TERMS_V; } catch { return false; } };
+const termsCache = (uid) => { try { localStorage.setItem(TERMS_KEY, JSON.stringify({ uid, v: TERMS_V })); } catch {} };
+function showTerms(ask) {
+  $("#termsAgree").hidden = $("#termsGo").hidden = $("#termsNo").hidden = !ask;
+  $("#termsClose").hidden = ask;
+  $("#termsChk").checked = false; $("#termsGo").disabled = true; $("#termsMsg").textContent = "";
+  $("#terms").hidden = false; $("#terms").scrollTop = 0;
+}
+async function checkTerms(user) {
+  if (!user) {
+    if (termsUid && !$("#termsGo").hidden) $("#terms").hidden = true;
+    termsUid = null;
+    return;
+  }
+  if (termsUid === user.uid || !cloud.restricted() || cloud.isAdmin()) return;
+  termsUid = user.uid;
+  if (termsCached(user.uid)) return;
+  let ok;
+  try { ok = await cloud.hasConsent(TERMS_V); }
+  catch { if (termsUid === user.uid) termsUid = null; return; } // offline: ask when the connection is back
+  if (termsUid !== user.uid) return;
+  if (ok) termsCache(user.uid); else showTerms(true);
+}
+function initTerms() {
+  $("#termsChk").onchange = (e) => { $("#termsGo").disabled = !e.target.checked; };
+  $("#termsGo").onclick = async () => {
+    if (!$("#termsChk").checked) return;
+    const uid = termsUid;
+    $("#termsGo").disabled = true; $("#termsMsg").textContent = "Menyimpan…";
+    const r = await cloud.saveConsent(TERMS_V, uiLang());
+    if (termsUid !== uid) return;
+    if (!r.ok) { $("#termsMsg").textContent = "Persetujuan tidak dapat disimpan. Semak sambungan internet dan cuba lagi."; $("#termsGo").disabled = !$("#termsChk").checked; return; }
+    termsCache(uid);
+    $("#terms").hidden = true;
+  };
+  $("#termsNo").onclick = () => $("#cLogout").click();
+  $("#termsClose").onclick = () => { $("#terms").hidden = true; };
+  $("#gateTerms").onclick = (e) => { e.preventDefault(); showTerms(false); };
+  $("#smTerms").onclick = () => showTerms(false);
+}
+
 // ---------- Cloud account & sync ----------
 function onCloudRemote() {
   notiDot();
@@ -2345,6 +2391,7 @@ function onCloudStatus({ state, msg, user }) {
   // Login gate when only admin-created accounts may use the app
   document.body.classList.toggle("locked", lock);
   $("#gate").hidden = !lock;
+  checkTerms(user);
   if (lock && $("#acctOut").parentNode !== $("#gateSlot")) $("#gateSlot").appendChild($("#acctOut"));
   if (!lock && $("#acctOut").parentNode === $("#gateSlot")) $("#acctIn").before($("#acctOut"));
   document.querySelectorAll(".openOnly").forEach((el) => (el.hidden = cloud.restricted()));
@@ -2369,13 +2416,15 @@ async function renderAdmin() {
   if (!cloud.isAdmin()) return;
   const box = $("#sList");
   try {
-    const list = await cloud.listStudents();
-    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th><th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td><td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+    const [list, agreed] = await Promise.all([cloud.listStudents(), cloud.listConsents().catch(() => null)]); // null: rules not updated yet
+    const agr = (x) => { const t = agreed?.[x.email]; return t ? new Date(t).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Belum"; };
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th>${agreed ? "<th>Setuju terma</th>" : ""}<th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td>${agreed ? `<td>${agr(x)}</td>` : ""}<td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
 function initCloudUi() {
+  initTerms();
   const msg = cloudMsg;
   const busy = async (btn, fn) => { btn.disabled = true; try { const r = await fn(); if (r && !r.ok) msg(r.msg, true); return r; } finally { btn.disabled = false; } };
   const creds = () => [$("#cEmail").value, $("#cPass").value];

@@ -13,7 +13,7 @@ import {
   createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
 } from "firebase/auth";
 import {
-  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, collectionGroup,
 } from "firebase/firestore";
 import CONFIG from "./firebase-config.js";
 
@@ -98,15 +98,16 @@ function hasLocalData() { return [opts.histKey, ...opts.kvKeys].some((k) => { co
 
 function start(u) {
   let m = meta();
-  if (m.uid !== u.uid) {
-    // First sign-in on this device for this account.
-    if (m.uid && hasLocalData() && (restricted() || !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja."))) {
+  if (m.uid !== u.uid || !m.sent) {
+    // First sign-in on this device for this account, or the first one after a logout (which keeps only the uid).
+    const same = m.uid === u.uid;
+    if (m.uid && !same && hasLocalData() && (restricted() || !confirm("Data dalam peranti ini dibuat semasa log masuk dengan akaun lain. Gabungkan data itu ke akaun ini?\n\nPilih Cancel untuk kosongkan data peranti dan muat data akaun ini sahaja."))) {
       [opts.histKey, ...opts.kvKeys].forEach((k) => lsSet(k, null));
       opts.onWipe?.();
     }
-    m = { uid: u.uid, first: true, kv: {}, sent: {}, h: {}, ru: {} };
+    m = { uid: u.uid, first: true, kv: (same && m.kv) || {}, sent: {}, h: {}, ru: {} };
     // Existing local values count as old (u = 1) so values already in the cloud win, and lists get merged.
-    for (const k of opts.kvKeys) if (lsGet(k) != null) m.kv[k] = 1;
+    for (const k of opts.kvKeys) if (lsGet(k) != null) m.kv[k] ||= 1;
     saveMeta(m);
   }
   setStatus("syncing");
@@ -401,6 +402,29 @@ export async function fileDelete(id) {
   const n = m.exists() ? m.data().n || 0 : 0;
   await deleteDoc(doc(db, base, "rphf", id));
   for (let i = 0; i < n; i++) await deleteDoc(doc(db, base, "rphc", `${id}_${i}`));
+}
+
+// ---------- Consent to the terms ----------
+// users/{uid}/consent/v{n} -> { email, username, v, lang, at }: who agreed to which version, and when (server time).
+export async function hasConsent(v) {
+  const d = await getDoc(doc(db, `users/${user.uid}/consent/v${v}`));
+  if (!d.exists() && d.metadata.fromCache) throw new Error("offline");
+  return d.exists();
+}
+export async function saveConsent(v, lang) {
+  const w = setDoc(doc(db, `users/${user.uid}/consent/v${v}`), { email: user.email.toLowerCase(), username: displayId(user), v, lang, at: serverTimestamp() });
+  // Offline writes never settle, so give up after a while instead of leaving the button stuck.
+  try { await Promise.race([w, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]); return { ok: true }; }
+  catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+// Admin: { email: millis of the latest agreement }
+export async function listConsents() {
+  const out = {};
+  for (const d of (await getDocs(collectionGroup(db, "consent"))).docs) {
+    const x = d.data(), t = x.at?.toMillis?.() || 0;
+    if (x.email && t >= (out[x.email] || 0)) out[x.email] = t;
+  }
+  return out;
 }
 
 // ---------- Admin: student accounts ----------

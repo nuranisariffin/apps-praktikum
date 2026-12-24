@@ -14,6 +14,10 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if allowed() && request.auth.uid == uid;
     }
+    // Consent records: the admin can see who agreed to the terms, and when.
+    match /{path=**}/consent/{id} {
+      allow read: if isAdmin();
+    }
     // Announcements: everyone allowed can read, only the admin writes.
     match /notis/{id} {
       allow read: if allowed();
