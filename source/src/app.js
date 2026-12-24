@@ -329,9 +329,9 @@ function renderFormat2(d, f) {
   return `${logoHtml("v2")}
   <div class="r-title plain">RANCANGAN PENGAJARAN HARIAN</div>
   <div class="r-title">RANCANGAN PENGAJARAN PRAKTIKUM</div>
-  <table class="r-head bare">
+  <table class="r-head bare info">
     <tr><td class="lbl">Tahap/Gred/Tahun</td><td class="c">:</td><td>${esc(f.tahun)}</td>
-        <td class="lbl">Mata Pelajaran/Kursus/Subtopik</td><td class="c">:</td><td>${esc(f.mp)}<br>${esc(f.topik)}${f.tajuk ? " / " + esc(f.tajuk) : ""}</td></tr>
+        <td class="lbl">Mata Pelajaran/Kursus/ Subtopik</td><td class="c">:</td><td>${esc(f.mp)}<br>${esc(f.topik)}${f.tajuk ? " / " + esc(f.tajuk) : ""}</td></tr>
     <tr><td class="lbl">Tarikh dan Masa</td><td class="c">:</td><td>${esc([f.hari, f.tarikh, f.masa].filter(Boolean).join(", "))}</td>
         <td class="lbl">Kemahiran Generik</td><td class="c">:</td><td>${esc(d.kemahiran_generik)}</td></tr>
     <tr><td class="lbl">Tempoh Masa</td><td class="c">:</td><td>${esc(f.tempoh || "60 minit")}</td>

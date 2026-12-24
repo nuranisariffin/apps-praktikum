@@ -24,7 +24,7 @@ export const SPECS = {
     page: A4, margin: { top: 720, right: 700, bottom: 720, left: 440, header: 720 },
     font: "Times New Roman", size: 24, line: 276, kodHeader: true, logoPt: 145,
     widths: {
-      "r-title": [10760], "r-head#0": [2620, 240, 2020, 3060, 240, 2580], "r-head#1": [2620, 240, 7900],
+      "r-title": [10760], "r-head#0": [2310, 240, 2330, 2250, 240, 3390], "r-head#1": [2620, 240, 7900],
       "r-steps": [1880, 2360, 2540, 2020, 1960],
     },
     headLine: 300,
