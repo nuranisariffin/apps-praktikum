@@ -59,6 +59,36 @@ const FMT_CARDS = [
   ["v1", "Format OUM 1", "HP Kognitif/Psikomotor/Afektif. Kod: PGDT HPGD4606_APPENDIX 1_V2(2026)"],
 ];
 
+// Length of the lesson plan. Both lengths must still cover every element of the HPGD4606 rubric.
+const LEN_CARDS = [
+  ["ringkas", "⚡ Ringkas", "2-5 langkah pendek setiap peringkat. Kurang muka surat, mudah dibaca semasa mengajar."],
+  ["terperinci", "📖 Terperinci", "Huraian lebih panjang bagi setiap langkah. Lebih banyak muka surat."],
+];
+const PANJANG = {
+  ringkas: `PANJANG RPH: RINGKAS TETAPI LENGKAP. Had ini WAJIB dipatuhi dan mengatasi panjang ayat dalam contoh gaya (jika ada). Pendekkan ayat, BUKAN elemen rubrik.
+- set_induksi, ulangkaji, penutup: 2-3 item aktiviti_guru dan 2-3 item aktiviti_murid. hasil_pembelajaran: 2 item setiap satu.
+- aktiviti_pembelajaran, kolaboratif, pentaksiran: 3-5 item aktiviti_guru dan 3-5 item aktiviti_murid.
+- Setiap item satu ayat pendek, paling banyak 15 patah perkataan. Jangan ulang maklumat yang sama dalam item atau peringkat lain.
+- bahan: paling banyak 3 item, 1-4 patah perkataan setiap satu.
+- objektif_pembelajaran: 2 item. hasil_kognitif, hasil_psikomotor, hasil_afektif: 2 item setiap satu, paling banyak 18 patah perkataan setiap item, masih boleh diukur.
+- kemahiran_generik: 2-4 nama kemahiran sahaja, tanpa huraian. pengetahuan_sedia_ada: satu ayat.
+- jurnal (hanya jika draf refleksi diminta): 2-3 ayat setiap medan.
+- Standard Kandungan dan Standard Pembelajaran yang diberi TIDAK dipendekkan.
+Elemen yang WAJIB masih ada (semak sebelum menjawab):
+1. Keselamatan atau peraturan aktiviti serta sokongan kepada murid (hasil_pembelajaran atau aktiviti_pembelajaran).
+2. BBM khusus yang benar-benar digunakan dalam aktiviti.
+3. Aktiviti kumpulan berperingkat dengan strategi PAK21 yang dinamakan, peranan ahli dan hasil kumpulan (kolaboratif).
+4. Satu item pengayaan untuk murid cepat dan satu item pemulihan/bimbingan untuk murid lemah (aktiviti_pembelajaran atau pentaksiran).
+5. Kaedah dan instrumen pentaksiran, kriteria kejayaan dan maklum balas kepada murid (pentaksiran).
+6. Rumusan dan nilai murni (penutup).`,
+  terperinci: `PANJANG RPH: TERPERINCI.
+- set_induksi, ulangkaji, hasil_pembelajaran, penutup: 3-4 item aktiviti_guru dan aktiviti_murid.
+- aktiviti_pembelajaran, kolaboratif, pentaksiran: 5-8 item aktiviti_guru dan aktiviti_murid.
+- Huraikan setiap item dengan jelas: contoh soalan guru, contoh jawapan murid, cara bahan digunakan, peranan ahli kumpulan, pengayaan, pemulihan dan maklum balas.`,
+};
+// Lesson plans saved before this choice existed have no length and were written in full
+const panjangOf = (f) => (PANJANG[f?.panjang] ? f.panjang : "terperinci");
+
 const strArr = { type: "array", items: { type: "string" } };
 const stepSchema = {
   type: "object",
@@ -127,7 +157,7 @@ Tulis dengan suara guru pelatih: jelas, praktikal dan semula jadi, seperti guru 
 - Jurnal harian (refleksi) diisi selepas mengajar. Jika pengguna minta draf refleksi, tulis draf ringkas sebagai contoh pada aras Cemerlang (Bidang Fokus 3): refleksi kritis terhadap amalan sendiri, keputusan penyesuaian pengajaran yang jelas dan reaksi peribadi yang deskriptif; jika tidak, kembalikan string kosong untuk keempat-empat medan jurnal.
 - Jangan masukkan nombor langkah atau tanda bullet dalam teks setiap item senarai; aplikasi akan menomborkannya.`;
 
-const FIELDS = ["format", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota", "buku", "gaya"];
+const FIELDS = ["format", "panjang", "bahasa", "mp", "tahun", "topik", "tajuk", "tarikh", "hari", "masa", "tempoh", "murid", "sk", "sp", "kg", "nota", "buku", "gaya"];
 
 function getForm() {
   const f = {};
@@ -184,6 +214,8 @@ function freePrompt(f) {
   return `${SYSTEM}
 
 ${userPrompt(f)}
+
+${PANJANG[panjangOf(f)]}
 
 PENTING: Balas dengan SATU blok JSON sahaja (tiada penerangan lain), ikut struktur dan nama medan tepat seperti contoh di bawah. Setiap senarai ("[...]") boleh ada beberapa item. Kunci dalam "langkah": set_induksi, ulangkaji, hasil_pembelajaran, aktiviti_pembelajaran, kolaboratif, pentaksiran, penutup.
 
@@ -728,6 +760,8 @@ function openItem(id) {
 function fillForm(f) {
   for (const id of FIELDS) if ($("#" + id) && f[id] !== undefined) $("#" + id).value = f[id];
   if (f.minit) STEPS.forEach((s, i) => ($("#min_" + s.key).value = f.minit[i]));
+  $("#panjang").value = panjangOf(f);
+  $("#panjang").dispatchEvent(new Event("change"));
   $("#refleksi").checked = !!f.refleksi;
   $("#format").dispatchEvent(new Event("change"));
   $("#minit").dispatchEvent(new Event("input"));
@@ -2050,7 +2084,7 @@ function init() {
     } catch (err) { setStatus("Ralat: " + err.message + " Jika ralat berterusan, tekan ↺ Cipta Semula dan mula semula.", "err"); }
   };
   // "Cipta Semula": clear the form and the AI answer (two taps, so nothing is lost by accident).
-  // Clears everything in step 2 (DSKP picker, all fields, style sample); keeps only the chosen format.
+  // Clears everything in step 2 (DSKP picker, all fields, style sample); keeps only the chosen format and length.
   let resetT;
   const resetCreate = (e) => {
     const btn = e.currentTarget;
@@ -2061,7 +2095,7 @@ function init() {
     }
     clearTimeout(resetT); delete btn.dataset.confirm; btn.textContent = "↺ Cipta Semula";
     for (const id of FIELDS) {
-      if (id === "format" || id === "bahasa") continue;
+      if (id === "format" || id === "bahasa" || id === "panjang") continue;
       const el = $("#" + id); if (el) el.value = el.defaultValue || "";
     }
     try { localStorage.removeItem("rph_gaya"); } catch {}
@@ -2087,9 +2121,13 @@ function init() {
   };
   $("#format").addEventListener("change", syncLang); syncLang();
   $("#fmtCards").innerHTML = FMT_CARDS.map(([v, t, d]) => `<button type="button" class="fmtcard" data-fmt="${v}"><img src="${THUMBS[v]}" alt="Contoh ${esc(t)}" loading="lazy"><span class="tick">✓ Dipilih</span><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join("");
-  const markFmt = () => document.querySelectorAll(".fmtcard").forEach((c) => c.classList.toggle("on", c.dataset.fmt === $("#format").value));
+  const markFmt = () => document.querySelectorAll("#fmtCards .fmtcard").forEach((c) => c.classList.toggle("on", c.dataset.fmt === $("#format").value));
   $("#fmtCards").onclick = (e) => { const c = e.target.closest("[data-fmt]"); if (!c) return; $("#format").value = c.dataset.fmt; $("#format").dispatchEvent(new Event("change")); };
   $("#format").addEventListener("change", markFmt); markFmt();
+  $("#lenCards").innerHTML = LEN_CARDS.map(([v, t, d]) => `<button type="button" class="fmtcard" data-len="${v}"><span class="tick">✓ Dipilih</span><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join("");
+  const markLen = () => document.querySelectorAll("#lenCards .fmtcard").forEach((c) => { const on = c.dataset.len === $("#panjang").value; c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); });
+  $("#lenCards").onclick = (e) => { const c = e.target.closest("[data-len]"); if (!c) return; $("#panjang").value = c.dataset.len; $("#panjang").dispatchEvent(new Event("change")); };
+  $("#panjang").addEventListener("change", markLen); markLen();
   $("#word").onclick = exportWord;
   $("#pdf").onclick = exportPdf;
   $("#print").onclick = () => {
@@ -2560,5 +2598,5 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 }
 
 // exposed for testing
-window.__rph = { render, getForm, STEPS, parsePasted, attendDoc, weeklyDoc, htmlToDocx };
+window.__rph = { freePrompt, render, getForm, STEPS, parsePasted, attendDoc, weeklyDoc, htmlToDocx };
 init();
