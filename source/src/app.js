@@ -18,6 +18,7 @@ import * as cloud from "./cloud.js";
 import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo } from "./video.js";
+import { initGame, renderGame, gameWipe } from "./game.js";
 import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
@@ -1075,7 +1076,7 @@ const KG = [
   ["Nilai Murni", "Kerjasama, hormat-menghormati, bertanggungjawab"],
 ];
 let navDepth = 0, navMode = "replace";
-const VIEWS = ["home", "create", "result", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video"];
+const VIEWS = ["home", "create", "result", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game"];
 function goBack(fallback = "home") {
   if (navDepth > 0) history.back();
   else { navMode = "replace"; show(fallback); }
@@ -1091,7 +1092,7 @@ function show(v) {
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   if (v === "drive" && !drive.configured()) v = "home";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") { renderHomeTop(); renderHomeTT(); }
@@ -1099,6 +1100,7 @@ function show(v) {
   if (v === "attend") renderAttend();
   if (v === "rujukan") renderRujukan();
   if (v === "video") renderVideo();
+  if (v === "game") renderGame();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
   if (v === "settings") renderProfile();
@@ -1183,7 +1185,7 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "rujukan", "video"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "rujukan", "video", "game"].includes(start) ? start : "home");
 }
 
 // ---------- Attendance (Kehadiran) ----------
@@ -2141,6 +2143,7 @@ function init() {
   initClassroom(show);
   initRujukan();
   initVideo();
+  initGame();
   initUploads();
   initJList();
   initViews(); initWeekFeed(); initSideMenu(); initNoti();
@@ -2589,7 +2592,7 @@ function initCloudUi() {
     onStatus: onCloudStatus,
     onEvidence: (ch) => evApplyRemote(ch),
     onReady: () => { evFlush(); filesFlush(); classroomReady(); },
-    onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); drive.disconnect(); },
+    onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); gameWipe(); drive.disconnect(); },
   });
 }
 
