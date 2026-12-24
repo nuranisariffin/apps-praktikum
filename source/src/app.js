@@ -428,6 +428,33 @@ async function exportWord(srcHtml, name, specKey) {
   }
 }
 
+// PDF pages are cut from one tall picture. Table rows may continue on the next page, so each
+// line block is kept whole instead of the row, or a cut would run through the text.
+const PDF_KEEP = "thead tr,.r-att tr,.r-title,.pf-fig,li,p,.pdf-ln";
+const PDF_ROW_MIN = 90; // px a row needs at the bottom of a page to start there
+function pdfFlow(root) {
+  root.querySelectorAll("table:not(.r-att) td").forEach((td) => {
+    if (td.querySelector("p,li,div,table,img")) return;
+    td.querySelectorAll("b").forEach((b) => { b.outerHTML = b.outerHTML.replace(/<br\s*\/?>/gi, "</b><br><b>"); });
+    td.innerHTML = td.innerHTML.split(/<br\s*\/?>/i).map((x) => `<div class="pdf-ln">${x || "&nbsp;"}</div>`).join("");
+  });
+}
+// Runs as a html2pdf step (this = worker), after the page container is built.
+function pdfPaginate() {
+  const root = this.prop.container, scale = this.opt.html2canvas.scale;
+  // same rounding as html2pdf's own page cut; its px.height is rounded and drifts on long documents
+  const H = Math.floor(Math.floor(root.getBoundingClientRect().width * scale) * this.prop.pageSize.inner.ratio) / scale;
+  root.querySelectorAll("tr," + PDF_KEEP).forEach((el) => {
+    const r = el.getBoundingClientRect(), top = r.top - root.getBoundingClientRect().top;
+    const need = !el.matches(PDF_KEEP) ? Math.min(r.height, PDF_ROW_MIN) : el.closest("thead") ? r.height + PDF_ROW_MIN : r.height;
+    const left = H - (top % H);
+    if (need <= left || need > H) return;
+    const pad = document.createElement("div");
+    pad.style.cssText = `display:block;height:${left + 3}px`;
+    el.before(pad);
+  });
+}
+
 async function exportPdf(e, srcHtml, name) {
   const btn = e?.currentTarget || $("#pdf");
   if (typeof srcHtml !== "string") srcHtml = null;
@@ -438,6 +465,7 @@ async function exportPdf(e, srcHtml, name) {
   holder.style.cssText = "position:absolute;left:-10000px;top:0;width:190mm;background:#fff";
   holder.innerHTML = `<div id="doc">${srcHtml ?? $("#doc").innerHTML}</div>`;
   fixImgSizes(holder.firstChild);
+  pdfFlow(holder.firstChild);
   document.body.appendChild(holder);
   try {
     await html2pdf()
@@ -447,9 +475,11 @@ async function exportPdf(e, srcHtml, name) {
         image: { type: "jpeg", quality: 0.96 },
         html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".r-title"] },
+        pagebreak: { mode: ["css", "legacy"] },
       })
       .from(holder.firstChild)
+      .toContainer()
+      .then(pdfPaginate)
       .save();
   } catch (e) {
     console.error(e);
@@ -479,7 +509,7 @@ function printHtml(html) {
   document.body.appendChild(fr);
   const d = fr.contentDocument;
   d.open();
-  d.write(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{margin:0}${docCss()}#doc tr{page-break-inside:avoid}</style></head><body><div id="doc">${html}</div></body></html>`);
+  d.write(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:1.5cm}body{margin:0}${docCss()}#doc thead tr,#doc .r-att tr{page-break-inside:avoid}</style></head><body><div id="doc">${html}</div></body></html>`);
   d.close();
   setTimeout(() => {
     try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch { alert("Cetakan disekat di sini. Guna butang Muat turun PDF."); }
@@ -1751,16 +1781,17 @@ async function htmlPdfBytes(html, { doc = true, margin = [12, 10, 12, 10], width
   const holder = document.createElement("div");
   holder.style.cssText = `position:absolute;left:-10000px;top:0;width:${width};background:#fff`;
   holder.innerHTML = doc ? `<div id="doc">${html}</div>` : `<div class="pfpage" style="color:#000;background:#fff"><style>.pfpage p,.pfpage span,.pfpage table,.pfpage td,.pfpage div{background:transparent;box-shadow:none;border-radius:0}</style>${html}</div>`;
-  if (doc) fixImgSizes(holder.firstChild);
+  if (doc) { fixImgSizes(holder.firstChild); pdfFlow(holder.firstChild); }
   document.body.appendChild(holder);
   try {
     await Promise.all([...holder.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
-    return await html2pdf().set({
+    const w = html2pdf().set({
       margin, image: { type: "jpeg", quality: 0.95 },
       html2canvas: { scale: 2, backgroundColor: "#ffffff", useCORS: true },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".r-title", ".pf-fig"] },
-    }).from(holder.firstChild).outputPdf("arraybuffer");
+      pagebreak: { mode: ["css", "legacy"], avoid: doc ? [] : ["tr", ".r-title", ".pf-fig"] },
+    }).from(holder.firstChild);
+    return await (doc ? w.toContainer().then(pdfPaginate) : w).outputPdf("arraybuffer");
   } finally { holder.remove(); }
 }
 function dailyDoc(j, ms) {

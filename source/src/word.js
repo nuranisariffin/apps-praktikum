@@ -150,7 +150,7 @@ function convTable(t, sp, counters) {
     });
     let h = sp.rowHeight?.[cls];
     if (cls === "r-wj" && !isHead) h = sp.rowHeight["r-wj-body"];
-    return new TableRow({ children: cells, tableHeader: isHead, cantSplit: cls !== "r-wj", height: h ? { value: h, rule: HeightRule.ATLEAST } : undefined });
+    return new TableRow({ children: cells, tableHeader: isHead, cantSplit: isHead || cls === "r-att", height: h ? { value: h, rule: HeightRule.ATLEAST } : undefined });
   });
   return new Table({
     rows, layout: TableLayoutType.FIXED, columnWidths: widths,
