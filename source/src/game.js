@@ -5,6 +5,7 @@ import { jsonrepair } from "jsonrepair";
 import DSKP from "./dskp.json";
 import DSKP_EN from "./dskp_en.json";
 import CONTOH from "./game-contoh.json";
+import { artwork, thumb, plain } from "./game-art.js";
 import PLAYER from "./game-player.html";
 import { KKEY } from "./classroom.js";
 import { addDict, uiLang } from "./i18n.js";
@@ -119,6 +120,7 @@ ${parts.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
 EMOJI
 - Setiap kad perlukan SATU emoji yang paling hampir dengan maksudnya, kerana emoji itu menjadi gambar pada kad.
+- Letak emoji dalam medan emoji sahaja. Jangan masukkan emoji dalam teks kad.
 - Guna emoji yang berbeza untuk setiap kad dalam satu soalan atau set. Emoji pada soalan atau pernyataan tidak boleh membocorkan jawapan; jika tiada yang sesuai, biarkan "".
 
 Semak semula setiap fakta dan jawapan sebelum membalas. Jangan reka fakta.
@@ -141,19 +143,19 @@ export function parseGame(text) {
   let d = null;
   for (const s of [t.slice(0, t.lastIndexOf("}") + 1), t]) { try { d = JSON.parse(s); break; } catch {} try { d = JSON.parse(jsonrepair(s)); break; } catch {} }
   if (!d || typeof d !== "object") throw new Error("Jawapan AI rosak. Buka chat baharu, tampal prompt semula dan cuba sekali lagi.");
-  const pairs = (Array.isArray(d.padanan) ? d.padanan : []).map((p) => ({ a: { t: str(p?.kiri, 80), e: emo(p?.emoji_kiri) }, b: { t: str(p?.kanan, 80), e: emo(p?.emoji_kanan) }, f: str(p?.fakta, 200) })).filter((p) => p.a.t && p.b.t && p.a.t !== "...");
+  const pairs = (Array.isArray(d.padanan) ? d.padanan : []).map((p) => ({ a: { t: plain(str(p?.kiri, 80)), e: emo(p?.emoji_kiri) }, b: { t: plain(str(p?.kanan, 80)), e: emo(p?.emoji_kanan) }, f: str(p?.fakta, 200) })).filter((p) => p.a.t && p.b.t && p.a.t !== "...");
   let drop = 0;
   const qs = (Array.isArray(d.soalan) ? d.soalan : []).map((q) => {
-    const opt = (Array.isArray(q?.pilihan) ? q.pilihan : []).map((o) => (typeof o === "string" ? { t: str(o, 80), e: "" } : { t: str(o?.teks, 80), e: emo(o?.emoji) })).filter((o) => o.t).slice(0, 4);
-    const n = (s) => str(s, 80).toLowerCase().replace(/[.!]+$/, "");
+    const opt = (Array.isArray(q?.pilihan) ? q.pilihan : []).map((o) => (typeof o === "string" ? { t: plain(str(o, 80)), e: "" } : { t: plain(str(o?.teks, 80)), e: emo(o?.emoji) })).filter((o) => o.t).slice(0, 4);
+    const n = (s) => plain(str(s, 80)).toLowerCase().replace(/[.!]+$/, "");
     const ok = typeof q?.betul === "number" ? -1 : opt.findIndex((o) => n(o.t) === n(q?.betul));
     return { q: str(q?.soalan, 200), e: emo(q?.emoji), opt, ok, say: str(q?.sebab, 240) };
   }).filter((q) => { const good = q.q && q.q !== "..." && q.opt.length >= 2 && q.ok >= 0; if (!good) drop++; return good; });
-  const arr = (v) => (Array.isArray(v) ? v : []), cd = (o) => (typeof o === "string" ? { t: str(o, 80), e: "" } : { t: str(o?.teks, 80), e: emo(o?.emoji) }), real = (t) => t && t !== "...";
+  const arr = (v) => (Array.isArray(v) ? v : []), cd = (o) => (typeof o === "string" ? { t: plain(str(o, 80)), e: "" } : { t: plain(str(o?.teks, 80)), e: emo(o?.emoji) }), real = (t) => t && t !== "...";
   const bf = arr(d.betul_salah).map((b) => ({ s: str(b?.penyata, 200), e: emo(b?.emoji), ok: b?.betul === true || /^(true|betul|ya)$/i.test(String(b?.betul)), say: str(b?.sebab, 240) })).filter((b) => real(b.s));
   const seq = arr(d.urutan).map((u) => ({ t: str(u?.arahan, 120), o: arr(u?.langkah).map(cd).filter((c) => real(c.t)).slice(0, 6), say: str(u?.sebab, 240) })).filter((u) => u.o.length > 2);
   const sort = arr(d.asing).map((a) => { const g = arr(a?.kumpulan).filter((k) => str(k?.nama, 60)).slice(0, 3); return { t: str(a?.arahan, 120), g: g.map((k) => str(k.nama, 60)), items: g.flatMap((k, i) => arr(k.item).map((x) => ({ ...cd(x), g: i }))).filter((c) => real(c.t)).slice(0, 12) }; }).filter((a) => a.g.length > 1 && a.items.length > 1);
-  const kata = arr(d.kata).map((k) => ({ w: str(k?.kata, 30), h: str(k?.petunjuk, 200), e: emo(k?.emoji) })).filter((k) => real(k.w));
+  const kata = arr(d.kata).map((k) => ({ w: plain(str(k?.kata, 30)), h: str(k?.petunjuk, 200), e: emo(k?.emoji) })).filter((k) => real(k.w));
   if (!pairs.length && !qs.length && !bf.length && !seq.length && !sort.length && !kata.length) throw new Error("Tiada kad atau soalan dijumpai dalam jawapan AI. Buka chat baharu dan tampal prompt semula.");
   return { title: str(d.tajuk, 60), arahan: str(d.arahan, 120), pairs, qs, bf, seq, sort, kata, drop };
 }
@@ -161,7 +163,7 @@ export function parseGame(text) {
 // ---------- draft → player data ----------
 function toPlayer(d, extra = {}) {
   const cards = {}; let n = 0;
-  const add = (c) => { const id = "k" + n++; cards[id] = { l: c.t, ...(c.i ? { i: c.i } : { e: c.e }) }; return id; };
+  const add = (c) => { const id = "k" + n++; cards[id] = { l: plain(c.t), ...artwork({ ...c, t: plain(c.t) }, n) }; return id; };
   const ps = d.pairs.filter((p) => p.a.t && p.b.t), rounds = [], say = {};
   // Rounds of 4; a last round with a single pair would be no game, so it joins the one before it.
   const size = []; for (let left = ps.length; left > 0;) { const k = left === 5 ? 5 : Math.min(4, left); size.push(k); left -= k; }
@@ -204,10 +206,10 @@ window.addEventListener("popstate", closePlayer);
 // ---------- editor ----------
 let D = null, timer = 0;
 const keep = () => { clearTimeout(timer); timer = setTimeout(() => { if (D) put({ ...D, id: "draf" }).catch(() => {}); }, 400); };
-const card = (c, path) => `<span class="gm-c"><button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : esc(c.e || "➕")}</button><input data-t="${path}" value="${esc(c.t)}" maxlength="80"></span>`;
+const card = (c, path) => `<span class="gm-c"><button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : thumb(c) || esc(c.e || "➕")}</button><input data-t="${path}" value="${esc(c.t)}" maxlength="80"></span>`;
 // path "p.0.a" pair side, "q.0.q" question, "q.0.2" option, "b.0" statement, "u.0.1" step, "s.0.1" item to sort, "k.0" word
 const at = (path) => { const [k, i, s] = path.split("."); return k === "p" ? D.pairs[i][s] : k === "b" ? D.bf[i] : k === "u" ? D.seq[i].o[s] : k === "s" ? D.sort[i].items[s] : k === "k" ? D.kata[i] : s === "q" ? D.qs[i] : D.qs[i].opt[s]; };
-const picB = (c, path) => `<button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : esc(c.e || "➕")}</button>`;
+const picB = (c, path) => `<button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : thumb(c) || esc(c.e || "➕")}</button>`;
 const delB = (path) => `<button type="button" class="gm-x" data-x="${path}" aria-label="Buang">✕</button>`;
 const field = (path, key, v, label, max = 200) => `<input data-f="${path}|${key}" value="${esc(v)}" maxlength="${max}" aria-label="${label}">`;
 function renderEd() {
@@ -358,7 +360,7 @@ export function initGame() {
   });
   $("#gm_file").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { cur.i = await shrink(f); dlg.close(); done(); } catch { setMsg("#gm_dmsg", "Fail ini bukan gambar yang boleh dibaca.", "err"); } };
   $("#gm_noimg").onclick = () => { delete cur.i; dlg.close(); done(); };
-  $("#gm_emoOk").onclick = () => { const v2 = $("#gm_emo").value.trim(), g = emo(v2); if (v2 && !g) return setMsg("#gm_dmsg", "Taip atau tampal satu emoji", "err"); if (g !== (cur.e || "")) { cur.e = g; delete cur.i; } dlg.close(); done(); };
+  $("#gm_emoOk").onclick = () => { const v2 = $("#gm_emo").value.trim(), g = emo(v2); if (v2 && !g) return setMsg("#gm_dmsg", "Taip atau tampal satu emoji", "err"); if (g !== (cur.e || "")) { cur.e = g; cur.m = 1; delete cur.i; } dlg.close(); done(); };
   $("#gm_list").onclick = async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = b.closest("[data-id]").dataset.id, g = (await all()).find((x) => x.id === id); if (!g) return renderSaved();
