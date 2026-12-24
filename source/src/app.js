@@ -841,7 +841,7 @@ async function saveZip(files, name, msgEl) {
 function saveAllDaily() {
   const files = [];
   for (const it of loadH().filter(hasJAny).sort((a, b) => (rphDay(a) + a.at > rphDay(b) + b.at ? 1 : -1))) {
-    if (hasJ(it)) files.push({ name: jName(it, "docx"), get: () => dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), myLogo()) });
+    if (hasJ(it)) files.push({ name: jName(it, "docx"), get: () => dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), myLogo(), jMs(it)) });
     if (it.jup) files.push({ name: `Versi_saya_${it.jup.name}`, get: () => fileGet(it.jup.id) });
   }
   return saveZip(files, zipName("Senarai_Jurnal_Harian"), $("#jAllMsg"));
@@ -931,7 +931,7 @@ function initJList() {
       e.stopPropagation();
       const it = loadH().find((x) => x.id === id); if (!it) return;
       const j = JK.map((k) => it.d.jurnal[k] || "");
-      if (w) downloadBlob(() => dailyDocx(j, myLogo()), jName(it, "docx"));
+      if (w) downloadBlob(() => dailyDocx(j, myLogo(), jMs(it)), jName(it, "docx"));
       else exportPdf({ currentTarget: p }, dailyDoc(j, jMs(it)), jName(it, "pdf"));
       return;
     }
@@ -1084,7 +1084,7 @@ function initViews() {
   $("#jWord").onclick = () => {
     const it = loadH().find((x) => x.id === $("#jSel").value);
     const nm = it ? `Jurnal_Harian_${(it.f.mp || "").replace(/\W+/g, "_")}_${(it.f.tarikh || "").replace(/\W+/g, "-")}.docx`.replace(/_+\./, ".") : "Jurnal_Harian.docx";
-    downloadBlob(() => dailyDocx(JK.map((k) => $("#j_" + k).value.trim()), myLogo()), nm);
+    downloadBlob(() => dailyDocx(JK.map((k) => $("#j_" + k).value.trim()), myLogo(), it ? jMs(it) : uiLang() !== "en"), nm);
   };
   $("#jOpen").onclick = () => $("#jSel").value && openItem($("#jSel").value);
   let t; $("#doc").addEventListener("input", () => { clearTimeout(t); t = setTimeout(saveEdits, 600); });
@@ -1149,6 +1149,7 @@ function attWeeks() {
   return { list, weeks: [...weeks.entries()].sort((a, b) => a[0] - b[0]) };
 }
 function renderAttend() {
+  $("#a_lang").value = attMs() ? "ms" : "en";
   const { list, weeks } = attWeeks();
   const tot = list.reduce((a, r) => a + hrs(r.tin, r.tout), 0);
   const teach = list.reduce((a, r) => a + (Number(r.teach) || 0), 0);
@@ -1160,30 +1161,37 @@ function renderAttend() {
       `<tr><td>${dmy(r.date)}</td><td>${HARI_P[pd(r.date).getDay()]}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td>${fmtH(Number(r.teach) || 0)}</td><td>${esc(r.note || "")}</td><td><button type="button" data-adel="${r.id}" title="Padam">🗑</button></td></tr>`).join("")).join("")
   }</tbody></table>` : `<div class="empty">Belum ada rekod kehadiran.</div>`;
 }
-function attendDoc() {
+// Language of the printed form: the user's own choice, otherwise the app's language
+const attMs = () => (attInfo().lang || uiLang()) !== "en";
+const attDay = (r, ms) => (ms ? HARI_P : DAY_EN)[pd(r.date).getDay()];
+const attRows = (ms) => attWeeks().weeks.filter(([w]) => w >= 1).map(([w, rs]) => [w, rs.map((r) => ({ date: dmy(r.date), day: attDay(r, ms), tin: r.tin, tout: r.tout, hours: fmtH(hrs(r.tin, r.tout)) }))]);
+function attendDoc(ms = attMs()) {
+  const T = ms
+    ? { title: "Borang Kehadiran (PGDT)", name: "Nama pelajar", id: "ID pelajar", school: "Sekolah", week: "MINGGU", total: "Jumlah jam", cols: ["Bil.", "Tarikh", "Hari", "Masa masuk", "Masa keluar", "Jumlah Jam", "Tandatangan pelajar"] }
+    : { title: "Attendance Form (PGDT)", name: "Stud name", id: "Stud ID", school: "School", week: "WEEK", total: "Total hours", cols: ["No.", "Date", "Day", "Time in", "Time out", "Total Hours", "Student signature"] };
   const { list, weeks } = attWeeks();
   const info = attInfo();
   let n = 0, rows = "";
   for (const [w, rs] of weeks) {
-    for (const r of rs) rows += `<tr><td>${++n}</td><td>${dmy(r.date)}</td><td>${DAY_EN[pd(r.date).getDay()]}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td></td></tr>`;
-    rows += `<tr><td colspan="7" class="wk">WEEK ${w}</td></tr>`;
+    for (const r of rs) rows += `<tr><td>${++n}</td><td>${dmy(r.date)}</td><td>${attDay(r, ms)}</td><td>${esc(r.tin)}</td><td>${esc(r.tout)}</td><td>${fmtH(hrs(r.tin, r.tout))}</td><td></td></tr>`;
+    rows += `<tr><td colspan="7" class="wk">${T.week} ${w}</td></tr>`;
   }
   if (!list.length) for (let i = 0; i < 5; i++) rows += `<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
   const tot = list.reduce((a, r) => a + hrs(r.tin, r.tout), 0);
   const u = (v, w) => `<u>${esc(v) || "&nbsp;".repeat(w)}</u>`;
   return `<div class="r-kodbox">PGDT_HPGD 4606</div>${logoHtml("v3")}
-  <div class="r-ftitle">Attendance Form (PGDT)</div>
-  <p class="r-info">Stud name: ${u(info.name, 50)} &nbsp;&nbsp;&nbsp; Stud ID: ${u(info.id, 30)}</p>
-  <p class="r-info">School: ${u(info.school, 60)}</p>
-  <table class="r-att"><thead><tr><th>No.</th><th>Date</th><th>Day</th><th>Time in</th><th>Time out</th><th>Total Hours</th><th>Student signature</th></tr></thead>
-  <tbody>${rows}<tr><td colspan="5"></td><td style="text-align:left"><b>Total hours</b></td><td><b>${list.length ? fmtH(tot) : ""}</b></td></tr></tbody></table>`;
+  <div class="r-ftitle">${T.title}</div>
+  <p class="r-info">${T.name}: ${u(info.name, 50)} &nbsp;&nbsp;&nbsp; ${T.id}: ${u(info.id, 30)}</p>
+  <p class="r-info">${T.school}: ${u(info.school, 60)}</p>
+  <table class="r-att"><thead><tr>${T.cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+  <tbody>${rows}<tr><td colspan="5"></td><td style="text-align:left"><b>${T.total}</b></td><td><b>${list.length ? fmtH(tot) : ""}</b></td></tr></tbody></table>`;
 }
 function initAttend() {
   $("#a_date").value = iso(new Date());
   const info = attInfo();
   for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || "";
   $("#v-attend .adet").addEventListener("input", () => {
-    saveJ(AIKEY, Object.fromEntries(["name", "id", "school", "start"].map((k) => [k, $("#ai_" + k).value.trim()])));
+    saveJ(AIKEY, { ...loadJ(AIKEY, {}), ...Object.fromEntries(["name", "id", "school", "start"].map((k) => [k, $("#ai_" + k).value.trim()])) });
     renderAttend();
   });
   $("#aAdd").onclick = () => {
@@ -1201,16 +1209,16 @@ function initAttend() {
     saveJ(AKEY, loadJ(AKEY, []).filter((x) => x.id !== b.dataset.adel)); renderAttend();
   });
   $("#aWord").onclick = () => downloadBlob(() => {
-    const { weeks } = attWeeks();
-    const ws = weeks.filter(([w]) => w >= 1).map(([w, rs]) => [w, rs.map((r) => ({ date: dmy(r.date), day: DAY_EN[pd(r.date).getDay()], tin: r.tin, tout: r.tout, hours: fmtH(hrs(r.tin, r.tout)) }))]);
-    return attendanceDocx(ws, attInfo(), myLogo());
+    const ms = attMs();
+    return attendanceDocx(attRows(ms), attInfo(), myLogo(), ms);
   }, "Kehadiran_Praktikum.docx");
   $("#aPdf").onclick = (e) => exportPdf(e, attendDoc(), "Kehadiran_Praktikum.pdf");
   $("#aPrint").onclick = () => printHtml(attendDoc());
+  $("#a_lang").onchange = () => saveJ(AIKEY, { ...loadJ(AIKEY, {}), lang: $("#a_lang").value });
 }
 
 // ---------- Weekly journal (Jurnal Mingguan) ----------
-const WL = { en: ["Observation", "Evaluation", "Short-term action", "Long term action"], ms: ["Pemerhatian", "Penilaian", "Tindakan Jangka Pendek", "Tindakan Jangka Panjang"] };
+const WL = { en: ["Observation", "Evaluation", "Short-term action", "Long term action"], ms: ["Pemerhatian", "Penilaian", "Tindakan jangka pendek", "Tindakan jangka panjang"] };
 const WF = ["obs", "eva", "st", "lt"];
 function weekItems(mon) {
   const a = pd(mon), b = new Date(a); b.setDate(b.getDate() + 7);
@@ -1221,6 +1229,7 @@ function weekNo(mon) {
   const first = info.start ? pd(info.start) : list.length ? pd(list.map((r) => r.date).sort()[0]) : null;
   return first ? wkIdx(pd(mon), monday(first)) : null;
 }
+let wLangPick = ""; // journal language chosen this session; otherwise the app's language
 function wLabels() { const L = WL[$("#w_lang").value] || WL.en; WF.forEach((k, i) => ($("#wl_" + k).textContent = L[i])); }
 function wSrc() {
   const its = weekItems($("#w_week").value);
@@ -1228,7 +1237,7 @@ function wSrc() {
 }
 function wLoad() {
   const it = loadJ(WKEY, []).find((x) => x.week === $("#w_week").value);
-  if (it?.lang) $("#w_lang").value = it.lang;
+  $("#w_lang").value = it?.lang || wLangPick || uiLang();
   WF.forEach((k) => ($("#w_" + k).value = it?.[k] || ""));
   wLabels(); wSrc(); $("#wMsg").textContent = "";
 }
@@ -1258,7 +1267,7 @@ function weeklyDoc() {
   const no = weekNo(mon);
   const cell = (k) => esc($("#w_" + k).value).replace(/\n/g, "<br>");
   return `<div class="r-kod">PGDT HPGD4606</div>${logoHtml("v3")}
-  <div class="r-ftitle" style="margin-bottom:2px">Weekly Reflective Journal</div>
+  <div class="r-ftitle" style="margin-bottom:2px">${$("#w_lang").value === "ms" ? "Jurnal Refleksi Mingguan" : "Weekly Reflective Journal"}</div>
   <table class="r-wj"><thead><tr>${L.map((x) => `<th>${x}</th>`).join("")}</tr></thead>
   <tbody><tr>${WF.map((k) => `<td>${cell(k)}</td>`).join("")}</tr></tbody></table>`;
 }
@@ -1327,7 +1336,7 @@ function initWVer() {
 function initWeekly() {
   $("#w_week").value = iso(monday(new Date()));
   $("#w_week").onchange = () => { const v = $("#w_week").value; if (v) $("#w_week").value = iso(monday(pd(v))); wLoad(); renderWeeklyList(); };
-  $("#w_lang").onchange = wLabels;
+  $("#w_lang").onchange = () => { wLangPick = $("#w_lang").value; wLabels(); };
   $("#wCopy").onclick = async () => {
     const p = wPrompt(); $("#w_prompt").value = p; $("#w_prompt").hidden = false; $("#w_pasteBox").hidden = false;
     try { await navigator.clipboard.writeText(p); $("#wMsg").textContent = "Prompt disalin. Tampal ke Claude.ai/ChatGPT, kemudian tampal jawapannya di bawah."; }
@@ -1345,7 +1354,7 @@ function initWeekly() {
     if (saveJ(WKEY, list)) { $("#wMsg").textContent = "Jurnal mingguan disimpan ✓"; renderWeeklyList(); }
   };
   const nm = (ext) => `Jurnal_Mingguan_${$("#w_week").value}.${ext}`;
-  $("#wWord").onclick = () => downloadBlob(() => weeklyDocx(WF.map((k) => $("#w_" + k).value.trim()), myLogo()), nm("docx"));
+  $("#wWord").onclick = () => downloadBlob(() => weeklyDocx(WF.map((k) => $("#w_" + k).value.trim()), myLogo(), $("#w_lang").value === "ms"), nm("docx"));
   $("#wPdf").onclick = (e) => exportPdf(e, weeklyDoc(), nm("pdf"));
   $("#wPrint").onclick = () => printHtml(weeklyDoc());
   initWVer();
@@ -1355,7 +1364,7 @@ function initWeekly() {
     const files = [];
     for (const w of loadJ(WKEY, []).filter((x) => hasW(x) || x.up).sort((a, b) => (a.week > b.week ? 1 : -1))) {
       const no = weekNo(w.week), tag = no > 0 ? `M${String(no).padStart(2, "0")}_${w.week}` : w.week;
-      if (hasW(w)) files.push({ name: `Jurnal_Mingguan_${tag}.docx`, get: () => weeklyDocx(WF.map((k) => w[k] || ""), myLogo()) });
+      if (hasW(w)) files.push({ name: `Jurnal_Mingguan_${tag}.docx`, get: () => weeklyDocx(WF.map((k) => w[k] || ""), myLogo(), w.lang === "ms") });
       if (w.up) files.push({ name: `Versi_saya_${tag}_${w.up.name}`, get: () => fileGet(w.up.id) });
     }
     saveZip(files, zipName("Senarai_Jurnal_Mingguan"), $("#wAllMsg"));
@@ -1364,7 +1373,7 @@ function initWeekly() {
     const own = e.target.closest("[data-wown]"), ww = e.target.closest("[data-wword]"), wp = e.target.closest("[data-wpdf]");
     const get = (k) => loadJ(WKEY, []).find((x) => x.week === k);
     if (own) { const w = get(own.dataset.wown); if (w?.up) downloadOwn(w.up); return; }
-    if (ww) { const w = get(ww.dataset.wword); if (w) downloadBlob(() => weeklyDocx(WF.map((k) => w[k] || ""), myLogo()), `Jurnal_Mingguan_${w.week}.docx`); return; }
+    if (ww) { const w = get(ww.dataset.wword); if (w) downloadBlob(() => weeklyDocx(WF.map((k) => w[k] || ""), myLogo(), w.lang === "ms"), `Jurnal_Mingguan_${w.week}.docx`); return; }
     if (wp) { const w = get(wp.dataset.wpdf); if (w) exportPdf({ currentTarget: wp }, weeklyDocOf(w, w.lang === "ms"), `Jurnal_Mingguan_${w.week}.pdf`); return; }
     const w = e.target.closest("[data-wk]"); if (w) { $("#w_week").value = w.dataset.wk; wLoad(); renderWeeklyList(); scrollTo({ top: 0, behavior: "smooth" }); }
   });
@@ -1689,9 +1698,7 @@ async function pfWord(e) {
     const D = pfData(), ms = $("#pf_lang").value === "ms", logo = myLogo();
     const content = { 2: [], 5: [], 6: [], 7: [] };
     if (D.att.length) {
-      const { weeks } = attWeeks();
-      const ws = weeks.filter(([w]) => w >= 1).map(([w, rs]) => [w, rs.map((r) => ({ date: dmy(r.date), day: DAY_EN[pd(r.date).getDay()], tin: r.tin, tout: r.tout, hours: fmtH(hrs(r.tin, r.tout)) }))]);
-      content[2].push({ bytes: await toBytes(await attendanceDocx(ws, attInfo(), logo)), translate: ms });
+      content[2].push({ bytes: await toBytes(await attendanceDocx(attRows(ms), attInfo(), logo, ms)) });
     }
     let i = 0;
     const missing = [];
@@ -1714,7 +1721,7 @@ async function pfWord(e) {
         missing.push(it.jup.name);
         if (!hasJ(it)) continue;
       }
-      content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo)), title: rphTitle(it, ms), translate: ms });
+      content[6].push({ bytes: await toBytes(await dailyDocx(JK.map((k) => it.d.jurnal[k] || ""), logo, ms)), title: rphTitle(it, ms) });
     }
     for (const w of D.weekly) {
       if (w.up) {
@@ -1724,7 +1731,7 @@ async function pfWord(e) {
         missing.push(w.up.name);
         if (!hasW(w)) continue;
       }
-      content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo)), title: weekTitle(w, ms), translate: ms });
+      content[7].push({ bytes: await toBytes(await weeklyDocx(WF.map((k) => w[k] || ""), logo, ms)), title: weekTitle(w, ms) });
     }
     btn.textContent = "⏳ Menggabungkan…";
     const ev = evForPortfolio(ms), evidence = {};
@@ -1788,7 +1795,7 @@ async function pfPdf(e) {
     const parts = [{ html: S.front, o: SKEL }, { toc: true }];
     const toc = [];
     const docsFor = {
-      2: D.att.length ? [{ html: attendDoc() }] : [],
+      2: D.att.length ? [{ html: attendDoc(ms) }] : [],
       5: D.h.filter((it) => !it.upOnly || it.up).map((it) => (it.up ? { up: it, html: it.upOnly ? "" : rphHtml(it), title: rphTitle(it, ms) } : { html: rphHtml(it), title: rphTitle(it, ms) })),
       6: D.daily.map((it) => {
         const html = hasJ(it) ? dailyDoc(JK.map((k) => it.d.jurnal[k] || ""), ms) : "";
@@ -2069,6 +2076,12 @@ function init() {
   initJList();
   initViews(); initWeekFeed(); initSideMenu(); initNoti();
   initI18n();
+  // Form languages follow the app's language until the user picks one
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".langBtn")) return;
+    $("#a_lang").value = attMs() ? "ms" : "en";
+    if (!wLangPick && !loadJ(WKEY, []).some((x) => x.week === $("#w_week").value)) { $("#w_lang").value = uiLang(); wLabels(); }
+  });
   initCloudUi();
   initDrive();
 }

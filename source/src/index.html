@@ -1031,6 +1031,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         </div>
         <p class="note">Disimpan dalam pelayar peranti ini sahaja. Tarikh mula digunakan untuk mengira Minggu 1, 2, 3 dan seterusnya.</p>
       </details>
+      <label style="margin-top:12px">Bahasa borang<select id="a_lang"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></label>
       <div class="row" style="margin-top:12px"><button type="button" class="sun" id="aWord">Muat turun Word</button><button type="button" class="primary" id="aPdf">Muat turun PDF</button><button type="button" class="teal" id="aPrint">Cetak</button></div>
     </div>
   </section>
@@ -1219,17 +1220,17 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       <p>Satu jurnal setiap minggu (Weekly Reflective Journal OUM). Pilih minggu, kemudian tulis sendiri atau minta AI merumus draf daripada jurnal harian (Langkah 7) minggu itu.</p>
       <div class="grid">
         <label>Minggu bermula (Isnin)<input type="date" id="w_week"></label>
-        <label>Bahasa jurnal<select id="w_lang"><option value="en">English</option><option value="ms">Bahasa Melayu</option></select></label>
+        <label>Bahasa jurnal<select id="w_lang"><option value="ms">Bahasa Melayu</option><option value="en">English</option></select></label>
       </div>
       <p class="note" id="w_src"></p>
       <div class="row"><button type="button" class="sun" id="wCopy">Salin prompt untuk AI</button></div>
       <textarea id="w_prompt" hidden style="width:100%;margin-top:8px" readonly></textarea>
       <label style="margin-top:8px" id="w_pasteBox" hidden>Tampal jawapan AI di sini<textarea id="w_paste" placeholder="Tampal keseluruhan jawapan AI"></textarea><button type="button" class="primary" id="wArrange" style="margin-top:6px">Masukkan ke jurnal</button></label>
       <div class="grid" style="margin-top:12px">
-        <label class="full"><span id="wl_obs">Observation</span><textarea id="w_obs"></textarea></label>
-        <label class="full"><span id="wl_eva">Evaluation</span><textarea id="w_eva"></textarea></label>
-        <label><span id="wl_st">Short-term action</span><textarea id="w_st"></textarea></label>
-        <label><span id="wl_lt">Long-term action</span><textarea id="w_lt"></textarea></label>
+        <label class="full"><span class="no-i18n" id="wl_obs">Observation</span><textarea id="w_obs"></textarea></label>
+        <label class="full"><span class="no-i18n" id="wl_eva">Evaluation</span><textarea id="w_eva"></textarea></label>
+        <label><span class="no-i18n" id="wl_st">Short-term action</span><textarea id="w_st"></textarea></label>
+        <label><span class="no-i18n" id="wl_lt">Long-term action</span><textarea id="w_lt"></textarea></label>
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="wSave">Simpan jurnal</button><button type="button" class="sun" id="wWord">Muat turun Word</button><button type="button" class="pink" id="wPdf">Muat turun PDF</button><button type="button" class="teal" id="wPrint">Cetak</button><span class="note" id="wMsg"></span></div>
       <div class="myver" id="wver"></div>

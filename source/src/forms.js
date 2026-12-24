@@ -5,6 +5,9 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import DAILY from "../templates/daily.docx";
 import WEEKLY from "../templates/weekly.docx";
 import ATTEND from "../templates/attendance.docx";
+import DAILY_MS from "../templates/daily_ms.docx";
+import WEEKLY_MS from "../templates/weekly_ms.docx";
+import ATTEND_MS from "../templates/attendance_ms.docx";
 import FEEDBACK from "../templates/feedback.docx";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -111,21 +114,23 @@ async function journal(tpl, j, logo) {
   kids(row, "tc").forEach((tc, i) => fillCell(doc, tc, j[i] || "", { font: "Arial", sz: 22 }));
   return save(doc);
 }
-export const dailyDocx = (j, logo) => journal(DAILY, j, logo);
-export const weeklyDocx = (j, logo) => journal(WEEKLY, j, logo);
+// ms = true: OUM's own Bahasa Melayu version of the form
+export const dailyDocx = (j, logo, ms) => journal(ms ? DAILY_MS : DAILY, j, logo);
+export const weeklyDocx = (j, logo, ms) => journal(ms ? WEEKLY_MS : WEEKLY, j, logo);
 
 // ---- Attendance Form (PGDT) ----
 // weeks: [[weekNo, [{date, day, tin, tout, hours}]]], info: {name, id, school}
-export async function attendanceDocx(weeks, info, logo) {
-  const doc = open(ATTEND);
+export async function attendanceDocx(weeks, info, logo, ms) {
+  const doc = open(ms ? ATTEND_MS : ATTEND);
+  const WK = ms ? "MINGGU" : "WEEK", TOTAL = ms ? "Jumlah jam" : "Total hours";
   await setLogo(doc, logo);
   const def = { font: "Arial", sz: 20 };
 
   // Stud name / Stud ID / School: put the value on the line, underlined, in place of the blanks.
   for (const t of all(doc.xml, "t")) {
-    const m = t.textContent.match(/^(Stud name: |Stud ID: |School: )_+$/);
+    const m = t.textContent.match(/^(Stud name: |Stud ID: |School: |Nama pelajar: |ID pelajar: |Sekolah: )_+$/);
     if (!m) continue;
-    const v = { "Stud name: ": info.name, "Stud ID: ": info.id, "School: ": info.school }[m[1]];
+    const v = { "Stud name: ": info.name, "Stud ID: ": info.id, "School: ": info.school, "Nama pelajar: ": info.name, "ID pelajar: ": info.id, "Sekolah: ": info.school }[m[1]];
     if (!v) continue;
     t.textContent = m[1];
     t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
@@ -146,8 +151,8 @@ export async function attendanceDocx(weeks, info, logo) {
   const tbl = all(doc.xml, "tbl")[0];
   let rows = kids(tbl, "tr");
   const label = (tr) => text(tr).trim();
-  const isWeek = (tr) => /^WEEK \d+$/.test(label(tr));
-  const isTotal = (tr) => label(tr) === "Total hours";
+  const isWeek = (tr) => /^(WEEK|MINGGU) \d+$/.test(label(tr));
+  const isTotal = (tr) => label(tr) === TOTAL;
   const byWeek = new Map(weeks);
   const maxWeek = Math.max(12, ...weeks.map(([w]) => w));
 
@@ -159,7 +164,7 @@ export async function attendanceDocx(weeks, info, logo) {
     const blank = rows[rows.indexOf(lastWk) - 1];
     for (let i = 0; i < 5; i++) tbl.insertBefore(blank.cloneNode(true), lastTotal);
     const wr = lastWk.cloneNode(true);
-    all(wr, "t").forEach((t) => { if (/WEEK/.test(t.textContent)) t.textContent = `WEEK ${w}`; });
+    all(wr, "t").forEach((t) => { if (t.textContent.includes(WK)) t.textContent = `${WK} ${w}`; });
     tbl.insertBefore(wr, lastTotal);
   }
 

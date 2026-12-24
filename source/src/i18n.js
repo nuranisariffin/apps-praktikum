@@ -107,7 +107,7 @@ const D = {
   "Disimpan dalam pelayar peranti ini sahaja. Tarikh mula digunakan untuk mengira Minggu 1, 2, 3 dan seterusnya.": "Stored in this device's browser only. The start date is used to count Week 1, 2, 3 and so on.",
   "Jurnal Mingguan": "Weekly Journal",
   "Satu jurnal setiap minggu (Weekly Reflective Journal OUM). Pilih minggu, kemudian tulis sendiri atau minta AI merumus draf daripada jurnal harian (Langkah 7) minggu itu.": "One journal per week (OUM Weekly Reflective Journal). Choose the week, then write it yourself or ask the AI to draft it from that week's daily journals (Step 7).",
-  "Minggu bermula (Isnin)": "Week starting (Monday)", "Bahasa jurnal": "Journal language", "Salin prompt untuk AI": "Copy prompt for AI",
+  "Minggu bermula (Isnin)": "Week starting (Monday)", "Bahasa jurnal": "Journal language", "Bahasa borang": "Form language", "Salin prompt untuk AI": "Copy prompt for AI",
   "Masukkan ke jurnal": "Put into journal", "Simpan jurnal": "Save journal", "Jurnal mingguan saya": "My weekly journals",
   "Akaun Pelajar": "Student Accounts", "Sekat": "Block", "Username": "Username", "Password": "Password", "Cipta akaun": "Create account",
   "Jana password": "Generate password", "Muat turun senarai (Excel)": "Download list (Excel)", "Memuatkan…": "Loading…",
