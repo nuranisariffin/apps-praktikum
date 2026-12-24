@@ -235,7 +235,7 @@ function renderEd() {
   $("#gm_kelas").innerHTML = `<option value="">Tiada, isi kemudian</option>` + ks.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${c.students.length})</option>`).join("");
   if (ks.some((c) => c.id === cur)) $("#gm_kelas").value = cur;
 }
-// ---------- collage: one ChatGPT picture for up to 12 cards ----------
+// ---------- collage: one ChatGPT picture for up to 8 cards ----------
 const needed = () => new Set(modes().map((m) => NEED[m]));
 const curSheets = () => sheets(subjects(D, needed()));
 function renderSheets() {

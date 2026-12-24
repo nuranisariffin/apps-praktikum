@@ -96,6 +96,7 @@ body[data-th=hutan] #gB ul{background:#ffffffc9;border-radius:.6em;padding:.5em 
 .card span{padding:.25em .4em .2em;min-height:2.35em;display:grid;place-items:center;line-height:1.08;pointer-events:none}
 /* foto: salinan kabur memenuhi kad, foto penuh di hadapannya */
 .ft>img:first-child{object-fit:cover!important;filter:blur(12px);transform:scale(1.2)}.ft>img:last-child{background:none!important}
+.card:has(>.ft){min-width:0}.card>.ft{position:absolute;inset:0;border-radius:.7em}.card:has(>.ft)>span{position:relative;z-index:1;margin:auto auto .35em;width:fit-content;max-width:94%;min-height:0!important;padding:.2em .8em!important;border-radius:1em;background:#fffffff0;color:var(--ink);box-shadow:0 1px 4px #0003}.card.ok:has(>.ft)>span{background:var(--leaf);color:#fff}.card.no:has(>.ft)>span{background:var(--red);color:#fff}.card.sel:has(>.ft)>span{background:#1463d8;color:#fff}
 /* gerakan */
 .card i>:last-child{animation:apung 3.4s ease-in-out infinite alternate}.card:nth-child(2n) i>:last-child{animation-delay:-1.3s}.card:nth-child(3n) i>:last-child{animation-delay:-2.2s}
 .card .ft>:last-child{animation:dekat 7s ease-in-out infinite alternate}

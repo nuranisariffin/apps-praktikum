@@ -1,13 +1,14 @@
 // One ChatGPT collage → many card pictures. The app writes the prompt, finds the grid lines in the
 // returned picture, cuts it up in the browser and puts each piece on the cards that carry its text.
 
-export const PER_SHEET = 12;
+// Eight square cells in a 4 x 2 grid: the layout ChatGPT was seen to follow exactly.
+export const PER_SHEET = 8;
 const key = (t) => String(t || "").trim().toLowerCase();
 
 /** Every labelled card of a draft, matching cards first: [{t, h hint}] without repeats. `need` = content kinds in use. */
 export function subjects(d, need) {
   const out = new Map(), add = (t, h = "") => { const k = key(t); if (k && !out.has(k)) out.set(k, { t: t.trim(), h }); };
-  if (need.has("pairs")) for (const p of d.pairs) { add(p.a.t); add(p.b.t, p.f); }
+  if (need.has("pairs")) for (let i = 0; i < d.pairs.length; i += 4) { const four = d.pairs.slice(i, i + 4); four.forEach((p) => add(p.a.t)); four.forEach((p) => add(p.b.t, p.f)); }
   if (need.has("sort")) for (const s of d.sort || []) for (const c of s.items) add(c.t);
   if (need.has("seq")) for (const s of d.seq || []) for (const c of s.o) add(c.t, s.t);
   if (need.has("kata")) for (const k of d.kata || []) add(k.w, k.h);
@@ -15,26 +16,23 @@ export function subjects(d, need) {
   return [...out.values()];
 }
 export const sheets = (list) => Array.from({ length: Math.ceil(list.length / PER_SHEET) }, (_, i) => list.slice(i * PER_SHEET, (i + 1) * PER_SHEET));
-/** Grid for n pictures as [columns, rows]; wide cells suit the cards. */
-export const grid = (n) => (n < 2 ? [1, 1] : n <= 2 ? [1, 2] : n <= 4 ? [2, 2] : n <= 6 ? [2, 3] : n <= 9 ? [3, 3] : [3, 4]);
+/** Grid for n pictures as [columns, rows]. */
+export const grid = (n) => (n <= 3 ? [Math.max(n, 1), 1] : n === 4 ? [2, 2] : n <= 6 ? [3, 2] : [4, 2]);
 
 export function collagePrompt(list, topic) {
   const [c, r] = grid(list.length), empty = c * r - list.length;
-  return `Hasilkan SATU imej kolaj sahaja (guna penjana imej, bukan kod), bentuk melintang 3:2, untuk kad game murid sekolah.
+  const shape = c === r ? "segi empat sama" : "melintang (landscape)";
+  return `Hasilkan SATU gambar ${shape} berbentuk collage grid yang kemas: ${c} lajur x ${r} baris, jumlah ${c * r} petak segi empat sama yang sama saiz.
 ${topic ? `Topik: ${topic}\n` : ""}
-SUSUNAN
-- Grid tepat ${c} lajur x ${r} baris. Semua petak sama besar.
-- Pisahkan petak dengan garisan putih lurus yang tebal, dari hujung ke hujung imej.
-- Setiap petak ada satu gambar sahaja, dan gambar tidak boleh melepasi garisan petak.
-- Ikut susunan ini, dari kiri ke kanan, kemudian baris seterusnya:
-${Array.from({ length: r }, (_, y) => `Baris ${y + 1}:\n` + list.slice(y * c, (y + 1) * c).map((s, x) => `  Petak ${y * c + x + 1}: ${s.t}${s.h ? ` (${s.h})` : ""}`).join("\n")).join("\n")}${empty ? `\n- Biarkan ${empty} petak terakhir putih kosong.` : ""}
+Isi petak ikut susunan ini, dari kiri ke kanan:
+${Array.from({ length: r }, (_, y) => `Baris ${y + 1}:\n` + list.slice(y * c, (y + 1) * c).map((s, x) => `${y * c + x + 1}) ${s.t}${s.h ? ` (${s.h})` : ""}`).join("\n")).join("\n")}${empty ? `\nBiarkan ${empty} petak terakhir putih kosong.` : ""}
 
-GAYA
-- Ilustrasi kartun 3D yang ceria, warna terang dan cahaya lembut. Gaya yang sama untuk semua petak.
-- Objek utama besar di tengah petak, dengan latar pemandangan berwarna yang sesuai memenuhi seluruh petak.
-- Bentuk mesti tepat dari segi fakta dan mudah dikenali dari belakang kelas. Organ atau bahagian kecil dilukis secara dekat.
-- Jika perkataan itu tidak boleh dilukis terus, lukis satu situasi yang menunjukkan maksudnya.
-- JANGAN letak sebarang tulisan, huruf, nombor, label, logo atau tera air di dalam imej.`;
+Gaya: ilustrasi kartun 3D yang comel untuk murid sekolah, warna terang, cahaya lembut, gaya yang sama untuk semua petak.
+Setiap petak: satu objek besar di tengah, latar pemandangan ringkas yang sesuai, objek tidak terkeluar dari petak. Tinggalkan sedikit ruang di bahagian bawah petak.
+Organ atau bahagian kecil ditunjukkan sebagai gambar dekat. Jika perkataan tidak boleh dilukis terus, lukis satu situasi yang menunjukkan maksudnya.
+Bentuk mesti tepat dari segi fakta.
+Pisahkan petak dengan garisan putih lurus yang sama tebal, dari hujung ke hujung gambar.
+Jangan letak tulisan, nombor, label, logo atau tera air.`;
 }
 
 const load = (file) => new Promise((res, rej) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error("bad image")); }; i.src = u; });
@@ -72,7 +70,7 @@ export function guessGrid(src, n) {
 export function cutCollage({ cv, cols, rows }, c, r) {
   const X = bands(cols, c).list, Y = bands(rows, r).list, out = [];
   for (const [y0, y1] of Y) for (const [x0, x1] of X) {
-    const m = Math.min(x1 - x0, y1 - y0) * 0.03, w = Math.max(1, x1 - x0 - 2 * m), h = Math.max(1, y1 - y0 - 2 * m), k = Math.min(1, 520 / Math.max(w, h));
+    const m = Math.min(x1 - x0, y1 - y0) * 0.012, w = Math.max(1, x1 - x0 - 2 * m), h = Math.max(1, y1 - y0 - 2 * m), k = Math.min(1, 520 / Math.max(w, h));
     const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(w * k)); o.height = Math.max(1, Math.round(h * k));
     o.getContext("2d").drawImage(cv, x0 + m, y0 + m, w, h, 0, 0, o.width, o.height); out.push(o.toDataURL("image/jpeg", 0.84));
   }
