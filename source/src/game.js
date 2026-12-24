@@ -15,9 +15,23 @@ const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a,
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const KEY = "rph_game", MAIN = "rph_game_main"; // form draft; scoreboard settings kept by the player
 const FIELDS = ["gm_mp", "gm_tahun", "gm_topik", "gm_sksp", "gm_lang", "gm_lvl", "gm_extra"];
-const MODES = [["match", "🔗", "Padankan", "Murid memadankan kad di atas dengan pasangannya di bawah."],
-  ["quiz", "🃏", "Pilih kad gambar", "Soalan dipaparkan dan murid memilih satu daripada empat kad."],
-  ["roda", "🎡", "Roda berputar", "Roda memilih kumpulan atau murid, kemudian soalan dibuka."]];
+// [id, icon, name, description, content it needs from the AI answer]
+const MODES = [["match", "🔗", "Padankan", "Murid memadankan kad di atas dengan pasangannya di bawah.", "pairs"],
+  ["quiz", "🃏", "Pilih kad gambar", "Soalan dipaparkan dan murid memilih satu daripada empat kad.", "qs"],
+  ["roda", "🎡", "Roda berputar", "Roda memilih kumpulan atau murid, kemudian soalan dibuka.", "qs"],
+  ["kotak", "🎁", "Kotak misteri", "Pilih kotak bernombor: soalan, bonus atau hilang giliran.", "qs"],
+  ["sort", "🗂️", "Asingkan kumpulan", "Murid memasukkan setiap kad ke dalam kumpulan yang betul.", "sort"],
+  ["seq", "🔢", "Susun urutan", "Murid menyusun kad langkah atau peristiwa ikut urutan.", "seq"],
+  ["bf", "✅", "Betul atau salah", "Satu kelas boleh berdiri atau angkat tangan untuk menjawab.", "bf"],
+  ["memori", "🧠", "Kad memori", "Cari dua kad yang sepadan daripada kad yang tertutup.", "pairs"],
+  ["teka", "🖼️", "Teka gambar", "Gambar dibuka sedikit demi sedikit hingga murid dapat meneka.", "kata"],
+  ["cari", "🔍", "Cari perkataan", "Murid mencari perkataan yang tersembunyi dalam petak huruf.", "kata"],
+  ["huruf", "🔤", "Susun huruf", "Murid menyusun huruf yang bercampur menjadi perkataan.", "kata"],
+  ["ular", "🐍", "Tangga dan ular", "Jawab soalan dengan betul untuk membaling dadu.", "qs"]];
+const NEED = Object.fromEntries(MODES.map((m) => [m[0], m[4]])), FIRST = ["match", "quiz", "roda"];
+const THEMES = [["kebun", "Kebun", `<rect width="160" height="90" fill="#c9eef6"/><circle cx="132" cy="20" r="12" fill="#ffd23f"/><path d="M0 58Q50 40 90 52T160 44V90H0Z" fill="#7cc35e"/><rect y="70" width="160" height="20" fill="#4b2a1b"/><path d="M70 70C66 46 74 34 96 26" stroke="#2f8f3e" stroke-width="5" fill="none"/><path d="M69 56Q50 60 44 46Q62 42 69 56M72 44Q92 52 100 40Q82 32 72 44M96 26Q96 10 114 12Q114 26 96 26" fill="#3fa34d"/>`],
+  ["angkasa", "Angkasa lepas", `<rect width="160" height="90" fill="#1a2466"/><g fill="#fff"><circle cx="16" cy="16" r="1.5"/><circle cx="44" cy="34" r="1"/><circle cx="60" cy="10" r="1.5"/><circle cx="108" cy="14" r="1"/><circle cx="150" cy="52" r="1.5"/><circle cx="26" cy="54" r="1"/></g><circle cx="132" cy="24" r="12" fill="#ff9d5c"/><ellipse cx="132" cy="24" rx="22" ry="4" fill="none" stroke="#ffd9a0" stroke-width="2.5" transform="rotate(-18 132 24)"/><path d="M0 76Q60 64 160 72V90H0Z" fill="#7480b5"/><g transform="translate(76 42) rotate(24)"><path d="M-5 20Q0 36 5 20Z" fill="#ffd23f"/><path d="M-8 8Q-15 15 -13 23L-6 18ZM8 8Q15 15 13 23L6 18Z" fill="#e5402f"/><path d="M0 -26Q12 -12 8 20H-8Q-12 -12 0 -26Z" fill="#f4f6ff"/><path d="M0 -26Q6 -19 8 -12H-8Q-6 -19 0 -26Z" fill="#e5402f"/><circle cy="-2" r="4.5" fill="#8fe0f5" stroke="#2b3a94" stroke-width="2"/></g>`],
+  ["kereta", "Kereta api", `<rect width="160" height="90" fill="#a9e2f7"/><path d="M0 56L30 26L62 52L92 22L160 60V74H0Z" fill="#8bb8d8"/><path d="M0 62Q80 48 160 58V90H0Z" fill="#7cc35e"/><rect y="74" width="160" height="16" fill="#5a3b2c"/><rect y="73" width="160" height="2" fill="#c9d0da"/><rect x="16" y="46" width="38" height="21" rx="3" fill="#ffd23f"/><rect x="60" y="46" width="38" height="21" rx="3" fill="#7fd6f2"/><path d="M104 38H122V67H104Z" fill="#d8352a"/><path d="M122 48H140Q147 48 147 55V67H122Z" fill="#2f8f3e"/><path d="M133 48L132 37H142L141 48Z" fill="#2b2f45"/><g fill="#fff"><rect x="20" y="51" width="8" height="8"/><rect x="31" y="51" width="8" height="8"/><rect x="42" y="51" width="8" height="8"/><rect x="64" y="51" width="8" height="8"/><rect x="75" y="51" width="8" height="8"/><rect x="86" y="51" width="8" height="8"/><rect x="108" y="43" width="10" height="9"/><circle cx="146" cy="28" r="6"/><circle cx="136" cy="20" r="8" opacity=".85"/></g><g fill="#2b2f45"><circle cx="25" cy="69" r="5"/><circle cx="46" cy="69" r="5"/><circle cx="69" cy="69" r="5"/><circle cx="90" cy="69" r="5"/><circle cx="112" cy="69" r="5"/><circle cx="127" cy="69" r="5"/><circle cx="140" cy="69" r="5"/></g>`]];
 
 addDict({
   "Game PdP": "Classroom Games", "Bina game untuk skrin projektor dalam 4 langkah. Pilih DSKP, pilih jenis game, dapatkan soalan daripada AI percuma, kemudian main bersama kelas.": "Make games for the projector screen in 4 steps. Pick the DSKP, pick the game types, get questions from a free AI, then play with your class.",
@@ -36,6 +50,12 @@ addDict({
   "Game disimpan dalam peranti ini.": "Game saved on this device.", "Game dimuat turun. Buka fail itu dalam Chrome atau Edge.": "Game downloaded. Open the file in Chrome or Edge.",
   "Game disimpan dalam pelayar peranti ini sahaja. Muat turun fail game untuk guna di komputer lain.": "Games are kept in this device's browser only. Download the game file to use it on another computer.",
   "Isi sekurang-kurangnya Topik.": "Fill in at least the Topic.", "Pilih sekurang-kurangnya satu jenis game.": "Pick at least one game type.",
+  "Kotak misteri": "Mystery boxes", "Pilih kotak bernombor: soalan, bonus atau hilang giliran.": "Pick a numbered box: a question, a bonus or a lost turn.", "Asingkan kumpulan": "Sort into groups", "Murid memasukkan setiap kad ke dalam kumpulan yang betul.": "Pupils put each card in the right group.",
+  "Susun urutan": "Put in order", "Murid menyusun kad langkah atau peristiwa ikut urutan.": "Pupils put steps or events in the right order.", "Betul atau salah": "True or false", "Satu kelas boleh berdiri atau angkat tangan untuk menjawab.": "The whole class can stand or raise a hand to answer.",
+  "Kad memori": "Memory cards", "Cari dua kad yang sepadan daripada kad yang tertutup.": "Find two matching cards among the face-down cards.", "Teka gambar": "Guess the picture", "Gambar dibuka sedikit demi sedikit hingga murid dapat meneka.": "A picture is uncovered bit by bit until pupils can guess it.",
+  "Cari perkataan": "Word search", "Murid mencari perkataan yang tersembunyi dalam petak huruf.": "Pupils find words hidden in a grid of letters.", "Susun huruf": "Unscramble", "Murid menyusun huruf yang bercampur menjadi perkataan.": "Pupils arrange mixed letters into a word.",
+  "Tangga dan ular": "Snakes and ladders", "Jawab soalan dengan betul untuk membaling dadu.": "Answer correctly to roll the dice.", "Tema": "Theme", "Kebun": "Garden", "Angkasa lepas": "Outer space", "Kereta api": "Train", "Pilih semua": "Select all",
+  "Pernyataan betul atau salah": "True or false statements", "+ Tambah pernyataan": "+ Add a statement", "Kad urutan": "Cards in order", "Susun kad di sini mengikut urutan yang betul. Game akan mencampurkannya.": "List the cards here in the right order. The game shuffles them.", "+ Tambah kad": "+ Add a card", "Kad ikut kumpulan": "Cards by group", "Perkataan dan petunjuk": "Words and clues", "+ Tambah perkataan": "+ Add a word", "+ Tambah set": "+ Add a set", "Belum ada kad untuk bahagian ini.": "No cards for this part yet.", "Betul": "True", "Salah": "False",
   "Kotak jawapan masih kosong. Tampal jawapan AI dahulu.": "The answer box is empty. Paste the AI answer first.", "Tiada JSON dijumpai. Pastikan anda menyalin jawapan AI, bukan prompt.": "No JSON found. Make sure you copied the AI's answer, not the prompt.",
   "Jawapan AI rosak. Buka chat baharu, tampal prompt semula dan cuba sekali lagi.": "The AI answer is broken. Open a new chat, paste the prompt again and retry.", "Tiada kad atau soalan dijumpai dalam jawapan AI. Buka chat baharu dan tampal prompt semula.": "No cards or questions found in the AI answer. Open a new chat and paste the prompt again.",
   "Tidak dapat menyalin secara automatik. Salin teks dalam kotak di bawah.": "Could not copy automatically. Copy the text in the box below.", "Belum cukup kad untuk jenis game yang dipilih.": "Not enough cards for the chosen game types.",
@@ -57,14 +77,33 @@ const all = async () => ((await run("readonly", (s) => s.getAll())) || []);
 const say = (ms, en) => (uiLang() === "en" ? en : ms);
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o })); } catch {} };
-const modes = () => { const m = S().modes; return Array.isArray(m) ? m : MODES.map((x) => x[0]); };
+const modes = () => { const m = S().modes; return Array.isArray(m) ? m : FIRST; };
+const themeOf = () => (THEMES.some((x) => x[0] === S().theme) ? S().theme : "kebun");
 const readForm = () => Object.fromEntries(FIELDS.map((id) => [id, ($("#" + id)?.value || "").trim()]));
 function setMsg(id, t, cls = "ok") { const e = $(id); if (e) { e.textContent = t; e.className = "status " + (t ? cls : ""); } }
 
-// ---------- prompt ----------
+// ---------- prompt: asks only for the content the chosen game types need ----------
 function prompt(f) {
-  const en = f.gm_lang === "en";
-  const ex = { tajuk: "...", arahan: "...", padanan: [{ kiri: "...", emoji_kiri: "🌞", kanan: "...", emoji_kanan: "🌱", fakta: "..." }], soalan: [{ soalan: "...", emoji: "🌧️", pilihan: [{ teks: "...", emoji: "💧" }, { teks: "...", emoji: "🔥" }, { teks: "...", emoji: "🪨" }, { teks: "...", emoji: "🌬️" }], betul: "teks pilihan yang betul, disalin tepat", sebab: "..." }] };
+  const en = f.gm_lang === "en", need = new Set(modes().map((m) => NEED[m]));
+  const K = (t, e) => ({ teks: t, emoji: e }), ex = { tajuk: "...", arahan: "..." }, parts = [];
+  if (need.has("pairs")) { ex.padanan = [{ kiri: "...", emoji_kiri: "🌞", kanan: "...", emoji_kanan: "🌱", fakta: "..." }];
+    parts.push(`"padanan": 8 pasangan kad. Empat yang pertama untuk pusingan 1 dan empat lagi untuk pusingan 2 yang lebih mencabar.
+   - "kiri" dan "kanan" pendek, maksimum 6 patah perkataan.
+   - Semua "kiri" mesti berbeza, dan hanya ada SATU "kanan" yang betul untuk setiap satu.
+   - "fakta": satu ayat pendek yang menerangkan mengapa pasangan itu betul.`); }
+  if (need.has("qs")) { ex.soalan = [{ soalan: "...", emoji: "🌧️", pilihan: [K("...", "💧"), K("...", "🔥"), K("...", "🪨"), K("...", "🌬️")], betul: "teks pilihan yang betul, disalin tepat", sebab: "..." }];
+    parts.push(`"soalan": 10 soalan aneka pilihan. Setiap soalan ada 4 pilihan dan hanya SATU jawapan yang betul.
+   - Soalan maksimum 18 patah perkataan. Pilihan maksimum 6 patah perkataan.
+   - "sebab": satu ayat pendek yang menerangkan jawapan.`); }
+  if (need.has("bf")) { ex.betul_salah = [{ penyata: "...", emoji: "🌊", betul: true, sebab: "..." }];
+    parts.push(`"betul_salah": 8 pernyataan, separuh betul dan separuh salah, dalam susunan rawak. "betul" ialah true atau false. "sebab" menerangkan fakta yang sebenar dalam satu ayat pendek.`); }
+  if (need.has("seq")) { ex.urutan = [{ arahan: "...", langkah: [K("langkah pertama", "1️⃣"), K("langkah kedua", "2️⃣")], sebab: "..." }];
+    parts.push(`"urutan": 2 set. Setiap set ada 4 hingga 5 langkah, peringkat, peristiwa atau nilai yang mempunyai SATU urutan yang pasti. Tulis dalam urutan yang BETUL (apps akan mencampurkannya). Setiap langkah maksimum 6 patah perkataan. Jangan masukkan nombor urutan dalam teks atau emoji.`); }
+  if (need.has("sort")) { ex.asing = [{ arahan: "...", kumpulan: [{ nama: "...", item: [K("...", "🪨")] }, { nama: "...", item: [K("...", "🛟")] }] }];
+    parts.push(`"asing": 2 set. Setiap set ada 2 atau 3 kumpulan, dan jumlah 8 item. Setiap item hanya sesuai untuk SATU kumpulan. Nama kumpulan dan item maksimum 4 patah perkataan.`); }
+  if (need.has("kata")) { ex.kata = [{ kata: "...", petunjuk: "...", emoji: "🌱" }];
+    parts.push(`"kata": 8 istilah penting topik ini dalam tulisan Rumi. Setiap satu 3 hingga 12 huruf A hingga Z, sebaik-baiknya satu perkataan sahaja, tanpa nombor. "petunjuk": satu ayat pendek yang tidak menyebut perkataan itu. Pilih perkataan yang boleh digambarkan dengan emoji yang jelas dan berbeza.`); }
+  parts.push(`"tajuk": nama game, maksimum 5 patah perkataan. "arahan": satu ayat arahan untuk game padanan.`);
   return `Anda guru berpengalaman di Malaysia. Sediakan kandungan game kelas yang dipaparkan pada skrin projektor dan dimainkan secara berkumpulan.
 
 MAKLUMAT
@@ -75,18 +114,11 @@ ${f.gm_sksp ? `- Standard Kandungan / Standard Pembelajaran (ikut tepat, jangan 
 - Bahasa: ${en ? "English. Write every value in the JSON in simple English suited to the pupils' level." : "Bahasa Melayu baku yang mudah. Jika mata pelajaran ialah bahasa lain, kandungan yang dipelajari boleh dalam bahasa itu."}
 ${f.gm_extra ? `- Maklumat tambahan daripada guru: ${f.gm_extra}\n` : ""}
 KANDUNGAN YANG DIPERLUKAN
-1. "padanan": 8 pasangan kad. Empat yang pertama untuk pusingan 1 dan empat lagi untuk pusingan 2 yang lebih mencabar.
-   - "kiri" dan "kanan" pendek, maksimum 6 patah perkataan.
-   - Dalam setiap pusingan, setiap "kiri" mesti berbeza dan hanya ada SATU "kanan" yang betul untuknya.
-   - "fakta": satu ayat pendek yang menerangkan mengapa pasangan itu betul.
-2. "soalan": 10 soalan aneka pilihan. Setiap soalan ada 4 pilihan dan hanya SATU jawapan yang betul.
-   - Soalan maksimum 18 patah perkataan. Pilihan maksimum 6 patah perkataan.
-   - "sebab": satu ayat pendek yang menerangkan jawapan.
-3. "tajuk": nama game, maksimum 5 patah perkataan. "arahan": satu ayat arahan untuk game padanan.
+${parts.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
 EMOJI
 - Setiap kad perlukan SATU emoji yang paling hampir dengan maksudnya, kerana emoji itu menjadi gambar pada kad.
-- Emoji yang berbeza untuk setiap pilihan dalam satu soalan. Emoji pada soalan tidak boleh membocorkan jawapan; jika tiada yang sesuai, biarkan "".
+- Guna emoji yang berbeza untuk setiap kad dalam satu soalan atau set. Emoji pada soalan atau pernyataan tidak boleh membocorkan jawapan; jika tiada yang sesuai, biarkan "".
 
 Semak semula setiap fakta dan jawapan sebelum membalas. Jangan reka fakta.
 
@@ -116,8 +148,13 @@ export function parseGame(text) {
     const ok = typeof q?.betul === "number" ? -1 : opt.findIndex((o) => n(o.t) === n(q?.betul));
     return { q: str(q?.soalan, 200), e: emo(q?.emoji), opt, ok, say: str(q?.sebab, 240) };
   }).filter((q) => { const good = q.q && q.q !== "..." && q.opt.length >= 2 && q.ok >= 0; if (!good) drop++; return good; });
-  if (!pairs.length && !qs.length) throw new Error("Tiada kad atau soalan dijumpai dalam jawapan AI. Buka chat baharu dan tampal prompt semula.");
-  return { title: str(d.tajuk, 60), arahan: str(d.arahan, 120), pairs, qs, drop };
+  const arr = (v) => (Array.isArray(v) ? v : []), cd = (o) => (typeof o === "string" ? { t: str(o, 80), e: "" } : { t: str(o?.teks, 80), e: emo(o?.emoji) }), real = (t) => t && t !== "...";
+  const bf = arr(d.betul_salah).map((b) => ({ s: str(b?.penyata, 200), e: emo(b?.emoji), ok: b?.betul === true || /^(true|betul|ya)$/i.test(String(b?.betul)), say: str(b?.sebab, 240) })).filter((b) => real(b.s));
+  const seq = arr(d.urutan).map((u) => ({ t: str(u?.arahan, 120), o: arr(u?.langkah).map(cd).filter((c) => real(c.t)).slice(0, 6), say: str(u?.sebab, 240) })).filter((u) => u.o.length > 2);
+  const sort = arr(d.asing).map((a) => { const g = arr(a?.kumpulan).filter((k) => str(k?.nama, 60)).slice(0, 3); return { t: str(a?.arahan, 120), g: g.map((k) => str(k.nama, 60)), items: g.flatMap((k, i) => arr(k.item).map((x) => ({ ...cd(x), g: i }))).filter((c) => real(c.t)).slice(0, 12) }; }).filter((a) => a.g.length > 1 && a.items.length > 1);
+  const kata = arr(d.kata).map((k) => ({ w: str(k?.kata, 30), h: str(k?.petunjuk, 200), e: emo(k?.emoji) })).filter((k) => real(k.w));
+  if (!pairs.length && !qs.length && !bf.length && !seq.length && !sort.length && !kata.length) throw new Error("Tiada kad atau soalan dijumpai dalam jawapan AI. Buka chat baharu dan tampal prompt semula.");
+  return { title: str(d.tajuk, 60), arahan: str(d.arahan, 120), pairs, qs, bf, seq, sort, kata, drop };
 }
 
 // ---------- draft → player data ----------
@@ -141,8 +178,14 @@ function toPlayer(d, extra = {}) {
     if (q.e || q.i) r.pic = add({ t: "", e: q.e, i: q.i });
     return r;
   }).filter(Boolean);
-  const ok = { match: rounds.length && ps.length > 1, quiz: qs.length, roda: qs.length };
-  return { title: d.title || "Game PdP", sub: d.sub || "", lang: d.lang || "ms", modes: (d.modes?.length ? d.modes : MODES.map((x) => x[0])).filter((m) => ok[m]), cards, rounds, say, qs, ...extra };
+  const img = (c) => (c.i || c.e ? add({ t: "", e: c.e, i: c.i }) : undefined);
+  const bf = (d.bf || []).filter((b) => b.s).map((b) => ({ s: b.s, c: img(b), ok: b.ok, say: b.say }));
+  const seq = (d.seq || []).map((u) => ({ t: u.t, o: u.o.filter((c) => c.t).map(add), say: u.say })).filter((u) => u.o.length > 1);
+  const sort = (d.sort || []).map((a) => ({ t: a.t, g: a.g, items: a.items.filter((c) => c.t).map((c) => [add(c), c.g]) })).filter((a) => a.items.length > 1);
+  const kata = (d.kata || []).filter((k) => k.w).map((k) => ({ w: k.w, h: k.h, c: img(k) }));
+  const letters = kata.filter((k) => k.w.replace(/[^A-Za-z]/g, "").length > 2).length;
+  const ok = { match: ps.length > 1, memori: ps.length > 2, quiz: qs.length, roda: qs.length, kotak: qs.length > 1, ular: qs.length > 1, bf: bf.length, seq: seq.length, sort: sort.length, teka: kata.filter((k) => k.c).length > 2, cari: letters > 2, huruf: letters };
+  return { title: d.title || "Game PdP", sub: d.sub || "", lang: d.lang || "ms", modes: (d.modes?.length ? d.modes : FIRST).filter((m) => ok[m]), cards, rounds, say, qs, bf, seq, sort, kata, theme: d.theme || "kebun", ...extra };
 }
 const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify(data).replace(/</g, "\\u003c"));
 
@@ -161,7 +204,11 @@ window.addEventListener("popstate", closePlayer);
 let D = null, timer = 0;
 const keep = () => { clearTimeout(timer); timer = setTimeout(() => { if (D) put({ ...D, id: "draf" }).catch(() => {}); }, 400); };
 const card = (c, path) => `<span class="gm-c"><button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : esc(c.e || "➕")}</button><input data-t="${path}" value="${esc(c.t)}" maxlength="80"></span>`;
-const at = (path) => { const [k, i, s] = path.split("."); return k === "p" ? D.pairs[i][s] : s === "q" ? D.qs[i] : D.qs[i].opt[s]; };
+// path "p.0.a" pair side, "q.0.q" question, "q.0.2" option, "b.0" statement, "u.0.1" step, "s.0.1" item to sort, "k.0" word
+const at = (path) => { const [k, i, s] = path.split("."); return k === "p" ? D.pairs[i][s] : k === "b" ? D.bf[i] : k === "u" ? D.seq[i].o[s] : k === "s" ? D.sort[i].items[s] : k === "k" ? D.kata[i] : s === "q" ? D.qs[i] : D.qs[i].opt[s]; };
+const picB = (c, path) => `<button type="button" class="gm-p" data-pic="${path}" aria-label="Tukar gambar kad">${c.i ? `<img src="${esc(c.i)}" alt="">` : esc(c.e || "➕")}</button>`;
+const delB = (path) => `<button type="button" class="gm-x" data-x="${path}" aria-label="Buang">✕</button>`;
+const field = (path, key, v, label, max = 200) => `<input data-f="${path}|${key}" value="${esc(v)}" maxlength="${max}" aria-label="${label}">`;
 function renderEd() {
   const v = $("#gm_step4"); if (!v) return;
   v.hidden = !D; if (!D) return;
@@ -169,13 +216,23 @@ function renderEd() {
   $("#gm_pairs").innerHTML = D.pairs.map((p, i) => `<div class="gm-row">${card(p.a, `p.${i}.a`)}<b aria-hidden="true">↔</b>${card(p.b, `p.${i}.b`)}<button type="button" class="gm-x" data-x="p.${i}" aria-label="Buang">✕</button></div>`).join("");
   $("#gm_qs").innerHTML = D.qs.map((q, i) => `<div class="gm-q"><div class="gm-row"><button type="button" class="gm-p" data-pic="q.${i}.q" aria-label="Tukar gambar kad">${q.i ? `<img src="${esc(q.i)}" alt="">` : esc(q.e || "➕")}</button><input data-q="${i}" value="${esc(q.q)}" maxlength="200" aria-label="Soalan ${i + 1}"><button type="button" class="gm-x" data-x="q.${i}" aria-label="Buang">✕</button></div>
     <div class="gm-o">${q.opt.map((o, j) => `<label><input type="radio" name="gmq${i}" data-ok="${i}.${j}"${j === q.ok ? " checked" : ""} aria-label="Jawapan betul">${card(o, `q.${i}.${j}`)}</label>`).join("")}</div></div>`).join("");
+  const none = `<p class="note">Belum ada kad untuk bahagian ini.</p>`, need = new Set(modes().map((m) => NEED[m]));
+  $("#gm_bf").innerHTML = (D.bf || []).map((b, i) => `<div class="gm-row">${picB(b, `b.${i}`)}${field(`b.${i}`, "s", b.s, "Pernyataan")}<select data-f="b.${i}|ok" aria-label="Jawapan betul"><option value="1"${b.ok ? " selected" : ""}>Betul</option><option value=""${b.ok ? "" : " selected"}>Salah</option></select>${delB(`b.${i}`)}</div>`).join("") || none;
+  $("#gm_seq").innerHTML = (D.seq || []).map((u, i) => `<div class="gm-q">${field(`U.${i}`, "t", u.t, "Arahan", 120)}${u.o.map((c, j) => `<div class="gm-row"><b>${j + 1}</b>${picB(c, `u.${i}.${j}`)}${field(`u.${i}.${j}`, "t", c.t, "Kad", 80)}${delB(`u.${i}.${j}`)}</div>`).join("")}<button type="button" class="vd-alt" data-add="u.${i}">+ Tambah kad</button></div>`).join("") || none;
+  $("#gm_sort").innerHTML = (D.sort || []).map((a, i) => `<div class="gm-q">${field(`S.${i}`, "t", a.t, "Arahan", 120)}<div class="gm-row">${a.g.map((g, j) => field(`G.${i}`, j, g, "Kumpulan", 60)).join("")}</div>${a.items.map((c, j) => `<div class="gm-row">${picB(c, `s.${i}.${j}`)}${field(`s.${i}.${j}`, "t", c.t, "Kad", 80)}<select data-f="s.${i}.${j}|g" aria-label="Kumpulan">${a.g.map((g, n) => `<option value="${n}"${n === c.g ? " selected" : ""}>${esc(g)}</option>`).join("")}</select>${delB(`s.${i}.${j}`)}</div>`).join("")}<button type="button" class="vd-alt" data-add="s.${i}">+ Tambah kad</button></div>`).join("") || none;
+  $("#gm_kata").innerHTML = (D.kata || []).map((k, i) => `<div class="gm-row gm-k">${picB(k, `k.${i}`)}${field(`k.${i}`, "w", k.w, "Perkataan", 30)}${field(`k.${i}`, "h", k.h, "Petunjuk")}${delB(`k.${i}`)}</div>`).join("") || none;
+  // Show only the parts that the chosen games use (or that already hold cards).
+  for (const k of ["pairs", "qs", "bf", "seq", "sort", "kata"]) $("#gm_ed_" + k).hidden = !need.has(k) && !(D[k] || []).length;
   let ks = []; try { ks = (JSON.parse(localStorage.getItem(KKEY) || "{}").classes || []).filter((c) => c.students?.length); } catch {}
   const cur = $("#gm_kelas").value;
   $("#gm_kelas").innerHTML = `<option value="">Tiada, isi kemudian</option>` + ks.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${c.students.length})</option>`).join("");
   if (ks.some((c) => c.id === cur)) $("#gm_kelas").value = cur;
 }
 const classNames = () => { const id = $("#gm_kelas").value; if (!id) return []; try { return JSON.parse(localStorage.getItem(KKEY)).classes.find((c) => c.id === id).students.map((s) => s.name).filter(Boolean); } catch { return []; } };
-const withModes = () => ({ ...D, modes: modes() });
+const withModes = () => ({ ...D, modes: modes(), theme: themeOf() });
+// Chosen games the current cards cannot fill, e.g. a game type ticked after the AI answered.
+const lacking = (data) => modes().filter((m) => !data.modes.includes(m)).map((m) => MODES.find((x) => x[0] === m)[2]);
+const warnLack = (data) => { const l = lacking(data); if (l.length) setMsg("#gm_msg4", say(`Belum ada kad untuk: ${l.join(", ")}. Salin prompt semula untuk mendapatkannya.`, `No cards yet for: ${l.join(", ")}. Copy the prompt again to get them.`), "err"); };
 
 function shrink(file) {
   return new Promise((res, rej) => {
@@ -219,7 +276,8 @@ function initPicker() {
   $("#gm_lang").addEventListener("change", () => { if (th.value) th.onchange(); });
 }
 
-const renderModes = () => { const m = modes(); $("#gm_modes").innerHTML = MODES.map(([k, e, n, d]) => `<button type="button" class="gm-m" data-m="${k}" aria-pressed="${m.includes(k)}"><i aria-hidden="true">${e}</i><b>${n}</b><small>${d}</small></button>`).join(""); };
+const renderModes = () => { const m = modes(); $("#gm_modes").innerHTML = MODES.map(([k, e, n, d]) => `<button type="button" class="gm-m" data-m="${k}" aria-pressed="${m.includes(k)}"><i aria-hidden="true">${e}</i><b>${n}</b><small>${d}</small></button>`).join("");
+  $("#gm_themes").innerHTML = THEMES.map(([k, n, v]) => `<button type="button" class="gm-m gm-t" data-th="${k}" aria-pressed="${k === themeOf()}"><svg viewBox="0 0 160 90" aria-hidden="true">${v}</svg><b>${n}</b></button>`).join(""); };
 export function renderGame() { renderModes(); renderEd(); renderSaved(); }
 export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await run("readwrite", (s) => s.clear()); } catch {} renderGame(); }
 
@@ -236,12 +294,18 @@ export function initGame() {
     if (x.id === "gm_title") D.title = x.value.trim();
     else if (ds.t) at(ds.t).t = x.value.trim();
     else if (ds.q) D.qs[ds.q].q = x.value.trim();
+    else if (ds.f) { const [pt, key] = ds.f.split("|"), [k, i] = pt.split("."), v = x.value.trim();
+      if (k === "U") D.seq[i].t = v; else if (k === "S") D.sort[i].t = v; else if (k === "G") { D.sort[i].g[key] = v; }
+      else at(pt)[key] = key === "ok" ? !!v : key === "g" ? +v : v; }
     else if (ds.ok) { const [i, j] = ds.ok.split("."); D.qs[i].ok = +j; }
     else return;
     keep();
   });
-  $("#gm_demo").onclick = () => play(CONTOH);
-  $("#gm_modes").onclick = (e) => { const k = e.target.closest("[data-m]")?.dataset.m; if (!k) return; const m = modes(); save({ modes: MODES.map((x) => x[0]).filter((x) => (x === k ? !m.includes(x) : m.includes(x))) }); renderModes(); };
+  v.addEventListener("change", (e) => { if (D && e.target.dataset.f?.startsWith("G.")) renderEd(); });
+  $("#gm_demo").onclick = () => play({ ...CONTOH, theme: themeOf() });
+  $("#gm_modes").onclick = (e) => { const k = e.target.closest("[data-m]")?.dataset.m; if (!k) return; const m = modes(); save({ modes: MODES.map((x) => x[0]).filter((x) => (x === k ? !m.includes(x) : m.includes(x))) }); renderModes(); renderEd(); };
+  $("#gm_themes").onclick = (e) => { const k = e.target.closest("[data-th]")?.dataset.th; if (k) { save({ theme: k }); renderModes(); } };
+  $("#gm_all").onclick = () => { save({ modes: MODES.map((x) => x[0]) }); renderModes(); renderEd(); };
   $("#gm_copy").onclick = async () => {
     const f = readForm();
     if (!f.gm_topik) { setMsg("#gm_msg3", "Isi sekurang-kurangnya Topik.", "err"); $("#gm_topik").focus(); return; }
@@ -253,14 +317,15 @@ export function initGame() {
   $("#gm_make").onclick = () => {
     try {
       const g = parseGame($("#gm_ans").value), f = readForm();
-      D = { title: g.title || f.gm_topik, arahan: g.arahan, pairs: g.pairs, qs: g.qs, sub: [f.gm_mp, f.gm_tahun, f.gm_topik].filter(Boolean).join(" · "), lang: f.gm_lang || "ms" };
+      D = { title: g.title || f.gm_topik, arahan: g.arahan, pairs: g.pairs, qs: g.qs, bf: g.bf, seq: g.seq, sort: g.sort, kata: g.kata, sub: [f.gm_mp, f.gm_tahun, f.gm_topik].filter(Boolean).join(" · "), lang: f.gm_lang || "ms" };
       keep(); renderEd(); $("#gm_ans").value = "";
-      setMsg("#gm_msg3", say(`${g.pairs.length} pasangan kad dan ${g.qs.length} soalan dimasukkan.${g.drop ? ` ${g.drop} soalan ditinggalkan kerana jawapannya tidak jelas.` : ""}`,
-        `${g.pairs.length} card pairs and ${g.qs.length} questions added.${g.drop ? ` ${g.drop} question(s) left out because the answer was unclear.` : ""}`));
+      const n = [[g.pairs, "pasangan kad", "card pairs"], [g.qs, "soalan", "questions"], [g.bf, "pernyataan", "statements"], [g.seq, "set urutan", "ordering sets"], [g.sort, "set kumpulan", "sorting sets"], [g.kata, "perkataan", "words"]].filter((x) => x[0].length);
+      setMsg("#gm_msg3", say(`Dimasukkan: ${n.map((x) => `${x[0].length} ${x[1]}`).join(", ")}.${g.drop ? ` ${g.drop} soalan ditinggalkan kerana jawapannya tidak jelas.` : ""}`,
+        `Added: ${n.map((x) => `${x[0].length} ${x[2]}`).join(", ")}.${g.drop ? ` ${g.drop} question(s) left out because the answer was unclear.` : ""}`));
       $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { setMsg("#gm_msg3", e.message, "err"); }
   };
-  $("#gm_play").onclick = () => { if (!modes().length) return setMsg("#gm_msg4", "Pilih sekurang-kurangnya satu jenis game.", "err"); setMsg("#gm_msg4", ""); const n = classNames(); play(toPlayer(withModes(), n.length ? { names: n } : {})); };
+  $("#gm_play").onclick = () => { if (!modes().length) return setMsg("#gm_msg4", "Pilih sekurang-kurangnya satu jenis game.", "err"); setMsg("#gm_msg4", ""); const n = classNames(), data = toPlayer(withModes(), n.length ? { names: n } : {}); play(data); if (data.modes.length) warnLack(data); };
   $("#gm_save").onclick = async () => {
     D.gid ||= rid();
     try { await put({ ...withModes(), id: D.gid, at: Date.now() }); keep(); setMsg("#gm_msg4", "Game disimpan dalam peranti ini."); renderSaved(); } catch { setMsg("#gm_msg4", "Game tidak dapat disimpan. Storan pelayar mungkin penuh.", "err"); }
@@ -273,13 +338,22 @@ export function initGame() {
   };
   $("#gm_addP").onclick = () => { D.pairs.push({ a: { t: "", e: "" }, b: { t: "", e: "" }, f: "" }); keep(); renderEd(); };
   $("#gm_addQ").onclick = () => { D.qs.push({ q: "", e: "", opt: [0, 1, 2, 3].map(() => ({ t: "", e: "" })), ok: 0, say: "" }); keep(); renderEd(); };
+  $("#gm_addB").onclick = () => { (D.bf ||= []).push({ s: "", e: "", ok: true, say: "" }); keep(); renderEd(); };
+  $("#gm_addK").onclick = () => { (D.kata ||= []).push({ w: "", h: "", e: "" }); keep(); renderEd(); };
+  $("#gm_addU").onclick = () => { (D.seq ||= []).push({ t: "", o: [0, 1, 2, 3].map(() => ({ t: "", e: "" })), say: "" }); keep(); renderEd(); };
+  $("#gm_addS").onclick = () => { (D.sort ||= []).push({ t: "", g: ["A", "B"], items: [0, 1, 0, 1].map((g) => ({ t: "", e: "", g })) }); keep(); renderEd(); };
   // picture chooser
   const dlg = $("#gm_dlg"); let cur = null;
   const done = () => { keep(); renderEd(); };
   v.addEventListener("click", (e) => {
     const p = e.target.closest("[data-pic]"), x = e.target.closest("[data-x]");
     if (p) { cur = at(p.dataset.pic); $("#gm_emo").value = cur.e || ""; $("#gm_noimg").hidden = !cur.i; setMsg("#gm_dmsg", ""); dlg.showModal(); }
-    if (x) { const [k, i] = x.dataset.x.split("."); (k === "p" ? D.pairs : D.qs).splice(+i, 1); done(); }
+    if (x) { const [k, i] = x.dataset.x.split("."); const j = x.dataset.x.split(".")[2];
+      if (k === "u" || k === "s") { const L = k === "u" ? D.seq : D.sort, c = k === "u" ? L[i].o : L[i].items; c.splice(+j, 1); if (!c.length) L.splice(+i, 1); }
+      else ({ p: D.pairs, q: D.qs, b: D.bf, k: D.kata })[k].splice(+i, 1);
+      done(); }
+    const ad = e.target.closest("[data-add]");
+    if (ad) { const [k, i] = ad.dataset.add.split("."); k === "u" ? D.seq[i].o.push({ t: "", e: "" }) : D.sort[i].items.push({ t: "", e: "", g: 0 }); done(); }
   });
   $("#gm_file").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { cur.i = await shrink(f); dlg.close(); done(); } catch { setMsg("#gm_dmsg", "Fail ini bukan gambar yang boleh dibaca.", "err"); } };
   $("#gm_noimg").onclick = () => { delete cur.i; dlg.close(); done(); };
@@ -288,7 +362,7 @@ export function initGame() {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = b.closest("[data-id]").dataset.id, g = (await all()).find((x) => x.id === id); if (!g) return renderSaved();
     if (b.dataset.act === "main") { const n = classNames(); play(toPlayer(g, n.length ? { names: n } : {})); }
-    else if (b.dataset.act === "buka") { D = { ...g, gid: id }; if (g.modes) save({ modes: g.modes }); keep(); renderModes(); renderEd(); $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (b.dataset.act === "buka") { D = { ...g, gid: id }; if (g.modes) save({ modes: g.modes }); if (g.theme) save({ theme: g.theme }); keep(); renderModes(); renderEd(); $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Padam"; }, 3000); }
     else { await run("readwrite", (s) => s.delete(id)); if (D?.gid === id) delete D.gid; renderSaved(); }
   };
