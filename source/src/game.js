@@ -7,6 +7,7 @@ import DSKP_EN from "./dskp_en.json";
 import CONTOH from "./game-contoh.json";
 import { artwork, thumb, plain } from "./game-art.js";
 import { subjects, sheets, grid, collagePrompt, readCollage, guessGrid, cutCollage, place, pictured } from "./game-collage.js";
+import GB, { THUMB } from "./game-bg.js";
 import PLAYER from "./game-player.html";
 import { KKEY } from "./classroom.js";
 import { addDict, uiLang } from "./i18n.js";
@@ -193,7 +194,7 @@ function toPlayer(d, extra = {}) {
   const ok = { match: ps.length > 1, memori: ps.length > 2, quiz: qs.length, roda: qs.length, kotak: qs.length > 1, ular: qs.length > 1, bf: bf.length, seq: seq.length, sort: sort.length, teka: kata.filter((k) => k.c).length > 2, cari: letters > 2, huruf: letters };
   return { title: d.title || "Game PdP", sub: d.sub || "", lang: d.lang || "ms", modes: (d.modes?.length ? d.modes : FIRST).filter((m) => ok[m]), cards, rounds, say, qs, bf, seq, sort, kata, theme: d.theme || "auto", ...extra };
 }
-const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify(data).replace(/</g, "\\u003c"));
+const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify({ ...data, gb: GB }).replace(/</g, "\\u003c"));
 
 function play(data) {
   if (!data.modes?.length && data.modes) { setMsg("#gm_msg4", "Belum cukup kad untuk jenis game yang dipilih.", "err"); return; }
@@ -322,7 +323,7 @@ function initPicker() {
 }
 
 const renderModes = () => { const m = modes(); $("#gm_modes").innerHTML = MODES.map(([k, e, n, d]) => `<button type="button" class="gm-m" data-m="${k}" aria-pressed="${m.includes(k)}"><i aria-hidden="true">${e}</i><b>${n}</b><small>${d}</small></button>`).join("");
-  $("#gm_themes").innerHTML = THEMES.map(([k, n, v]) => `<button type="button" class="gm-m gm-t" data-th="${k}" aria-pressed="${k === themeOf()}"><svg viewBox="0 0 160 90" aria-hidden="true">${v}</svg><b>${n}</b></button>`).join(""); };
+  $("#gm_themes").innerHTML = THEMES.map(([k, n, v]) => `<button type="button" class="gm-m gm-t" data-th="${k}" aria-pressed="${k === themeOf()}"><svg viewBox="0 0 160 90" aria-hidden="true">${THUMB[k] ? `<image href="${THUMB[k]}" width="160" height="90" preserveAspectRatio="xMidYMid slice"/>` : v}</svg><b>${n}</b></button>`).join(""); };
 export function renderGame() { renderModes(); renderEd(); renderSaved(); }
 export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await run("readwrite", (s) => s.clear()); } catch {} renderGame(); }
 
