@@ -6,6 +6,7 @@ import DSKP from "./dskp.json";
 import DSKP_EN from "./dskp_en.json";
 import CONTOH from "./game-contoh.json";
 import { artwork, thumb, plain } from "./game-art.js";
+import { subjects, sheets, grid, collagePrompt, readCollage, guessGrid, cutCollage, place, pictured } from "./game-collage.js";
 import PLAYER from "./game-player.html";
 import { KKEY } from "./classroom.js";
 import { addDict, uiLang } from "./i18n.js";
@@ -47,6 +48,8 @@ addDict({
   "Murid memadankan kad di atas dengan pasangannya di bawah.": "Pupils match each card on top with its partner below.", "Soalan dipaparkan dan murid memilih satu daripada empat kad.": "A question is shown and pupils pick one of four cards.",
   "Roda memilih kumpulan atau murid, kemudian soalan dibuka.": "The wheel picks a group or a pupil, then a question opens.", "Padankan": "Match", "Pilih kad gambar": "Pick a picture card", "Roda berputar": "Spinning wheel",
   "Prompt disalin. Tampal dalam chat baharu di Claude, ChatGPT atau Gemini, kemudian salin keseluruhan jawapannya.": "Prompt copied. Paste it in a new chat in Claude, ChatGPT or Gemini, then copy the whole answer.",
+  "🎨 Gambar cantik daripada ChatGPT": "🎨 Beautiful pictures from ChatGPT", "Salin prompt dan tampal dalam ChatGPT. ChatGPT akan menghasilkan satu kolaj yang mengandungi semua gambar.": "Copy the prompt and paste it into ChatGPT. It makes one collage with all the pictures.", "Simpan kolaj itu, kemudian muat naik di sini.": "Save the collage, then upload it here.", "Apps akan memotong kolaj dan meletakkan setiap gambar pada kad yang betul.": "The app cuts it up and puts each picture on the right card.",
+  "Semak gambar": "Check the pictures", "Pastikan setiap gambar sepadan dengan namanya. Jika tertukar, tekan dua gambar untuk menukar tempatnya.": "Make sure each picture matches its name. If two are mixed up, tap both to swap them.", "Potongan tidak kena? Ubah bilangan petak:": "Cut in the wrong place? Change the grid:", "Lajur": "Columns", "Baris": "Rows", "Masukkan ke kad": "Put on the cards",
   "Tekan gambar kecil untuk menukar emoji atau memuat naik gambar sendiri. Semak fakta dan jawapan sebelum bermain di kelas.": "Tap a small picture to change the emoji or upload your own. Check the facts and answers before playing in class.",
   "Bulatan hijau menandakan jawapan yang betul.": "The green circle marks the correct answer.", "Masukkan ke borang": "Fill the form",
   "Game disimpan dalam peranti ini.": "Game saved on this device.", "Game dimuat turun. Buka fail itu dalam Chrome atau Edge.": "Game downloaded. Open the file in Chrome or Edge.",
@@ -226,10 +229,49 @@ function renderEd() {
   $("#gm_kata").innerHTML = (D.kata || []).map((k, i) => `<div class="gm-row gm-k">${picB(k, `k.${i}`)}${field(`k.${i}`, "w", k.w, "Perkataan", 30)}${field(`k.${i}`, "h", k.h, "Petunjuk")}${delB(`k.${i}`)}</div>`).join("") || none;
   // Show only the parts that the chosen games use (or that already hold cards).
   for (const k of ["pairs", "qs", "bf", "seq", "sort", "kata"]) $("#gm_ed_" + k).hidden = !need.has(k) && !(D[k] || []).length;
+  renderSheets();
   let ks = []; try { ks = (JSON.parse(localStorage.getItem(KKEY) || "{}").classes || []).filter((c) => c.students?.length); } catch {}
   const cur = $("#gm_kelas").value;
   $("#gm_kelas").innerHTML = `<option value="">Tiada, isi kemudian</option>` + ks.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} (${c.students.length})</option>`).join("");
   if (ks.some((c) => c.id === cur)) $("#gm_kelas").value = cur;
+}
+// ---------- collage: one ChatGPT picture for up to 12 cards ----------
+const needed = () => new Set(modes().map((m) => NEED[m]));
+const curSheets = () => sheets(subjects(D, needed()));
+function renderSheets() {
+  const has = pictured(D), a = curSheets(), box = $("#gm_sheets");
+  box.innerHTML = a.map((s, i) => { const n = s.filter((x) => has(x.t)).length;
+    return `<div class="gm-sh"><div><b>${say("Kolaj", "Collage")} ${i + 1}: ${s.length} ${say("gambar", "pictures")}${n === s.length ? " ✓" : n ? ` (${n} ${say("sudah ada", "done")})` : ""}</b><small>${esc(s.map((x) => x.t).join(", "))}</small></div><span><button type="button" class="sun" data-cp="${i}">${say("Salin prompt", "Copy prompt")}</button><label class="vd-refadd">${say("Muat naik kolaj", "Upload collage")}<input type="file" data-cu="${i}" accept="image/*" hidden></label></span></div>`; }).join("")
+    + (a.length > 1 ? `<p class="note">${say("Kolaj 1 paling penting. Kad yang belum ada gambar akan terus menggunakan gambar daripada apps, jadi kolaj lain boleh dibuat kemudian.", "Collage 1 matters most. Cards without a picture keep the app's own picture, so the other collages can wait.")}</p>` : "");
+}
+function initCollage(done) {
+  const dlg = $("#gm_col"), cells = $("#gm_cells"), cc = $("#gm_cc"), cr = $("#gm_cr"); let src = null, list = [], pics = [], sel = -1;
+  cc.innerHTML = cr.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<option>${n}</option>`).join("");
+  const draw = () => { cells.style.setProperty("--k", Math.min(4, +cc.value));
+    cells.innerHTML = pics.map((p, i) => `<button type="button" class="gm-ce${i === sel ? " on" : ""}${list[i] ? "" : " no"}" data-i="${i}" aria-pressed="${i === sel}"><img src="${p}" alt="">${list[i] ? esc(list[i].t) : say("Tidak digunakan", "Not used")}</button>`).join(""); };
+  const cut = () => { sel = -1; pics = cutCollage(src, +cc.value, +cr.value); draw(); };
+  $("#gm_sheets").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-cp]"); if (!b) return;
+    const i = +b.dataset.cp, s = curSheets()[i]; if (!s) return;
+    // The order in the prompt is kept, so later edits to the cards cannot shift the pictures.
+    (D.col ||= {})[i] = s; keep();
+    const t = collagePrompt(s, D.sub || D.title), box = $("#gm_colBox"); box.value = t;
+    try { await navigator.clipboard.writeText(t); box.hidden = true; setMsg("#gm_msgC", say(`Prompt kolaj ${i + 1} disalin. Tampal dalam ChatGPT, simpan gambarnya, kemudian tekan Muat naik kolaj.`, `Prompt for collage ${i + 1} copied. Paste it into ChatGPT, save the picture, then press Upload collage.`)); }
+    catch { box.hidden = false; box.focus(); box.select(); setMsg("#gm_msgC", "Tidak dapat menyalin secara automatik. Salin teks dalam kotak di bawah.", "err"); }
+  });
+  $("#gm_sheets").addEventListener("change", async (e) => {
+    const x = e.target.closest("[data-cu]"), f = x?.files[0]; if (!f) return; x.value = "";
+    const i = +x.dataset.cu; list = D.col?.[i] || curSheets()[i]; setMsg("#gm_msgC", "");
+    try { src = await readCollage(f); } catch { return setMsg("#gm_msgC", "Fail ini bukan gambar yang boleh dibaca.", "err"); }
+    const [c, r] = guessGrid(src, list.length); cc.value = c; cr.value = r; cut(); dlg.showModal();
+  });
+  cc.onchange = cr.onchange = cut;
+  cells.onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b) return; const i = +b.dataset.i;
+    if (sel < 0) sel = i; else { [pics[sel], pics[i]] = [pics[i], pics[sel]]; sel = -1; } draw(); };
+  $("#gm_colX").onclick = () => dlg.close();
+  $("#gm_colOk").onclick = () => { const n = place(D, Object.fromEntries(list.map((s, i) => [s.t, pics[i]]).filter((x) => x[1]))); dlg.close(); done();
+    setMsg("#gm_msgC", say(`Siap. ${n} kad sudah ada gambar baharu. Tekan Main sekarang untuk melihatnya.`, `Done. ${n} cards have new pictures. Press Play to see them.`)); };
+  dlg.addEventListener("close", () => { src = null; pics = []; cells.innerHTML = ""; });
 }
 const classNames = () => { const id = $("#gm_kelas").value; if (!id) return []; try { return JSON.parse(localStorage.getItem(KKEY)).classes.find((c) => c.id === id).students.map((s) => s.name).filter(Boolean); } catch { return []; } };
 const withModes = () => ({ ...D, modes: modes(), theme: themeOf() });
@@ -348,6 +390,7 @@ export function initGame() {
   // picture chooser
   const dlg = $("#gm_dlg"); let cur = null;
   const done = () => { keep(); renderEd(); };
+  initCollage(done);
   v.addEventListener("click", (e) => {
     const p = e.target.closest("[data-pic]"), x = e.target.closest("[data-x]");
     if (p) { cur = at(p.dataset.pic); $("#gm_emo").value = cur.e || ""; $("#gm_noimg").hidden = !cur.i; setMsg("#gm_dmsg", ""); dlg.showModal(); }

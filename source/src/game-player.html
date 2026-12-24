@@ -94,6 +94,14 @@ body[data-th=hutan] #gB ul{background:#ffffffc9;border-radius:.6em;padding:.5em 
 .card{display:flex;flex-direction:column;padding:0;overflow:hidden;background:#fff;border:.3em solid #fff;border-radius:1em;box-shadow:0 .25em 0 #2a171033;text-align:center;position:relative}
 .card i{flex:1 1 0;position:relative;overflow:hidden;border-radius:.65em;pointer-events:none}.card i>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}.card i>.lt0+svg,.pz>i>.lt0+svg{background:none}
 .card span{padding:.25em .4em .2em;min-height:2.35em;display:grid;place-items:center;line-height:1.08;pointer-events:none}
+/* foto: salinan kabur memenuhi kad, foto penuh di hadapannya */
+.ft>img:first-child{object-fit:cover!important;filter:blur(12px);transform:scale(1.2)}.ft>img:last-child{background:none!important}
+/* gerakan */
+.card i>:last-child{animation:apung 3.4s ease-in-out infinite alternate}.card:nth-child(2n) i>:last-child{animation-delay:-1.3s}.card:nth-child(3n) i>:last-child{animation-delay:-2.2s}
+.card .ft>:last-child{animation:dekat 7s ease-in-out infinite alternate}
+@keyframes apung{from{transform:translateY(1.5%) rotate(-1.5deg)}to{transform:translateY(-3%) rotate(1.500deg) scale(1.03)}}@keyframes dekat{to{transform:scale(1.07)}}
+.card.ok{animation:lompat .7s cubic-bezier(.3,.7,.4,1)}@keyframes lompat{25%{transform:translateY(-9%) scale(1.05) rotate(-1.5deg)}50%{transform:none}70%{transform:translateY(-4%)}}
+#kf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}#kf i{position:absolute;top:-5vh;width:1.1vw;height:1.7vw;border-radius:2px;animation:jatuh var(--t) cubic-bezier(.3,.2,.7,1) var(--l) both}@keyframes jatuh{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
 .card span:empty{display:none}
 .card.sel{border-color:#1463d8;background:#1463d8;color:#fff}
 .card.ok{border-color:var(--leaf);background:var(--leaf);color:#fff}
@@ -165,7 +173,7 @@ dialog .seg button{background:#eadfce}
 footer{grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}
 }
 @media(max-width:480px){footer{grid-template-columns:repeat(2,minmax(0,1fr))}#board .card{min-height:130px}}
-@media(prefers-reduced-motion:reduce){.bob,.stm circle,.tr{animation:none}.shake{animation:none}}
+@media(prefers-reduced-motion:reduce){.card i>:last-child,.card.ok{animation:none!important}.bob,.stm circle,.tr{animation:none}.shake{animation:none}}
 @media(max-width:800px){#home nav,#home nav.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#home nav button,#home nav.many button{font-size:1.02em;padding:.5em;line-height:1.1}#home nav button svg{width:1.9em!important;height:1.9em!important}#home #fan{bottom:auto;top:200px;height:160px}#home nav{margin-top:auto;padding-top:190px}#home nav.many{padding-top:30px}#home:has(.many) #fan{display:none}
 #gB.kotak{grid-template-columns:repeat(3,1fr)}.bx{min-height:100px}#gB.sort,#gB.teka,#gB.cari,#gB.ular{grid-template-columns:1fr}#now .card{min-height:170px}#now[hidden]+.bins{grid-column:auto}.bin{min-height:150px}.slots{grid-template-columns:repeat(2,1fr)}.slot,.slots .card{min-height:120px}#gB.memori{grid-template-columns:repeat(3,1fr)}#gB.memori .card{min-height:112px;font-size:13px}.pz{min-height:240px}.ops{grid-template-columns:1fr 1fr}.ops .go{grid-column:1/3}.ws{aspect-ratio:12/10}.ws i{font-size:17px}#gB ul{grid-template-columns:1fr 1fr;font-size:1em}.clue{flex-direction:column}.clue .card{min-height:170px}.blk i{font-size:1.2em}.lt button{font-size:1.4em}.bd{aspect-ratio:6/5;min-height:0}.sd{flex-direction:row;flex-wrap:wrap}#dc{width:64px}}
 </style></head><body>
@@ -207,7 +215,7 @@ const t=(k,...a)=>((JSON.parse($('data').textContent).lang==='en'&&EN[k])||k).re
 const D=JSON.parse($('data').textContent),TINT=['#d3f0fb','#fde3b8','#e2f3d4','#fbd9d2','#e9dcf8','#fff0a8'],IDS=Object.keys(D.cards);
 const C=k=>D.cards[k],lab=k=>esc(C(k).l);
 /* gambar kad: foto (i), atau lukisan latar (b) dengan lukisan (a) atau emoji (e) di hadapannya */
-const pic=k=>{const c=C(k);if(c.i)return`<i><img src="${esc(c.i)}" alt=""></i>`;
+const pic=k=>{const c=C(k);if(c.i)return`<i class="ft"><img src="${esc(c.i)}" alt=""><img src="${esc(c.i)}" alt=""></i>`;
 return'<i>'+(c.b?`<svg class="lt0" viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${c.b}</svg>`:'')+`<svg viewBox="0 0 200 130" aria-hidden="true">${c.a||(c.b?'':`<rect x="-300" y="-300" width="800" height="800" fill="${TINT[IDS.indexOf(k)%6]}"/>`)+(c.e||!c.b?`${c.f?'':'<ellipse cx="100" cy="119" rx="46" ry="6" fill="#000" opacity=".13"/>'}<text x="100" y="66" text-anchor="middle" dominant-baseline="central" font-size="104">${esc(c.e||'❓')}</text>`:'')}</svg></i>`};
 const ROUND=D.rounds,QS=D.qs,ALL=['match','quiz','roda','kotak','sort','seq','bf','memori','teka','cari','huruf','ular'];
 const betul=k=>esc(D.say?.[k]||t('Betul!'));
@@ -219,7 +227,8 @@ const save=()=>{try{localStorage.setItem('rph_game_main',JSON.stringify(st))}cat
 
 /* ---------- bunyi ---------- */
 let ac;const tone=(f,t=0,d=.15,type='triangle',v=.2)=>{if(!st.snd)return;try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),a=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+d)}catch(e){}};
-const good=()=>[523,659,784].forEach((f,i)=>tone(f,i*.1,.25)),bad=()=>{tone(200,0,.25,'square',.08);tone(150,.16,.3,'square',.08)},win=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.14,.35));
+const good=()=>[523,659,784].forEach((f,i)=>tone(f,i*.1,.25)),bad=()=>{tone(200,0,.25,'square',.08);tone(150,.16,.3,'square',.08)},win=()=>{konfeti();[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.14,.35))};
+const konfeti=()=>{if(calm)return;$('kf')?.remove();const k=document.createElement('div');k.id='kf';k.innerHTML=[...Array(70)].map((_,i)=>`<i style="left:${Math.random()*100}%;background:${COL[i%6]};--t:${1.6+Math.random()*1.4}s;--l:${Math.random()*.5}s;--x:${Math.random()*24-12}vw;--r:${Math.random()*1400-700}deg"></i>`).join('');document.body.append(k);setTimeout(()=>k.remove(),3800)};
 
 /* ---------- muzik latar ----------
    Semua lagu ialah gubahan asal yang dijana di sini, tiada fail audio luar.
