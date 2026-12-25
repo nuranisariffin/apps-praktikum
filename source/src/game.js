@@ -197,6 +197,8 @@ function toPlayer(d, extra = {}) {
 // Backdrop pictures. Without them (offline, slow line) the player shows its own drawings.
 let GB = { bg: {}, ob: {} }, gbJob = null;
 const loadGB = () => (gbJob ||= fetch("game-latar.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((j) => { GB = j; }).catch(() => { gbJob = null; }));
+// Time limits set inside the player go along with a downloaded game.
+const masa = () => { try { const m = JSON.parse(localStorage.getItem(MAIN) || "{}").masa; return m && Object.keys(m).length ? { masa: m } : {}; } catch { return {}; } };
 const waitGB = () => Promise.race([loadGB(), new Promise((r) => setTimeout(r, 8000))]);
 const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify({ ...data, gb: GB }).replace(/</g, "\\u003c"));
 
@@ -383,7 +385,7 @@ export function initGame() {
     try { await put({ ...withModes(), id: D.gid, at: Date.now() }); keep(); setMsg("#gm_msg4", "Game disimpan dalam peranti ini."); renderSaved(); } catch { setMsg("#gm_msg4", "Game tidak dapat disimpan. Storan pelayar mungkin penuh.", "err"); }
   };
   $("#gm_dl").onclick = async () => {
-    const data = toPlayer(withModes()); if (!data.modes.length) return setMsg("#gm_msg4", "Belum cukup kad untuk jenis game yang dipilih.", "err");
+    const data = toPlayer(withModes(), masa()); if (!data.modes.length) return setMsg("#gm_msg4", "Belum cukup kad untuk jenis game yang dipilih.", "err");
     if (!GB.bg.kebun) { setMsg("#gm_msg4", "Menyediakan fail game…"); await waitGB(); }
     // Pupil names are left out on purpose: the file may be shared.
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html(data)], { type: "text/html" })); a.download = `Game_${data.title.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "")}.html`;
