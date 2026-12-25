@@ -7,7 +7,7 @@ import DSKP_EN from "./dskp_en.json";
 import CONTOH from "./game-contoh.json";
 import { artwork, thumb, plain } from "./game-art.js";
 import { subjects, sheets, grid, collagePrompt, readCollage, guessGrid, cutCollage, place, pictured } from "./game-collage.js";
-import GB, { THUMB } from "./game-bg.js";
+import { THUMB } from "./game-bg.js";
 import PLAYER from "./game-player.html";
 import { KKEY } from "./classroom.js";
 import { addDict, uiLang } from "./i18n.js";
@@ -194,14 +194,20 @@ function toPlayer(d, extra = {}) {
   const ok = { match: ps.length > 1, memori: ps.length > 2, quiz: qs.length, roda: qs.length, kotak: qs.length > 1, ular: qs.length > 1, bf: bf.length, seq: seq.length, sort: sort.length, teka: kata.filter((k) => k.c).length > 2, cari: letters > 2, huruf: letters };
   return { title: d.title || "Game PdP", sub: d.sub || "", lang: d.lang || "ms", modes: (d.modes?.length ? d.modes : FIRST).filter((m) => ok[m]), cards, rounds, say, qs, bf, seq, sort, kata, theme: d.theme || "auto", ...extra };
 }
+// Backdrop pictures. Without them (offline, slow line) the player shows its own drawings.
+let GB = { bg: {}, ob: {} }, gbJob = null;
+const loadGB = () => (gbJob ||= fetch("game-latar.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((j) => { GB = j; }).catch(() => { gbJob = null; }));
+const waitGB = () => Promise.race([loadGB(), new Promise((r) => setTimeout(r, 8000))]);
 const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify({ ...data, gb: GB }).replace(/</g, "\\u003c"));
 
-function play(data) {
+async function play(data) {
   if (!data.modes?.length && data.modes) { setMsg("#gm_msg4", "Belum cukup kad untuk jenis game yang dipilih.", "err"); return; }
   closePlayer();
   const box = document.createElement("div"); box.id = "gmPlay"; box.className = "gm-play";
-  const f = document.createElement("iframe"); f.title = data.title; f.allow = "fullscreen; autoplay"; f.srcdoc = html({ ...data, app: true });
-  box.append(f); document.body.append(box); document.documentElement.style.overflow = "hidden"; f.onload = () => f.focus();
+  const f = document.createElement("iframe"); f.title = data.title; f.allow = "fullscreen; autoplay";
+  box.append(f); document.body.append(box); document.documentElement.style.overflow = "hidden";
+  if (!GB.bg.kebun) { box.classList.add("tunggu"); await waitGB(); box.classList.remove("tunggu"); if (!box.isConnected) return; }
+  f.onload = () => f.focus(); f.srcdoc = html({ ...data, app: true });
 }
 function closePlayer() { const b = $("#gmPlay"); if (b) { b.remove(); document.documentElement.style.overflow = ""; } }
 window.addEventListener("message", (e) => { const f = $("#gmPlay iframe"); if (f && e.source === f.contentWindow && e.data === "game-tutup") closePlayer(); });
@@ -324,7 +330,7 @@ function initPicker() {
 
 const renderModes = () => { const m = modes(); $("#gm_modes").innerHTML = MODES.map(([k, e, n, d]) => `<button type="button" class="gm-m" data-m="${k}" aria-pressed="${m.includes(k)}"><i aria-hidden="true">${e}</i><b>${n}</b><small>${d}</small></button>`).join("");
   $("#gm_themes").innerHTML = THEMES.map(([k, n, v]) => `<button type="button" class="gm-m gm-t" data-th="${k}" aria-pressed="${k === themeOf()}"><svg viewBox="0 0 160 90" aria-hidden="true">${THUMB[k] ? `<image href="${THUMB[k]}" width="160" height="90" preserveAspectRatio="xMidYMid slice"/>` : v}</svg><b>${n}</b></button>`).join(""); };
-export function renderGame() { renderModes(); renderEd(); renderSaved(); }
+export function renderGame() { loadGB(); renderModes(); renderEd(); renderSaved(); }
 export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await run("readwrite", (s) => s.clear()); } catch {} renderGame(); }
 
 export function initGame() {
@@ -376,8 +382,9 @@ export function initGame() {
     D.gid ||= rid();
     try { await put({ ...withModes(), id: D.gid, at: Date.now() }); keep(); setMsg("#gm_msg4", "Game disimpan dalam peranti ini."); renderSaved(); } catch { setMsg("#gm_msg4", "Game tidak dapat disimpan. Storan pelayar mungkin penuh.", "err"); }
   };
-  $("#gm_dl").onclick = () => {
+  $("#gm_dl").onclick = async () => {
     const data = toPlayer(withModes()); if (!data.modes.length) return setMsg("#gm_msg4", "Belum cukup kad untuk jenis game yang dipilih.", "err");
+    if (!GB.bg.kebun) { setMsg("#gm_msg4", "Menyediakan fail game…"); await waitGB(); }
     // Pupil names are left out on purpose: the file may be shared.
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html(data)], { type: "text/html" })); a.download = `Game_${data.title.replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "")}.html`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); setMsg("#gm_msg4", "Game dimuat turun. Buka fail itu dalam Chrome atau Edge.");
