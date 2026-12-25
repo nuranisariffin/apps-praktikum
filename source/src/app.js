@@ -7,9 +7,9 @@ import { htmlToDocx } from "./word.js";
 import { dailyDocx, weeklyDocx, attendanceDocx } from "./forms.js";
 import { ITEMS as PF_ITEMS, portfolioDocx, skeletonHtml } from "./portfolio.js";
 import { PDFDocument } from "pdf-lib";
-import { fileSave, fileDrop, fileGet, filesClear, flush as filesFlush } from "./files.js";
+import { fileSave, fileDrop, fileGet, filesClear, flush as filesFlush, filesPending } from "./files.js";
 import { renderAsync as renderDocx } from "docx-preview";
-import { initEvidence, evList, evAdd, evUpdate, evRemove, evClear, flush as evFlush, applyRemote as evApplyRemote } from "./evidence.js";
+import { initEvidence, evList, evAdd, evUpdate, evRemove, evClear, evPending, flush as evFlush, applyRemote as evApplyRemote } from "./evidence.js";
 import { initI18n, uiLang } from "./i18n.js";
 import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
@@ -19,7 +19,7 @@ import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo } from "./video.js";
 import { initGame, renderGame, gameWipe } from "./game.js";
-import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
+import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -1104,6 +1104,7 @@ function show(v) {
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
   if (v === "settings") renderProfile();
+  if (v === "settings" || v === "evidence") renderStorage();
   if (v === "portfolio") renderPortfolio();
   if (v === "evidence") renderEvidence();
   if (v === "timetable") showTimetable();
@@ -1665,14 +1666,14 @@ function initEvidenceUi() {
     if (!files.length) { $("#evMsg").textContent = uiLang() === "en" ? "Choose at least one photo." : "Pilih sekurang-kurangnya satu gambar."; return; }
     const btn = $("#evAdd"); btn.disabled = true;
     const fields = { item: Number($("#ev_item").value), sub: $("#ev_item").value === "4" ? Number($("#ev_sub").value) : null, date: $("#ev_date").value, rph: $("#ev_rph").value || null, cap: $("#ev_cap").value.trim() };
-    let ok = 0;
+    let ok = 0, full = "";
     for (const f of files) {
       $("#evMsg").textContent = `⏳ ${ok + 1}/${files.length}…`;
-      try { await evAdd(fields, f); ok++; toDrive(f, "evidens"); } catch (e) { console.error(e); }
+      try { await evAdd(fields, f); ok++; toDrive(f, "evidens"); } catch (e) { console.error(e); if (e.code === "app/quota") { full = e.message; break; } }
     }
     btn.disabled = false;
     $("#ev_file").value = ""; $("#ev_cap").value = "";
-    $("#evMsg").textContent = uiLang() === "en" ? `${ok} photo(s) saved ✓` : `${ok} gambar disimpan ✓`;
+    $("#evMsg").textContent = (full && !ok ? "" : uiLang() === "en" ? `${ok} photo(s) saved ✓ ` : `${ok} gambar disimpan ✓ `) + (full ? `⚠️ ${full}` : "");
     await loadEv(); renderEvidence();
   };
   $("#evList").addEventListener("click", async (e) => {
@@ -2151,6 +2152,7 @@ function init() {
   // Form languages follow the app's language until the user picks one
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".langBtn")) return;
+    renderStorage();
     $("#a_lang").value = attMs() ? "ms" : "en";
     if (!wLangPick && !loadJ(WKEY, []).some((x) => x.week === $("#w_week").value)) { $("#w_lang").value = uiLang(); wLabels(); }
   });
@@ -2272,6 +2274,11 @@ function buildNoti() {
   // Daily journals still empty for lessons in the last 14 days
   const from = new Date(now); from.setDate(from.getDate() - 14);
   for (const it of h) { const ds = rphDay(it); if (ds && ds < today && ds >= iso(from) && !it.jurnalSaved) out.push({ id: "jr:" + it.id, ic: "💭", t: (en ? "Daily Journal not written yet: " : "Jurnal Harian belum ditulis: ") + rn(it), sub: dmy(ds), act: "journal:" + it.id }); }
+  const sp = cloud.storage();
+  if (sp?.limit && sp.used / sp.limit >= 0.8) {
+    const full = sp.used / sp.limit >= 0.99, m = `${mb(sp.used)} / ${mb(sp.limit).replace(".0", "")} MB`;
+    out.push({ id: "ruang:" + (full ? "penuh" : "hampir"), ic: "💾", t: full ? (en ? "Storage is full. Delete some old photos or files" : "Ruang simpanan penuh. Padam beberapa gambar atau fail lama") : (en ? "Storage is almost full" : "Ruang simpanan hampir penuh"), sub: m, act: "evidence" });
+  }
   const monS = iso(monday(now));
   if ((dow >= 4 || dow === 0) && !wl.some((w) => w.week === monS && (hasW(w) || w.up))) out.push({ id: "wk:" + monS, ic: "📅", t: en ? "This week's Weekly Journal is not done yet" : "Jurnal Mingguan minggu ini belum siap", act: "weekly:" + monS });
   return out;
@@ -2497,14 +2504,45 @@ function onCloudStatus({ state, msg, user }) {
   if (wantAdmin && cloud.isAdmin()) { wantAdmin = false; show("admin"); }
   if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
 }
+// ---------- Storage space ----------
+const mb = (n) => (n / 1048576).toFixed(n >= 104857600 ? 0 : 1);
+function renderStorage() {
+  const s = cloud.storage(), en = uiLang() === "en";
+  for (const box of document.querySelectorAll(".ruang")) {
+    box.hidden = !s;
+    if (!s) continue;
+    const p = s.limit ? Math.min(100, (s.used / s.limit) * 100) : 0, lv = !s.limit ? "" : p >= 99 ? "full" : p >= 80 ? "warn" : "";
+    box.className = "ruang " + lv;
+    box.innerHTML = `<b>💾 ${en ? "Storage" : "Ruang simpanan"}: ${mb(s.used)} MB${s.limit ? ` / ${mb(s.limit).replace(".0", "")} MB` : ""}</b>`
+      + (s.limit ? `<div class="rbar"><i style="width:${p.toFixed(1)}%"></i></div>` : "")
+      + (lv === "full" ? `<p>${en ? "⛔ Full. Delete some old photos or files to add new ones. Everything already saved is safe." : "⛔ Sudah penuh. Padam beberapa gambar atau fail lama untuk menambah yang baharu. Semua yang telah disimpan masih selamat."}</p>`
+        : lv === "warn" ? `<p>${en ? `⚠️ Almost full. ${mb(s.limit - s.used)} MB left.` : `⚠️ Hampir penuh. Tinggal ${mb(s.limit - s.used)} MB lagi.`}</p>` : "")
+      + (s.refused ? `<p>${en ? `⚠️ ${s.refused} item(s) are only on this device because the space is full. Do not log out before making room.` : `⚠️ ${s.refused} item hanya ada dalam peranti ini kerana ruang penuh. Jangan log keluar sebelum mengosongkan ruang.`}</p>` : "")
+      + `<small class="note">${en ? "Counts photos and uploaded files. Lesson plans and journals you type are not counted." : "Dikira: gambar dan fail yang dimuat naik. RPH dan jurnal yang ditaip tidak dikira."}</small>`;
+  }
+  notiDot();
+}
+// Admin: space used by everyone, against the 1 GB that Firebase gives for free.
+function adminStorage(list, use) {
+  if (!use) return "";
+  const FREE = 1024 ** 3, total = use.reduce((a, x) => a + x.n, 0), p = (total / FREE) * 100;
+  const known = new Set(use.map((x) => x.e)), mails = new Set(list.map((x) => x.email)), wait = list.filter((x) => !known.has(x.email)).length;
+  const gone = use.filter((x) => !mails.has(x.e) && x.e !== cloud.cloudUser()?.email?.toLowerCase()).reduce((a, x) => a + x.n, 0);
+  return `<div class="ruang ${p >= 95 ? "full" : p >= 70 ? "warn" : ""}"><b>💾 Ruang semua pelajar: ${mb(total)} MB / 1 GB percuma (${p.toFixed(p < 10 ? 1 : 0)}%)</b><div class="rbar"><i style="width:${Math.min(100, p).toFixed(1)}%"></i></div>`
+    + (p >= 70 ? `<p>⚠️ Ruang percuma hampir habis. Masa untuk naik taraf Firebase (bayar ikut guna).</p>` : "")
+    + `<small class="note">Had setiap pelajar: ${mb(cloud.QUOTA).replace(".0", "")} MB. Dikira: gambar dan fail, tidak termasuk teks RPH dan jurnal.${wait ? ` ${wait} pelajar belum dikira kerana belum membuka versi baharu apps.` : ""}${gone ? ` Termasuk ${mb(gone)} MB daripada akaun yang telah dipadam.` : ""}</small></div>`;
+}
 async function renderAdmin() {
   if (!cloud.isAdmin()) return;
   const box = $("#sList");
   try {
-    const [list, agreed] = await Promise.all([cloud.listStudents(), cloud.listConsents().catch(() => null)]); // null: rules not updated yet
+    const [list, agreed, use] = await Promise.all([cloud.listStudents(), cloud.listConsents().catch(() => null), cloud.listUsage().catch(() => null)]);
+    const uz = (x) => { const r = use.find((y) => y.e === x.email); return r ? `${mb(r.n)} MB` : "—"; };
+    $("#sRuang").innerHTML = adminStorage(list, use);
+    // null: rules not updated yet
     const agr = (x) => { const t = agreed?.[x.email]; return t ? new Date(t).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Belum"; };
-    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th>${agreed ? "<th>Setuju terma</th>" : ""}<th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td>${agreed ? `<td>${agr(x)}</td>` : ""}<td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th>${use ? "<th>Ruang</th>" : ""}${agreed ? "<th>Setuju terma</th>" : ""}<th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td>${use ? `<td>${uz(x)}</td>` : ""}${agreed ? `<td>${agr(x)}</td>` : ""}<td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
@@ -2525,7 +2563,12 @@ function initCloudUi() {
     busy(e.currentTarget, async () => { const r = await cloud.resetPassword($("#cEmail").value); if (r.ok) msg("Pautan tukar password telah dihantar ke emel anda. Semak juga folder Spam."); return r; });
   };
   $("#cSync").onclick = () => cloud.syncNow();
-  $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => { const r = await cloud.logout(); if (r.ok) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
+  $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => {
+    // Logging out clears this device, so photos and files must reach the cloud first.
+    if (navigator.onLine) await Promise.race([Promise.all([evFlush(), filesFlush(), classroomReady()]), new Promise((ok) => setTimeout(ok, 20000))]);
+    const left = evPending() + filesPending() + classroomPending();
+    if (left && cloud.restricted() && !confirm(uiLang() === "en" ? `${left} photo(s) or file(s) have not reached your account yet and will be lost if you log out now. Log out anyway?` : `${left} gambar atau fail belum sampai ke akaun anda dan akan hilang jika anda log keluar sekarang. Log keluar juga?`)) return { ok: true, stay: true };
+    const r = await cloud.logout(); if (r.ok && !r.stay) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
   $("#pSave").onclick = (e) => busy(e.currentTarget, async () => {
     const r = await cloud.changePassword($("#pOld").value, $("#pNew").value);
     if (r.ok) { $("#pOld").value = $("#pNew").value = ""; msg("Password ditukar ✓"); }
@@ -2590,6 +2633,7 @@ function initCloudUi() {
     mergeBy: { [AKEY]: "id", [WKEY]: "week" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,
+    onUsage: renderStorage,
     onEvidence: (ch) => evApplyRemote(ch),
     onReady: () => { evFlush(); filesFlush(); classroomReady(); },
     onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); gameWipe(); drive.disconnect(); },

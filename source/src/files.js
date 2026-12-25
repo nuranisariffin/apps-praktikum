@@ -1,6 +1,7 @@
 // The student's own edited lesson plans (Word or PDF), kept in IndexedDB and in the cloud
 // (users/{uid}/rphf/{id} details + rphc/{id}_{n} pieces of up to ~700 KB each).
 import * as cloud from "./cloud.js";
+import { makeFlush, readPending, writePending } from "./queue.js";
 
 const DBN = "apps-praktikum-files", ST = "f", PEND = "rph_file_pending";
 let dbp = null;
@@ -21,8 +22,8 @@ async function run(mode, fn) {
     t.onabort = () => rej(t.error);
   });
 }
-const pending = () => { try { return JSON.parse(localStorage.getItem(PEND)) || {}; } catch { return {}; } };
-const setPending = (p) => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
+const pending = () => readPending(PEND);
+const setPending = (p) => writePending(PEND, p);
 export const MAX_FILE = 6 * 1024 * 1024;
 
 export const kindOf = (name, type) => (/\.pdf$/i.test(name) || type === "application/pdf" ? "pdf" : /\.docx$/i.test(name) ? "docx" : null);
@@ -31,8 +32,9 @@ export async function fileSave(file) {
   const kind = kindOf(file.name, file.type);
   if (!kind) throw new Error("Hanya fail Word (.docx) atau PDF diterima.");
   if (file.size > MAX_FILE) throw new Error("Fail melebihi 6 MB. Kecilkan gambar dalam fail dahulu.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
   const id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  cloud.reserve(id, Math.ceil(file.size / 3) * 4); // size once stored as base64
+  const bytes = new Uint8Array(await file.arrayBuffer());
   const rec = { id, name: file.name, kind, size: file.size, bytes, u: Date.now() };
   await run("readwrite", (s) => s.put(rec));
   const p = pending(); p[id] = "put"; setPending(p);
@@ -56,21 +58,10 @@ export async function fileGet(id) {
 }
 export const filesClear = () => run("readwrite", (s) => s.clear()).then(() => localStorage.removeItem(PEND));
 
-let busy = false;
-export async function flush() {
-  if (busy || !cloud.evOnline()) return;
-  busy = true;
-  try {
-    for (const [id, what] of Object.entries(pending())) {
-      try {
-        if (what === "del") await cloud.fileDelete(id);
-        else {
-          const r = await run("readonly", (s) => s.get(id));
-          if (r) await cloud.fileUpload(id, { name: r.name, kind: r.kind, size: r.size }, r.bytes);
-        }
-        const q = pending(); if (q[id] === what) { delete q[id]; setPending(q); }
-      } catch (e) { console.warn("file sync", e); break; }
-    }
-  } finally { busy = false; }
-}
+export const flush = makeFlush(PEND, "file sync", async (id, what) => {
+  if (what === "del") return cloud.fileDelete(id);
+  const r = await run("readonly", (s) => s.get(id));
+  if (r) await cloud.fileUpload(id, { name: r.name, kind: r.kind, size: r.size }, r.bytes);
+});
+export const filesPending = () => Object.keys(pending()).length;
 addEventListener("online", () => flush());

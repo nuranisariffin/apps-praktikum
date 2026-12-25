@@ -500,6 +500,8 @@ body.locked .nav,body.locked .wrap{visibility:hidden}
 #terms .agree input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--g)}
 #terms .tgo{width:100%;justify-content:center}
 #terms .tgo:disabled{opacity:.45;cursor:not-allowed}
+.ruang{margin:12px 0;padding:10px 14px;border-radius:14px;background:#eef5ea;border:1px solid #cfe0c6}.ruang p{margin:6px 0 2px}.ruang .rbar{height:12px;border-radius:8px;background:#fff;border:1px solid #cfe0c6;overflow:hidden;margin:7px 0 5px}.ruang .rbar i{display:block;height:100%;background:#3f8a63;border-radius:8px}
+.ruang.warn{background:#fff5d6;border-color:#ecd07a}.ruang.warn .rbar i{background:#e0a100}.ruang.full{background:#fde8e6;border-color:#eeb0a9}.ruang.full .rbar i{background:#cf4436}
 .stu{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
 .stu th,.stu td{border-bottom:1px solid #d9e3d2;padding:6px 4px;text-align:left}
 .stu .off td{color:#9aa79f;text-decoration:line-through}
@@ -1174,6 +1176,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <label class="full">Kapsyen<input id="ev_cap" placeholder="cth. Murid menjalankan eksperimen pembiakan dalam kumpulan"></label>
       </div>
       <div class="row" style="margin-top:12px"><button type="button" class="primary" id="evAdd">Simpan gambar</button><span class="note" id="evMsg"></span></div>
+      <div class="ruang" hidden></div>
       <h3>Gambar saya <small class="note" id="evCount"></small></h3>
       <div id="evList" class="scrolly"></div>
     </div>
@@ -1361,6 +1364,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <button type="button" class="sun" id="sCsv">Muat turun senarai (Excel)</button>
         <span class="note" id="sMsg" aria-live="polite"></span>
       </div>
+      <div id="sRuang"></div>
       <div id="sList"><div class="empty">Memuatkan…</div></div>
     </div>
   </section>
@@ -1402,6 +1406,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
       </div>
       <div class="acct" id="acctIn" hidden>
         <p style="margin:0">Log masuk sebagai <b id="cWho"></b></p>
+        <div class="ruang" hidden></div>
         <div class="row">
           <button type="button" class="primary" id="cSync">🔄 Sync sekarang</button>
           <button type="button" id="cLogout">Log keluar</button>

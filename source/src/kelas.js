@@ -2,6 +2,7 @@
 // localStorage "rph_kelas" and sync like other settings; each photo is a small square JPEG kept in
 // IndexedDB and mirrored to users/{uid}/stp/{pupilId} { d, u } in the teacher's own cloud account.
 import * as cloud from "./cloud.js";
+import { makeFlush, readPending, writePending } from "./queue.js";
 
 const DBN = "apps-praktikum-kelas", ST = "p", PEND = "rph_stp_pending";
 let dbp = null;
@@ -22,8 +23,8 @@ async function run(mode, fn) {
     t.onabort = () => rej(t.error);
   });
 }
-const pending = () => { try { return JSON.parse(localStorage.getItem(PEND)) || {}; } catch { return {}; } };
-const setPending = (p) => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
+const pending = () => readPending(PEND);
+const setPending = (p) => writePending(PEND, p);
 
 // Square crop from the centre, 400 px, ~30–60 KB.
 export async function squarePhoto(file, size = 400) {
@@ -46,7 +47,8 @@ export async function squarePhoto(file, size = 400) {
 
 export async function photoAll() { const all = (await run("readonly", (s) => s.getAll())) || []; return Object.fromEntries(all.map((r) => [r.id, r])); }
 export async function photoPut(id, img) {
-  const u = Date.now();
+  const u = Date.now(), old = await run("readonly", (s) => s.get(id));
+  cloud.reserve(id, img.length, old?.img?.length || 0);
   await run("readwrite", (s) => s.put({ id, img, u }));
   const p = pending(); p[id] = "put"; setPending(p);
   photoFlush();
@@ -70,23 +72,12 @@ export async function photoFetch(id, u) {
   return rec;
 }
 
-let flushing = false;
-export async function photoFlush() {
-  if (flushing || !cloud.evOnline()) return;
-  flushing = true;
-  try {
-    for (const [id, what] of Object.entries(pending())) {
-      try {
-        if (what === "del") await cloud.blobDel("stp", id);
-        else {
-          const r = await run("readonly", (s) => s.get(id));
-          if (r) await cloud.blobPut("stp", id, { d: r.img, u: r.u });
-        }
-        const q = pending(); if (q[id] === what) { delete q[id]; setPending(q); }
-      } catch (e) { console.warn("pupil photo sync", e); break; }
-    }
-  } finally { flushing = false; }
-}
+export const photoFlush = makeFlush(PEND, "pupil photo sync", async (id, what) => {
+  if (what === "del") return cloud.blobDel("stp", id);
+  const r = await run("readonly", (s) => s.get(id));
+  if (r) await cloud.blobPut("stp", id, { d: r.img, u: r.u });
+});
+export const photoPending = () => Object.keys(pending()).length;
 addEventListener("online", () => photoFlush());
 
 // A whole picture (e.g. the school's timetable), at most 2000 px and under ~750 KB.

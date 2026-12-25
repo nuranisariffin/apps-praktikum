@@ -4,7 +4,7 @@
 import html2pdf from "html2pdf.js";
 import { uiLang } from "./i18n.js";
 import { feedbackDocx } from "./forms.js";
-import { squarePhoto, fitPhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush } from "./kelas.js";
+import { squarePhoto, fitPhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush, photoPending } from "./kelas.js";
 
 export const TKEY = "rph_jadual", KKEY = "rph_kelas";
 const $ = (s) => document.querySelector(s);
@@ -422,7 +422,7 @@ function renderPf() {
 const editPupil = (fn) => { KL = loadKL(); const p = cur()?.students.find((x) => x.id === edId); if (!p) return; fn(p); saveKL(); renderPf(); renderKL(); };
 async function addFeedback(files) {
   const pid = edId; if (!pid) return;
-  const msg = $("#kle_fbMsg"); let ok = 0;
+  const msg = $("#kle_fbMsg"); let ok = 0, full = "";
   for (const file of files) {
     msg.textContent = `⏳ ${ok + 1}/${files.length}…`;
     try {
@@ -432,9 +432,9 @@ async function addFeedback(files) {
       PH[id] = { id, img, u };
       KL = loadKL(); const p = cur()?.students.find((x) => x.id === pid);
       if (p) { (p.fb ||= []).push({ id, u, d: today() }); saveKL(); ok++; }
-    } catch (e) { console.error(e); msg.textContent = e.message || "Fail tidak dapat dibaca."; }
+    } catch (e) { console.error(e); msg.textContent = e.message || "Fail tidak dapat dibaca."; if (e.code === "app/quota") { full = e.message; break; } }
   }
-  if (ok) msg.textContent = en() ? `${ok} saved ✓` : `${ok} disimpan ✓`;
+  if (full) msg.textContent = full; else if (ok) msg.textContent = en() ? `${ok} saved ✓` : `${ok} disimpan ✓`;
   if (edId === pid) renderPf();
 }
 const dropPupilFiles = (p) => { if (p.ph) { photoDel(p.id); delete PH[p.id]; } for (const f of p.fb || []) { photoDel(f.id); delete PH[f.id]; } };
@@ -517,7 +517,7 @@ async function setPhoto(pid, file) {
     PH[pid] = { id: pid, img, u };
     KL = loadKL(); const p2 = KL.classes.find((x) => x.id === curId)?.students.find((x) => x.id === pid);
     if (p2) { p2.ph = u; saveKL(); }
-  } catch (e) { console.error(e); alert(en() ? "Could not read this photo." : "Gambar ini tidak dapat dibaca."); }
+  } catch (e) { console.error(e); alert(e.code === "app/quota" ? e.message : en() ? "Could not read this photo." : "Gambar ini tidak dapat dibaca."); }
   renderKL();
   if (edId === pid) openEd(pid);
 }
@@ -634,4 +634,5 @@ export async function initClassroom(goFn) {
 export function showTimetable() { renderTT(); }
 export function showClasses() { closeEd(); renderKL(); }
 export const classroomReady = () => photoFlush();
+export const classroomPending = () => photoPending();
 export const classroomWipe = () => { PH = {}; DEF = null; curId = null; return photoClear().catch(() => {}); };

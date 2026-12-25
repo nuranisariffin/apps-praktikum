@@ -10,9 +10,48 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/allowed/$(email()))
         && get(/databases/$(database)/documents/allowed/$(email())).data.active == true);
     }
-    // Each teacher can only read and write their own data.
-    match /users/{uid}/{document=**} {
-      allow read, write: if allowed() && request.auth.uid == uid;
+    function mine(uid) { return allowed() && request.auth.uid == uid; }
+
+    // ----- Storage limit for photos and files: 30 MB per student -----
+    // usage/files holds the total (n) and names the one item (k/id) changed together with it.
+    function limit() { return 30 * 1024 * 1024; }
+    function usagePath(uid) { return /databases/$(database)/documents/users/$(uid)/usage/files; }
+    function sizeBefore(p) { return exists(p) ? get(p).data.d.toUtf8().size() : 0; }
+    function sizeAfter(p) { return existsAfter(p) ? getAfter(p).data.d.toUtf8().size() : 0; }
+    // The new total must equal the old total plus the change in size of that item.
+    function counted(uid, k, id) {
+      let p = /databases/$(database)/documents/users/$(uid)/$(k)/$(id);
+      let before = get(usagePath(uid)).data;
+      let after = getAfter(usagePath(uid)).data;
+      let sum = before.n + sizeAfter(p) - sizeBefore(p);
+      return after.k == k && after.id == id && after.n == (sum > 0 ? sum : 0);
+    }
+
+    // Each teacher can only read and write their own data. Typed text is not limited:
+    match /users/{uid}/{kind}/{id} {
+      allow read: if mine(uid);
+      allow write: if mine(uid) && kind in ['kv', 'rph', 'evm', 'rphf', 'consent'];
+      // Photos (evi, stp) and file pieces (rphc) must be counted in the same write.
+      allow create, update: if mine(uid) && kind in ['evi', 'stp', 'rphc']
+        && request.resource.data.keys().hasOnly(['d', 'u'])
+        && request.resource.data.d is string && request.resource.data.get('u', 0) is int
+        && counted(uid, kind, id);
+      allow delete: if mine(uid) && kind in ['evi', 'stp', 'rphc'] && counted(uid, kind, id);
+    }
+    match /users/{uid}/usage/files {
+      allow create: if mine(uid) && request.resource.data.n is int && request.resource.data.n >= 0
+        && request.resource.data.e == email();
+      allow update: if mine(uid)
+        && request.resource.data.keys().hasOnly(['n', 'k', 'id', 'e', 'u'])
+        && request.resource.data.e == email()
+        && request.resource.data.k in ['evi', 'stp', 'rphc']
+        && counted(uid, request.resource.data.k, request.resource.data.id)
+        // Over the limit: only changes that do not add anything (nothing saved earlier is lost).
+        && (isAdmin() || request.resource.data.n <= limit() || request.resource.data.n <= resource.data.n);
+    }
+    // The admin sees how much space each account uses, not what is in it.
+    match /{path=**}/usage/{id} {
+      allow read: if isAdmin();
     }
     // Consent records: the admin can see who agreed to the terms, and when.
     match /{path=**}/consent/{id} {

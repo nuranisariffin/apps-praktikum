@@ -7,13 +7,14 @@
 //   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
 //   users/{uid}/evm/{id}  -> evidence photo details { item, sub, date, rph, cap, w, h, u, del? }
 //   users/{uid}/evi/{id}  -> the photo itself { d: JPEG data URL } (read only when a device lacks it)
+//   users/{uid}/usage/files -> { n: bytes used by evi + rphc + stp, k, id: last item changed, e: email, u }
 import { initializeApp } from "firebase/app";
 import {
   getAuth, connectAuthEmulator, deleteUser, onAuthStateChanged, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
 } from "firebase/auth";
 import {
-  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, collectionGroup,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, collectionGroup, runTransaction, query, orderBy, documentId, startAfter, limit,
 } from "firebase/firestore";
 import CONFIG from "./firebase-config.js";
 
@@ -92,7 +93,7 @@ function touched(k) {
 }
 function schedule(ms = 1500) { if (!user || !ready) return; clearTimeout(timer); timer = setTimeout(push, ms); }
 
-function stop() { unsubs.forEach((f) => f()); unsubs = []; ready = false; clearTimeout(timer); inflight.clear(); }
+function stop() { unsubs.forEach((f) => f()); unsubs = []; ready = false; clearTimeout(timer); inflight.clear(); usage = null; usageJob = null; reserved.clear(); refused.clear(); }
 
 function hasLocalData() { return [opts.histKey, ...opts.kvKeys].some((k) => { const v = lsGet(k); return v && v !== "[]" && v !== "{}"; }); }
 
@@ -123,6 +124,11 @@ function start(u) {
   };
   unsubs.push(onSnapshot(collection(db, base, "kv"), (s) => { applyKv(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
   unsubs.push(onSnapshot(collection(db, base, "rph"), (s) => { applyRph(s); if (++got === 2) firstDone(); else if (got > 2) opts.onRemote?.(); }, onErr));
+  usage = readUsageCache(u.uid);
+  unsubs.push(onSnapshot(doc(db, base, "usage", "files"), (s) => {
+    if (s.exists()) setUsage(s.data().n);
+    else if (!s.metadata.fromCache) ensureUsage().catch((e) => console.warn("usage", e));
+  }, (e) => console.warn("usage", e)));
   if (opts.onEvidence) unsubs.push(onSnapshot(collection(db, base, "evm"), (s) => opts.onEvidence(s.docChanges().filter((c) => !s.metadata.hasPendingWrites || c.type === "removed").map((c) => ({ type: c.type, id: c.doc.id, data: c.doc.data() }))), onErr));
 }
 
@@ -347,21 +353,92 @@ export async function changePassword(oldPass, newPass) {
   } catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
 
+// ---------- Storage limit per student ----------
+// Photos and files count; typed text (RPH, journals, lists) does not. The same limit is enforced by
+// firestore.rules, which checks that every photo/file write also updates users/{uid}/usage/files by the
+// right amount. If QUOTA changes here, change limit() there too.
+export const QUOTA = 30 * 1024 * 1024;
+const BLOBS = ["evi", "rphc", "stp"], UCACHE = "rph_ruang";
+let usage = null, usageJob = null;
+const reserved = new Map(); // id -> bytes saved on this device but not uploaded yet
+const refused = new Set();  // ids the limit kept out of the cloud
+const readUsageCache = (uid) => { try { const c = JSON.parse(lsGet(UCACHE)); return c?.uid === uid ? c.n : null; } catch { return null; } };
+function setUsage(n) { usage = n; if (user) lsSet(UCACHE, JSON.stringify({ uid: user.uid, n })); opts.onUsage?.(); }
+function quotaError() {
+  const en = lsGet("rph_ui_lang") === "en";
+  return Object.assign(new Error(en ? "Your 30 MB storage is full. Delete some old photos or files first, then try again. Everything already saved is safe."
+    : "Ruang simpanan 30 MB anda sudah penuh. Padam beberapa gambar atau fail lama dahulu, kemudian cuba lagi. Semua yang telah disimpan masih selamat."), { code: "app/quota" });
+}
+const reservedSum = () => [...reserved.values()].reduce((a, b) => a + b, 0);
+// null until it is known (never been online with this version).
+export const storage = () => (!user || usage == null ? null : { used: Math.max(0, usage + reservedSum()), limit: isAdmin() ? null : QUOTA, refused: refused.size });
+export function setRefused(id, on) { if (on === refused.has(id)) return; on ? refused.add(id) : refused.delete(id); opts.onUsage?.(); }
+// Called before a photo/file is saved on the device: throws when it does not fit.
+export function reserve(id, bytes, oldBytes = 0) {
+  if (!user) return;
+  const add = bytes - oldBytes;
+  if (!isAdmin() && usage != null && add > 0 && usage + reservedSum() + add > QUOTA) throw quotaError();
+  reserved.set(id, add);
+  opts.onUsage?.();
+}
+// Accounts from before the limit: add up what is already stored, once.
+function ensureUsage() {
+  return (usageJob ||= (async () => {
+    const u = user, base = `users/${u.uid}`, ref = doc(db, base, "usage", "files");
+    const have = await getDoc(ref);
+    if (have.exists()) return;
+    let n = 0;
+    for (const col of BLOBS) {
+      for (let last = null; ;) {
+        const s = await getDocs(query(collection(db, base, col), orderBy(documentId()), ...(last ? [startAfter(last)] : []), limit(20)));
+        if (s.metadata.fromCache) throw new Error("offline");
+        for (const d of s.docs) n += (d.data().d || "").length;
+        if (s.docs.length < 20) break;
+        last = s.docs[s.docs.length - 1];
+      }
+    }
+    await runTransaction(db, async (tx) => {
+      if (!(await tx.get(ref)).exists()) tx.set(ref, { n, k: "", id: "", e: (u.email || "").toLowerCase(), u: Date.now() });
+    });
+  })().catch((e) => { usageJob = null; throw e; }));
+}
+// Write (or with data = null delete) one photo/file piece together with the space counter.
+async function blobWrite(col, id, data, also) {
+  await ensureUsage();
+  const base = `users/${user.uid}`, uref = doc(db, base, "usage", "files"), ref = doc(db, base, col, id);
+  const n = await runTransaction(db, async (tx) => {
+    const us = await tx.get(uref), old = await tx.get(ref);
+    const before = us.data().n, after = Math.max(0, before + (data?.d || "").length - (old.exists() ? (old.data().d || "").length : 0));
+    if (!isAdmin() && after > QUOTA && after > before) throw quotaError();
+    tx.set(uref, { n: after, k: col, id, e: (user.email || "").toLowerCase(), u: Date.now() });
+    data ? tx.set(ref, data) : tx.delete(ref);
+    also?.(tx);
+    return after;
+  });
+  if (col !== "rphc") reserved.delete(id);
+  else { // a file goes up in pieces: its reservation shrinks with each one
+    const f = id.replace(/_\d+$/, "");
+    if (reserved.has(f)) reserved.set(f, Math.max(0, reserved.get(f) - (data?.d || "").length));
+  }
+  setUsage(n);
+}
+// Admin: [{ e: email, n: bytes }] of every account that has opened this version.
+export async function listUsage() { return (await getDocs(collectionGroup(db, "usage"))).docs.map((d) => d.data()); }
+
 // ---------- Evidence photos ----------
 const evReady = () => !!user && !!db;
 export const evOnline = evReady;
 export async function evPut(id, meta, dataUrl) {
   if (!evReady()) return false;
   const base = `users/${user.uid}`;
-  if (dataUrl) await setDoc(doc(db, base, "evi", id), { d: dataUrl });
-  await setDoc(doc(db, base, "evm", id), meta);
+  if (dataUrl) await blobWrite("evi", id, { d: dataUrl }, (tx) => tx.set(doc(db, base, "evm", id), meta));
+  else await setDoc(doc(db, base, "evm", id), meta);
   return true;
 }
 export async function evDelete(id, u) {
   if (!evReady()) return false;
   const base = `users/${user.uid}`;
-  await setDoc(doc(db, base, "evm", id), { del: true, u });
-  await deleteDoc(doc(db, base, "evi", id));
+  await blobWrite("evi", id, null, (tx) => tx.set(doc(db, base, "evm", id), { del: true, u }));
   return true;
 }
 export async function evImage(id) {
@@ -371,9 +448,9 @@ export async function evImage(id) {
 }
 
 // ---------- Small single-document records (pupils' photos) ----------
-export async function blobPut(col, id, data) { if (!evReady()) throw new Error("offline"); await setDoc(doc(db, `users/${user.uid}`, col, id), data); return true; }
+export async function blobPut(col, id, data) { if (!evReady()) throw new Error("offline"); await blobWrite(col, id, data); return true; }
 export async function blobGet(col, id) { if (!evReady()) return null; const d = await getDoc(doc(db, `users/${user.uid}`, col, id)); return d.exists() ? d.data() : null; }
-export async function blobDel(col, id) { if (!evReady()) throw new Error("offline"); await deleteDoc(doc(db, `users/${user.uid}`, col, id)); return true; }
+export async function blobDel(col, id) { if (!evReady()) throw new Error("offline"); await blobWrite(col, id, null); return true; }
 
 // ---------- Own lesson plan files (split into pieces under the 1 MiB document limit) ----------
 const PIECE = 700 * 1024;
@@ -382,7 +459,11 @@ function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (le
 export async function fileUpload(id, meta, bytes) {
   if (!evReady()) throw new Error("offline");
   const base = `users/${user.uid}`, s = b64(bytes), n = Math.ceil(s.length / PIECE) || 1;
-  for (let i = 0; i < n; i++) await setDoc(doc(db, base, "rphc", `${id}_${i}`), { d: s.slice(i * PIECE, (i + 1) * PIECE) });
+  // Check the whole file first, so that a file that does not fit leaves no pieces behind.
+  await ensureUsage();
+  if (!isAdmin() && !(await getDoc(doc(db, base, "rphc", `${id}_0`))).exists() && (usage || 0) + s.length > QUOTA) throw quotaError();
+  for (let i = 0; i < n; i++) await blobWrite("rphc", `${id}_${i}`, { d: s.slice(i * PIECE, (i + 1) * PIECE) });
+  reserved.delete(id);
   await setDoc(doc(db, base, "rphf", id), { ...meta, n, u: Date.now() });
 }
 export async function fileDownload(id) {
@@ -399,9 +480,13 @@ export async function fileDelete(id) {
   if (!evReady()) throw new Error("offline");
   const base = `users/${user.uid}`;
   const m = await getDoc(doc(db, base, "rphf", id));
-  const n = m.exists() ? m.data().n || 0 : 0;
+  let n = m.exists() ? m.data().n || 0 : 0;
+  // An upload that stopped halfway has pieces but no details yet.
+  if (!m.exists()) while ((await getDoc(doc(db, base, "rphc", `${id}_${n}`))).exists()) n++;
+  // Last piece first and the details at the end, so that an interrupted deletion can be finished later.
+  for (let i = n - 1; i >= 0; i--) await blobWrite("rphc", `${id}_${i}`, null);
   await deleteDoc(doc(db, base, "rphf", id));
-  for (let i = 0; i < n; i++) await deleteDoc(doc(db, base, "rphc", `${id}_${i}`));
+  reserved.delete(id);
 }
 
 // ---------- Consent to the terms ----------

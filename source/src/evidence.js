@@ -2,6 +2,7 @@
 // Photos are shrunk on the device, kept in IndexedDB (too big for localStorage) and mirrored
 // to the user's cloud account: details in evm/{id}, the picture in evi/{id}.
 import * as cloud from "./cloud.js";
+import { makeFlush, readPending, writePending } from "./queue.js";
 
 const DBN = "apps-praktikum", ST = "ev", PEND = "rph_ev_pending";
 let dbp = null, onChange = () => {};
@@ -28,8 +29,8 @@ const delRec = (id) => run("readwrite", (s) => s.delete(id));
 export const evList = async () => ((await run("readonly", (s) => s.getAll())) || []).filter((r) => !r.del).sort((a, b) => (a.date + a.at < b.date + b.at ? -1 : 1));
 export const evClear = () => run("readwrite", (s) => s.clear()).then(() => { localStorage.removeItem(PEND); onChange(); });
 
-const pending = () => { try { return JSON.parse(localStorage.getItem(PEND)) || {}; } catch { return {}; } };
-const setPending = (p) => { try { localStorage.setItem(PEND, JSON.stringify(p)); } catch {} };
+const pending = () => readPending(PEND);
+const setPending = (p) => writePending(PEND, p);
 const META_KEYS = ["item", "sub", "date", "rph", "cap", "w", "h", "at", "u"];
 const metaOf = (r) => Object.fromEntries(META_KEYS.map((k) => [k, r[k] ?? null]));
 
@@ -58,6 +59,7 @@ export async function evAdd(fields, file) {
   const { img, w, h } = await shrink(file);
   const now = Date.now();
   const r = { id: now.toString(36) + Math.random().toString(36).slice(2, 6), ...fields, img, w, h, at: new Date().toISOString(), u: now };
+  cloud.reserve(r.id, img.length);
   await putRec(r);
   const p = pending(); p[r.id] = "put"; setPending(p);
   flush();
@@ -77,24 +79,12 @@ export async function evRemove(id) {
   flush();
 }
 
-let flushing = false;
-export async function flush() {
-  if (flushing || !cloud.evOnline()) return;
-  flushing = true;
-  try {
-    const p = pending();
-    for (const [id, what] of Object.entries(p)) {
-      try {
-        if (what === "del") await cloud.evDelete(id, Date.now());
-        else {
-          const r = await getRec(id);
-          if (r) await cloud.evPut(id, metaOf(r), what === "put" ? r.img : null);
-        }
-        const q = pending(); if (q[id] === what) { delete q[id]; setPending(q); }
-      } catch (e) { console.warn("evidence sync", e); break; }
-    }
-  } finally { flushing = false; }
-}
+export const flush = makeFlush(PEND, "evidence sync", async (id, what) => {
+  if (what === "del") return cloud.evDelete(id, Date.now());
+  const r = await getRec(id);
+  if (r) await cloud.evPut(id, metaOf(r), what === "put" ? r.img : null);
+});
+export const evPending = () => Object.keys(pending()).length;
 
 // Changes from the cloud (other devices)
 export async function applyRemote(changes) {
