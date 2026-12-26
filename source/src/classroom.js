@@ -48,8 +48,27 @@ function subjColors() {
   return Object.fromEntries(subs.map((s, i) => [s, PALETTE[i % PALETTE.length]]));
 }
 const cellOf = (d, k) => TT.cells[`${d}_${k}`];
-const same = (a, b) => a && b && (a.mp || "") === (b.mp || "") && (a.kls || "") === (b.kls || "") && (a.note || "") === (b.note || "");
+const same = (a, b) => a && b && (a.mp || "") === (b.mp || "") && (a.kls || "") === (b.kls || "") && (a.note || "") === (b.note || "") && (a.s || "") === (b.s || "") && (a.e || "") === (b.e || "");
 const filled = (c) => c && (c.mp || c.kls || c.note);
+
+// One lesson can cover several periods: every period it covers holds the same details, and back-to-back equal periods show as one box.
+// A lesson whose time does not follow the period columns, or that goes across the break, also holds its own time (s, e).
+// runOf gives the first and last slot index of the box that slot i belongs to (it never crosses a break).
+function runOf(d, i) {
+  const c = cellOf(d, TT.slots[i].k), eq = (j) => TT.slots[j] && !TT.slots[j].brk && same(c, cellOf(d, TT.slots[j].k));
+  let a = i, b = i;
+  if (filled(c)) { while (eq(a - 1)) a--; while (eq(b + 1)) b++; }
+  return [a, b];
+}
+const boxTime = (d, a, b) => { const c = cellOf(d, TT.slots[a].k); return c?.s && c.e ? [c.s, c.e] : [TT.slots[a].s, TT.slots[b].e]; };
+// Periods (slot indexes) that a time covers: at least half of the period, or else the one it overlaps most
+function covers(s, e) {
+  const ov = TT.slots.map((x) => (x.brk ? 0 : Math.max(0, Math.min(toMin(e), toMin(x.e)) - Math.max(toMin(s), toMin(x.s)))));
+  const out = ov.flatMap((o, i) => (o > 0 && o * 2 >= toMin(TT.slots[i].e) - toMin(TT.slots[i].s) ? [i] : []));
+  const top = Math.max(0, ...ov);
+  return out.length || !top ? out : [ov.indexOf(top)];
+}
+const durText = (m) => { const h = Math.floor(m / 60), r = m % 60; return [h ? `${h} ${en() ? "h" : "jam"}` : "", r || !h ? `${r} min` : ""].filter(Boolean).join(" "); };
 
 const sortedDays = () => [...TT.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
 function tableHtml(editing, col) {
@@ -61,14 +80,13 @@ function tableHtml(editing, col) {
       const s = TT.slots[i];
       if (s.brk) { if (ri === 0) tds += `<td class="brk" rowspan="${days.length}">${en() ? "BREAK" : "REHAT"}</td>`; continue; }
       const c = cellOf(d, s.k);
-      let span = 1;
-      if (!editing && filled(c)) while (TT.slots[i + span] && !TT.slots[i + span].brk && same(c, cellOf(d, TT.slots[i + span].k))) span++;
-      const end = TT.slots[i + span - 1].e;
-      const isNow = d === today && nowM >= toMin(s.s) && nowM < toMin(end);
+      const span = runOf(d, i)[1] - i + 1;
+      const [bs, be] = boxTime(d, i, i + span - 1);
+      const isNow = d === today && nowM >= toMin(bs) && nowM < toMin(be);
       const cl = filled(c) ? col[(c.mp || "").trim().toLowerCase()] : null;
       const st = cl ? ` style="background:${cl[0]};color:${cl[1]}"` : "";
-      const sel = ttSel && ttSel.d === d && ttSel.k === s.k ? " sel" : "";
-      tds += `<td data-d="${d}" data-k="${s.k}"${span > 1 ? ` colspan="${span}"` : ""} class="${filled(c) ? "" : "tt-e"}${isNow ? " now" : ""}${sel}"${st}>${filled(c) ? `<b>${esc(c.mp)}</b><span>${esc(c.kls)}</span>${c.note ? `<i>${esc(c.note)}</i>` : ""}` : editing ? "+" : ""}</td>`;
+      const sel = ttSel && ttSel.d === d && covers(ttSel.s, ttSel.e).some((x) => x >= i && x < i + span) ? " sel" : "";
+      tds += `<td data-d="${d}" data-k="${s.k}"${span > 1 ? ` colspan="${span}"` : ""} class="${filled(c) ? "" : "tt-e"}${isNow ? " now" : ""}${sel}"${st}>${filled(c) ? `<b>${esc(c.mp)}</b><span>${esc(c.kls)}</span>${c.note ? `<i>${esc(c.note)}</i>` : ""}${span > 1 || c.s ? `<small>${t12(bs)}–${t12(be)}</small>` : ""}` : editing ? "+" : ""}</td>`;
       i += span - 1;
     }
     return `<tr class="${d === today ? "today" : ""}"><th class="day">${dayName(d)}</th>${tds}</tr>`;
@@ -89,6 +107,8 @@ export function fitAll() {
 addEventListener("resize", () => { clearTimeout(fitAll.t); fitAll.t = setTimeout(fitAll, 120); });
 function renderTT() {
   TT = loadTT();
+  // the periods changed (settings or another device) while a box was open: its slot indexes no longer hold
+  if (ttSel && ttSel.sig !== slotSig()) { ttSel = null; $("#ttCellEd").hidden = true; }
   const days = sortedDays(), col = subjColors();
   $("#ttTitle").textContent = TT.title || "";
   const tb = $("#ttTable");
@@ -99,9 +119,10 @@ function renderTT() {
   if (ttEditing) { fin.style.transform = ""; wrap.style.height = ""; tb.style.height = ""; }
   else { tb.style.height = fitH() + "px"; requestAnimationFrame(fitAll); }
   $("#ttLegend").innerHTML = Object.entries(col).map(([s, c]) => {
-    const n = TT.slots.filter((x) => !x.brk).reduce((a, x) => a + days.filter((d) => (cellOf(d, x.k)?.mp || "").trim().toLowerCase() === s).length, 0);
+    const its = days.flatMap(todayItems).filter((x) => (x.c.mp || "").trim().toLowerCase() === s), n = its.length;
+    const mins = its.reduce((a, x) => a + toMin(x.e) - toMin(x.s), 0);
     const label = liveCells().find((x) => (x.mp || "").trim().toLowerCase() === s)?.mp.trim();
-    return `<span style="background:${c[0]};color:${c[1]}">${esc(label)} · ${n} ${en() ? "periods" : "waktu"}</span>`;
+    return `<span style="background:${c[0]};color:${c[1]}">${esc(label)} · ${n} ${en() ? (n === 1 ? "period" : "periods") : "waktu"} (${durText(mins)})</span>`;
   }).join("");
   renderToday(col, $("#ttToday"));
   if (ttEditing) renderTTSettings();
@@ -112,8 +133,10 @@ function todayItems(d) {
   for (let i = 0; i < TT.slots.length; i++) {
     const s = TT.slots[i]; if (s.brk) continue;
     const c = cellOf(d, s.k); if (!filled(c)) continue;
-    let j = i; while (TT.slots[j + 1] && !TT.slots[j + 1].brk && same(c, cellOf(d, TT.slots[j + 1].k))) j++;
-    out.push({ c, s: s.s, e: TT.slots[j].e }); i = j;
+    const j = runOf(d, i)[1];
+    const [bs, be] = boxTime(d, i, j), last = out[out.length - 1];
+    if (!(c.s && last && same(last.c, c))) out.push({ c, s: bs, e: be }); // the part after the break is the same lesson
+    i = j;
   }
   return out;
 }
@@ -214,29 +237,63 @@ function zoomImg(src) {
   document.body.appendChild(o);
 }
 
+const slotSig = () => TT.slots.map((s) => s.k + (s.brk ? "-" : "")).join();
+// ttSel: day d, periods the open lesson holds now (keys), and the time typed in the editor (s, e)
 function openCell(d, k) {
-  ttSel = { d, k };
-  const c = cellOf(d, k) || {}, s = TT.slots.find((x) => x.k === k);
-  $("#tce_h").textContent = `${dayName(d)} · ${t12(s.s)}–${t12(s.e)}`;
+  const [a, b] = runOf(d, TT.slots.findIndex((x) => x.k === k)), c = cellOf(d, k) || {}, [s, e] = boxTime(d, a, b);
+  const keys = TT.slots.filter((x, i) => (i >= a && i <= b) || (c.s && !x.brk && same(c, cellOf(d, x.k)))).map((x) => x.k);
+  ttSel = { d, keys, s, e, sig: slotSig() };
+  $("#tce_from").value = s; $("#tce_to").value = e;
   $("#tce_mp").value = c.mp || ""; $("#tce_kls").value = c.kls || ""; $("#tce_note").value = c.note || "";
   const mps = [...new Set(Object.values(TT.cells).map((x) => x.mp).filter(Boolean))];
   const kls = [...new Set([...loadKL().classes.map((x) => x.name), ...Object.values(TT.cells).map((x) => x.kls).filter(Boolean)])];
   $("#tt_mpList").innerHTML = mps.map((x) => `<option value="${esc(x)}">`).join("");
   $("#tt_klsList").innerHTML = kls.map((x) => `<option value="${esc(x)}">`).join("");
   $("#ttCellEd").hidden = false;
+  renderSel();
   renderTT();
   $("#tce_mp").focus({ preventScroll: true });
+}
+// Heading and notes for the typed time. Returns the periods it covers, or null when it cannot be saved.
+function renderSel() {
+  const { d, keys, s, e } = ttSel, S = TT.slots, msg = [];
+  const ok = s && e && toMin(e) > toMin(s), cov = ok ? covers(s, e) : [];
+  $("#tce_h").textContent = `${dayName(d)}${ok ? ` · ${t12(s)}–${t12(e)} (${durText(toMin(e) - toMin(s))})` : ""}`;
+  if (!ok) msg.push(en() ? "⚠️ The end time must be after the start time." : "⚠️ Masa tamat mesti selepas masa mula.");
+  else if (!cov.length) msg.push(en() ? "⚠️ The timetable has no period at this time. Add one in ⚙️ Days & periods first." : "⚠️ Jadual belum ada waktu pada masa ini. Tambah dahulu di ⚙️ Hari & waktu.");
+  const lost = [];
+  for (let x = 0; x < cov.length; x++) {
+    const i = cov[x], c = cellOf(d, S[i].k);
+    if (keys.includes(S[i].k) || !filled(c)) continue;
+    let j = i; while (cov[x + 1] === j + 1 && same(c, cellOf(d, S[j + 1].k))) { j++; x++; }
+    lost.push(`${[c.mp, c.kls].filter(Boolean).join(" ") || c.note} (${t12(S[i].s)}–${t12(S[j].e)})`);
+  }
+  if (lost.length) msg.push((en() ? "⚠️ Saving will replace: " : "⚠️ Bila disimpan, ini akan diganti: ") + lost.join(", "));
+  $("#tce_msg").innerHTML = msg.map((x) => `<div>${esc(x)}</div>`).join("");
+  return cov.length ? cov : null;
 }
 function closeCell() { ttSel = null; $("#ttCellEd").hidden = true; renderTT(); }
 function saveCell(clear) {
   if (!ttSel) return;
-  const key = `${ttSel.d}_${ttSel.k}`;
+  const { d, keys, s, e } = ttSel, S = TT.slots, id = (i) => `${d}_${S[i].k}`;
   const v = { mp: $("#tce_mp").value.trim(), kls: $("#tce_kls").value.trim(), note: $("#tce_note").value.trim() };
-  if (clear || !filled(v)) delete TT.cells[key]; else TT.cells[key] = v;
+  const cov = renderSel();
+  if (!clear && !cov) return;
+  for (const k of keys) delete TT.cells[`${d}_${k}`];
+  if (!clear && filled(v)) {
+    const a = cov[0], b = cov[cov.length - 1];
+    if (S[a].s !== s || S[b].e !== e || S.slice(a, b + 1).some((x) => x.brk)) Object.assign(v, { s, e });
+    for (const i of cov) {
+      // another lesson that loses a period here goes back to the times of the periods it still has
+      const o = cellOf(d, S[i].k);
+      if (o?.s) S.forEach((x, j) => { if (same(o, cellOf(d, x.k)) && !cov.includes(j)) { const { s: _s, e: _e, ...rest } = o; TT.cells[id(j)] = rest; } });
+      TT.cells[id(i)] = { ...v };
+    }
+  }
   saveTT();
   // move on to the next period of the same day so a whole day can be filled quickly
-  const teach = TT.slots.filter((s) => !s.brk), i = teach.findIndex((s) => s.k === ttSel.k);
-  if (!clear && teach[i + 1]) openCell(ttSel.d, teach[i + 1].k); else closeCell();
+  const next = !clear && S.find((x, i) => i > cov[cov.length - 1] && !x.brk);
+  if (next) openCell(d, next.k); else closeCell();
 }
 function setMode(edit) {
   ttEditing = edit;
@@ -295,6 +352,13 @@ function initTT() {
     setMode(true); openCell(d, k);
   });
   $("#ttToday").addEventListener("click", (e) => { const c = e.target.closest("[data-kls]"); if (c?.dataset.kls) openClassByName(c.dataset.kls); });
+  // a new start time keeps the length of the lesson
+  $("#tce_from").onchange = (e) => {
+    const len = toMin(ttSel.e) - toMin(ttSel.s), s = e.target.value;
+    if (s && ttSel.s && ttSel.e && len > 0 && toMin(s) + len < 1440) $("#tce_to").value = ttSel.e = toT(toMin(s) + len);
+    ttSel.s = s; renderSel(); renderTT();
+  };
+  $("#tce_to").onchange = (e) => { ttSel.e = e.target.value; renderSel(); renderTT(); };
   $("#tce_save").onclick = () => saveCell(false);
   $("#tce_clear").onclick = () => saveCell(true);
   $("#tce_close").onclick = closeCell;
