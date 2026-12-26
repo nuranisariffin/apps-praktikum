@@ -2018,6 +2018,7 @@ async function renderProfile() {
   html += `<dt>Username</dt><dd>${esc((u && cloud.displayId(u)) || "—")}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
   if (u && cloud.isAdmin()) html += `<dt>Password</dt><dd><span class="note">Akaun pentadbir: password anda tidak disimpan dalam apps (ia password yang anda tetapkan di Firebase).</span></dd>`;
   if (u && cloud.restricted() && !cloud.isAdmin()) html += `<dt>Password</dt><dd><span id="pPw">${profPw ? "••••••••" : "…"}</span>${profPw ? `<button type="button" class="pweye" id="pPwEye" aria-label="Tunjuk password">👁</button>` : ""}${profEdit ? ` <span class="note">(tidak boleh diubah)</span>` : ""}</dd>`;
+  if (cloud.myExpiry()) html += `<dt>Tempoh guna</dt><dd>${uiLang() === "en" ? `Until ${dayGB(cloud.myExpiry())} (${daysLeft()} days left)` : `Hingga ${dayGB(cloud.myExpiry())} (${daysLeft()} hari lagi)`}</dd>`;
   $("#pInfo").innerHTML = html;
   $("#pEdit").hidden = profEdit; $("#pSaveRow").hidden = !profEdit;
   if (u && cloud.restricted() && !cloud.isAdmin() && !profPw) {
@@ -2279,6 +2280,8 @@ function buildNoti() {
     const full = sp.used / sp.limit >= 0.99, m = `${mb(sp.used)} / ${mb(sp.limit).replace(".0", "")} MB`;
     out.push({ id: "ruang:" + (full ? "penuh" : "hampir"), ic: "💾", t: full ? (en ? "Storage is full. Delete some old photos or files" : "Ruang simpanan penuh. Padam beberapa gambar atau fail lama") : (en ? "Storage is almost full" : "Ruang simpanan hampir penuh"), sub: m, act: "evidence" });
   }
+  const left = daysLeft();
+  if (left != null && left <= 30) out.push({ id: "tempoh:" + (left <= 7 ? 7 : 30), ic: "⏳", t: en ? `Your access ends in ${left} day(s). Download your work first` : `Tempoh guna apps tinggal ${left} hari. Muat turun kerja anda dahulu`, sub: dayGB(cloud.myExpiry()), act: "portfolio" });
   const monS = iso(monday(now));
   if ((dow >= 4 || dow === 0) && !wl.some((w) => w.week === monS && (hasW(w) || w.up))) out.push({ id: "wk:" + monS, ic: "📅", t: en ? "This week's Weekly Journal is not done yet" : "Jurnal Mingguan minggu ini belum siap", act: "weekly:" + monS });
   return out;
@@ -2405,7 +2408,7 @@ function initSideMenu() {
 // ---------- Terms & consent ----------
 // Asked once per account, right after the first sign-in; the record is kept in the cloud
 // (users/{uid}/consent/v{n}). Raise TERMS_V when the terms change so everyone is asked again.
-const TERMS_KEY = "rph_terms", TERMS_V = 1;
+const TERMS_KEY = "rph_terms", TERMS_V = 2; // 2: 6-month access period
 let termsUid = null; // account already checked in this visit
 const termsCached = (uid) => { try { const t = JSON.parse(localStorage.getItem(TERMS_KEY)); return t?.uid === uid && t.v >= TERMS_V; } catch { return false; } };
 const termsCache = (uid) => { try { localStorage.setItem(TERMS_KEY, JSON.stringify({ uid, v: TERMS_V })); } catch {} };
@@ -2484,6 +2487,7 @@ function onCloudStatus({ state, msg, user }) {
   document.body.classList.toggle("locked", lock);
   $("#gate").hidden = !lock;
   checkTerms(user);
+  renderTempoh();
   if (lock && $("#acctOut").parentNode !== $("#gateSlot")) $("#gateSlot").appendChild($("#acctOut"));
   if (!lock && $("#acctOut").parentNode === $("#gateSlot")) $("#acctIn").before($("#acctOut"));
   document.querySelectorAll(".openOnly").forEach((el) => (el.hidden = cloud.restricted()));
@@ -2503,6 +2507,18 @@ function onCloudStatus({ state, msg, user }) {
   if (!on && state !== "loading" && location.hash === "#admin") { wantAdmin = true; show("home"); }
   if (wantAdmin && cloud.isAdmin()) { wantAdmin = false; show("admin"); }
   if (cloud.isAdmin() && location.hash === "#admin" && state === "ok" && !$("#sList table")) renderAdmin();
+}
+// ---------- Access period ----------
+const dayGB = (t) => new Date(t).toLocaleDateString("en-GB");
+const daysTo = (t) => Math.max(0, Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5));
+const daysLeft = () => { const t = cloud.myExpiry(); return t ? daysTo(t) : null; };
+function renderTempoh() {
+  const n = daysLeft(), en = uiLang() === "en", box = $("#tempoh"), show = n != null && n <= 30;
+  box.hidden = !show;
+  if (!show) return;
+  box.className = "tempoh" + (n <= 7 ? " full" : "");
+  box.innerHTML = en ? `<b>⏳ Your access ends on ${dayGB(cloud.myExpiry())} (${n} day(s) left)</b><p>Download your e-Portfolio, Word files and Backup before that date. To continue, contact Nur Anis Ariffin.</p>`
+    : `<b>⏳ Tempoh guna apps tamat pada ${dayGB(cloud.myExpiry())} (tinggal ${n} hari)</b><p>Muat turun e-Portfolio, fail Word dan Backup sebelum tarikh itu. Untuk sambung, hubungi Nur Anis Ariffin.</p>`;
 }
 // ---------- Storage space ----------
 const mb = (n) => (n / 1048576).toFixed(n >= 104857600 ? 0 : 1);
@@ -2541,8 +2557,10 @@ async function renderAdmin() {
     $("#sRuang").innerHTML = adminStorage(list, use);
     // null: rules not updated yet
     const agr = (x) => { const t = agreed?.[x.email]; return t ? new Date(t).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" }) : "Belum"; };
-    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th>${use ? "<th>Ruang</th>" : ""}${agreed ? "<th>Setuju terma</th>" : ""}<th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
-      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td>${use ? `<td>${uz(x)}</td>` : ""}${agreed ? `<td>${agr(x)}</td>` : ""}<td>${x.active === false ? "Disekat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false).length} akaun aktif.</p>`
+    const now = Date.now(), over = (x) => { const t = cloud.expiryOf(x); return !!t && now > t; };
+    const tam = (x) => { const t = cloud.expiryOf(x); return `<td class="tamat ${over(x) ? "tm0" : t && daysTo(t) <= 30 ? "tm1" : ""}" data-tm="${esc(x.email)}" data-exp="${t || 0}">${t ? `${dayGB(t)}<small>${over(x) ? "Sudah tamat" : `${daysTo(t)} hari lagi`}</small>` : "Tiada had"}<button type="button" data-tmed="1">✏️ Ubah</button></td>`; };
+    box.innerHTML = list.length ? `<table class="stu"><thead><tr><th>Nama</th><th>Username</th><th>Password</th><th>Tarikh dicipta</th><th>Tamat</th>${use ? "<th>Ruang</th>" : ""}${agreed ? "<th>Setuju terma</th>" : ""}<th>Status</th><th></th></tr></thead><tbody>${list.map((x) =>
+      `<tr class="${x.active === false ? "off" : ""}"><td>${esc(x.name || "")}</td><td>${esc(x.username || x.email)}</td><td>${x.pw ? `<button type="button" class="pwbtn" data-pw="${esc(x.pw)}">••••••</button> <button type="button" class="pwbtn" data-cp="${esc(x.pw)}" title="Salin password">📋</button>` : "—"}</td><td>${x.at ? new Date(x.at).toLocaleDateString("en-GB") : "—"}</td>${tam(x)}${use ? `<td>${uz(x)}</td>` : ""}${agreed ? `<td>${agr(x)}</td>` : ""}<td>${x.active === false ? "Disekat" : over(x) ? "Tamat" : "Aktif"}</td><td><button type="button" data-stu="${esc(x.email)}" data-on="${x.active === false ? 1 : 0}">${x.active === false ? "Aktifkan" : "Sekat"}</button> <button type="button" data-sdel="${esc(x.email)}" title="Padam akaun">🗑</button></td></tr>`).join("")}</tbody></table><p class="note">${list.filter((x) => x.active !== false && !over(x)).length} akaun aktif.</p>`
       : `<div class="empty">Belum ada akaun pelajar.</div>`;
   } catch (e) { box.innerHTML = `<div class="empty">Tidak dapat memuatkan senarai. Semak sambungan internet.</div>`; }
 }
@@ -2590,7 +2608,7 @@ function initCloudUi() {
     try { list = await cloud.listStudents(); } catch { $("#sMsg").textContent = "Tidak dapat memuatkan senarai. Semak sambungan internet."; return; }
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const d2 = (t) => { if (!t) return ""; const d = new Date(t); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
-    const rows = [["Bil", "Nama", "Username", "Password", "Status", "Tarikh dicipta"], ...list.map((x, i) => [i + 1, x.name || "", x.username || x.email, x.pw || "", x.active === false ? "Disekat" : "Aktif", d2(x.at)])];
+    const rows = [["Bil", "Nama", "Username", "Password", "Status", "Tarikh dicipta", "Tarikh tamat"], ...list.map((x, i) => [i + 1, x.name || "", x.username || x.email, x.pw || "", x.active === false ? "Disekat" : cloud.expiryOf(x) && Date.now() > cloud.expiryOf(x) ? "Tamat" : "Aktif", d2(x.at), d2(cloud.expiryOf(x)) || "Tiada had"])];
     const csv = "\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -2617,6 +2635,24 @@ function initCloudUi() {
       const r = await cloud.deleteStudent(del.dataset.sdel);
       const u = del.dataset.sdel.split("@")[0];
       $("#sMsg").textContent = !r.ok ? r.msg : r.full ? `Akaun ${u} dipadam. Username ini boleh dicipta semula.` : `Akaun ${u} dibuang dari senarai dan tidak boleh log masuk lagi.`;
+      renderAdmin();
+      return;
+    }
+    const td = e.target.closest("[data-tm]");
+    if (td) {
+      const cur = Number(td.dataset.exp);
+      if (e.target.closest("[data-tmed]")) {
+        td.innerHTML = `<input type="date" value="${iso(new Date(cur || cloud.addMonths(Date.now(), cloud.PERIOD_MONTHS)))}"><button type="button" data-tms="d">Simpan</button><button type="button" data-tms="6">+${cloud.PERIOD_MONTHS} bulan</button><button type="button" data-tms="0">Tiada had</button><button type="button" data-tms="x">Batal</button>`;
+        return;
+      }
+      const s = e.target.closest("[data-tms]")?.dataset.tms; if (!s) return;
+      if (s === "x") return renderAdmin();
+      const day = td.querySelector("input").value;
+      if (s === "d" && !day) return;
+      // A renewal continues from the current end date, or from today if it has already passed.
+      const exp = s === "0" ? 0 : s === "6" ? cloud.addMonths(Math.max(cur, Date.now()), cloud.PERIOD_MONTHS) : new Date(day + "T23:59:59.999").getTime();
+      const r = await cloud.setStudentExpiry(td.dataset.tm, exp), u = td.dataset.tm.split("@")[0];
+      $("#sMsg").textContent = !r.ok ? r.msg : exp ? `Akaun ${u} boleh digunakan hingga ${dayGB(exp)}.` : `Akaun ${u} kini tiada had tempoh.`;
       renderAdmin();
       return;
     }

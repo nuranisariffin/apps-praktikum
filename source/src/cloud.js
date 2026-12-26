@@ -66,11 +66,39 @@ export function initCloud(o) {
     if (restricted() && !isAdmin()) {
       const ok = await checkAccess(u);
       if (user !== u) return;
-      if (ok === false) { const msg = "Akaun ini tidak aktif. Sila hubungi pensyarah / pentadbir apps."; await signOut(auth); return setStatus("denied", msg); }
+      if (ok === false) return deny();
     }
     start(u);
   });
   addEventListener("online", () => schedule(10));
+  // An app left open must also close when the access period ends.
+  const recheck = async () => { const u = user; if (u && expiry && Date.now() > expiry && (await checkAccess(u)) === false && user === u) deny(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
+  setInterval(recheck, 10 * 60 * 1000);
+}
+
+// ---------- Access period ----------
+// Each student account (allowed/{email}) works for 6 months from the day it was created (at),
+// but never counted from before PERIOD_START (practicum begins that day; earlier buyers get the full period),
+// or until exp when the admin set another date. exp 0 = no limit. The admin account has none.
+// firestore.rules enforces the same period; keep PERIOD_MONTHS in step with running() there.
+export const PERIOD_MONTHS = 6;
+const PERIOD_START = Date.UTC(2027, 0, 11, 4); // 11 January 2027, noon in Malaysia
+export function addMonths(t, n) {
+  const d = new Date(t), day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+}
+export const expiryOf = (x) => (typeof x?.exp === "number" ? x.exp || null : x ? addMonths(Math.max(x.at || 0, PERIOD_START), PERIOD_MONTHS) : null);
+let expiry = null;
+export const myExpiry = () => (user && restricted() && !isAdmin() ? expiry : null);
+async function deny() {
+  const over = expiry && lsGet("rph_exp_over") === "1";
+  const msg = over ? `Tempoh guna ${PERIOD_MONTHS} bulan akaun ini telah tamat pada ${new Date(expiry).toLocaleDateString("en-GB")}. Untuk sambung, sila hubungi Nur Anis Ariffin.` : "Akaun ini tidak aktif. Sila hubungi pensyarah / pentadbir apps.";
+  await signOut(auth);
+  setStatus("denied", msg);
 }
 
 // true / false, or null when it cannot be checked (offline): then trust the last answer on this device.
@@ -78,12 +106,23 @@ async function checkAccess(u) {
   const key = "rph_access";
   try {
     const d = await getDoc(doc(db, "allowed", (u.email || "").toLowerCase()));
-    const ok = d.exists() && d.data().active !== false;
+    let ok = d.exists() && d.data().active !== false;
+    expiry = d.exists() ? expiryOf(d.data()) : null;
+    // Use the server's time from a fresh sign-in token, so turning back the device clock does not help.
+    let now = Date.now();
+    if (ok && expiry) { try { now = Math.max(now, Date.parse((await u.getIdTokenResult(true)).issuedAtTime) || 0); } catch {} }
+    const over = ok && !!expiry && now > expiry;
+    if (over) ok = false;
+    lsSet("rph_exp_over", over ? "1" : null);
+    lsSet("rph_exp", expiry ? String(expiry) : null);
     lsSet(key, ok ? u.uid : null);
     return ok;
   } catch (e) {
     if (e?.code === "permission-denied") { lsSet(key, null); return false; }
-    return lsGet(key) === u.uid ? true : null;
+    if (lsGet(key) !== u.uid) return null;
+    expiry = Number(lsGet("rph_exp")) || null;
+    if (expiry && Date.now() > expiry) { lsSet("rph_exp_over", "1"); return false; }
+    return true;
   }
 }
 
@@ -117,8 +156,7 @@ function start(u) {
   const onErr = async (e) => {
     console.error(e);
     if (e?.code === "permission-denied" && restricted() && !isAdmin() && (await checkAccess(u)) === false) {
-      await signOut(auth);
-      return setStatus("denied", "Akaun ini tidak aktif. Sila hubungi pensyarah / pentadbir apps.");
+      return deny();
     }
     setStatus("error", errMsg(e));
   };
@@ -545,6 +583,12 @@ export async function createStudent(id, pass, name) {
 }
 export async function setStudentActive(email, active) {
   try { await updateDoc(doc(db, "allowed", email), { active }); return { ok: true }; }
+  catch (e) { return { ok: false, msg: errMsg(e) }; }
+}
+
+// exp: millis of the last day, or 0 for no limit.
+export async function setStudentExpiry(email, exp) {
+  try { await updateDoc(doc(db, "allowed", email), { exp }); return { ok: true }; }
   catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
 

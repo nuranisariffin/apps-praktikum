@@ -5,10 +5,20 @@ service cloud.firestore {
     function email() { return request.auth.token.email.lower(); }
     function isAdmin() { return signedIn() && email() == 'ADMIN_EMAIL'; }
     // Only accounts the admin created (and has not blocked) may use the app.
+    function entry() { return get(/databases/$(database)/documents/allowed/$(email())).data; }
+    // Access period: 6 months from the day the account was created (at), counted from
+    // 11 January 2027 at the earliest. exp = another end date set
+    // by the admin, 0 = no limit. 185 days is the longest 6 months can be; the app shows the exact day.
+    function running(d) {
+      let exp = d.get('exp', -1);
+      let at = d.get('at', 0);
+      let start = timestamp.date(2027, 1, 11).toMillis();
+      return exp == 0 || request.time.toMillis() <= (exp > 0 ? exp : (at > start ? at : start) + 185 * 86400000);
+    }
     function allowed() {
       return isAdmin() || (signedIn()
         && exists(/databases/$(database)/documents/allowed/$(email()))
-        && get(/databases/$(database)/documents/allowed/$(email())).data.active == true);
+        && entry().active == true && running(entry()));
     }
     function mine(uid) { return allowed() && request.auth.uid == uid; }
 
