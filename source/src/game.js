@@ -198,7 +198,8 @@ function toPlayer(d, extra = {}) {
 let GB = { bg: {}, ob: {} }, gbJob = null;
 const loadGB = () => (gbJob ||= fetch("game-latar.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((j) => { GB = j; }).catch(() => { gbJob = null; }));
 // Time limits set inside the player go along with a downloaded game.
-const masa = () => { try { const m = JSON.parse(localStorage.getItem(MAIN) || "{}").masa; return m && Object.keys(m).length ? { masa: m } : {}; } catch { return {}; } };
+const mainSt = () => { try { return JSON.parse(localStorage.getItem(MAIN) || "{}") || {}; } catch { return {}; } };
+const masa = () => { const m = mainSt().masa; return m && Object.keys(m).length ? { masa: m } : {}; };
 const waitGB = () => Promise.race([loadGB(), new Promise((r) => setTimeout(r, 8000))]);
 const html = (data) => PLAYER.replace("/*TITLE*/", () => esc(data.title)).replace("/*DATA*/", () => JSON.stringify({ ...data, gb: GB }).replace(/</g, "\\u003c"));
 
@@ -211,7 +212,7 @@ async function play(data) {
   if (!GB.bg.kebun) { box.classList.add("tunggu"); await waitGB(); box.classList.remove("tunggu"); if (!box.isConnected) return; }
   f.onload = () => f.focus(); f.srcdoc = html({ ...data, app: true });
 }
-function closePlayer() { const b = $("#gmPlay"); if (b) { b.remove(); document.documentElement.style.overflow = ""; } }
+function closePlayer() { const b = $("#gmPlay"); if (b) { b.remove(); document.documentElement.style.overflow = ""; renderMasa(); } }
 window.addEventListener("message", (e) => { const f = $("#gmPlay iframe"); if (f && e.source === f.contentWindow && e.data === "game-tutup") closePlayer(); });
 window.addEventListener("popstate", closePlayer);
 
@@ -332,7 +333,31 @@ function initPicker() {
 
 const renderModes = () => { const m = modes(); $("#gm_modes").innerHTML = MODES.map(([k, e, n, d]) => `<button type="button" class="gm-m" data-m="${k}" aria-pressed="${m.includes(k)}"><i aria-hidden="true">${e}</i><b>${n}</b><small>${d}</small></button>`).join("");
   $("#gm_themes").innerHTML = THEMES.map(([k, n, v]) => `<button type="button" class="gm-m gm-t" data-th="${k}" aria-pressed="${k === themeOf()}"><svg viewBox="0 0 160 90" aria-hidden="true">${THUMB[k] ? `<image href="${THUMB[k]}" width="160" height="90" preserveAspectRatio="xMidYMid slice"/>` : v}</svg><b>${n}</b></button>`).join(""); };
-export function renderGame() { loadGB(); renderModes(); renderEd(); renderSaved(); }
+// Minutes per game live in the player's own settings, so the setup page and the game always show the same time.
+const MINIT = [0, 3, 5, 10, 15, 20, 30];
+const setMasa = (ks, n) => { n = Math.min(120, Math.max(0, Math.round(+n) || 0)); const o = mainSt(), m = { ...o.masa }; for (const k of ks) if (n) m[k] = n; else delete m[k]; try { localStorage.setItem(MAIN, JSON.stringify({ ...o, masa: m })); } catch {} };
+function masaBtn() {
+  const t = mainSt().masa || {}, v = modes().map((k) => t[k] || 0), n = v.every((x) => x === v[0]) ? v[0] || 0 : -1;
+  $("#gm_masaAll").innerHTML = MINIT.map((i) => `<button type="button" data-n="${i}" aria-pressed="${i === n}">${i ? `${i} minit` : "Tiada had"}</button>`).join("");
+}
+function renderMasa() {
+  const t = mainSt().masa || {}, m = modes(); masaBtn();
+  $("#gm_masa").innerHTML = MODES.filter((x) => m.includes(x[0])).map(([k, e, n]) => `<label><i aria-hidden="true" style="font-style:normal">${e}</i><b>${n}</b><input type="number" inputmode="numeric" min="0" max="120" data-mk="${k}" value="${t[k] || ""}" placeholder="–"><small>minit</small></label>`).join("");
+}
+// "Ulang semula": empties the page and the current cards. Saved games stay.
+async function ulang() {
+  D = null; clearTimeout(timer);
+  try { localStorage.removeItem(KEY); } catch {}
+  setMasa(MODES.map((x) => x[0]), 0);
+  for (const id of FIELDS) { const e = $("#" + id); if (e.tagName === "SELECT") e.value = ([...e.options].find((o) => o.defaultSelected) || e.options[0]).value; else e.value = ""; }
+  $("#gmk_mp").value = ""; $("#gmk_mp").onchange();
+  for (const id of ["#gm_ans", "#gm_promptBox", "#gm_colBox", "#gm_title"]) $(id).value = "";
+  $("#gm_promptBox").hidden = $("#gm_colBox").hidden = true;
+  for (const id of ["#gm_msg1", "#gm_msg3", "#gm_msg4", "#gm_msgC"]) setMsg(id, "");
+  try { await run("readwrite", (s) => s.delete("draf")); } catch {}
+  renderGame(); setMsg("#gm_msg0", "Semua sudah dikosongkan. Game yang disimpan dalam Game saya masih ada.");
+}
+export function renderGame() { loadGB(); renderModes(); renderMasa(); renderEd(); renderSaved(); }
 export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await run("readwrite", (s) => s.clear()); } catch {} renderGame(); }
 
 export function initGame() {
@@ -357,9 +382,18 @@ export function initGame() {
   });
   v.addEventListener("change", (e) => { if (D && e.target.dataset.f?.startsWith("G.")) renderEd(); });
   $("#gm_demo").onclick = () => play({ ...CONTOH, theme: themeOf() });
-  $("#gm_modes").onclick = (e) => { const k = e.target.closest("[data-m]")?.dataset.m; if (!k) return; const m = modes(); save({ modes: MODES.map((x) => x[0]).filter((x) => (x === k ? !m.includes(x) : m.includes(x))) }); renderModes(); renderEd(); };
+  $("#gm_modes").onclick = (e) => { const k = e.target.closest("[data-m]")?.dataset.m; if (!k) return; const m = modes(); save({ modes: MODES.map((x) => x[0]).filter((x) => (x === k ? !m.includes(x) : m.includes(x))) }); renderModes(); renderMasa(); renderEd(); };
   $("#gm_themes").onclick = (e) => { const k = e.target.closest("[data-th]")?.dataset.th; if (k) { save({ theme: k }); renderModes(); } };
-  $("#gm_all").onclick = () => { save({ modes: MODES.map((x) => x[0]) }); renderModes(); renderEd(); };
+  $("#gm_all").onclick = () => { save({ modes: MODES.map((x) => x[0]) }); renderModes(); renderMasa(); renderEd(); };
+  $("#gm_masaAll").onclick = (e) => { const n = e.target.closest("[data-n]")?.dataset.n; if (n != null) { setMasa(MODES.map((x) => x[0]), n); renderMasa(); } };
+  $("#gm_masa").oninput = (e) => { setMasa([e.target.dataset.mk], e.target.value); masaBtn(); };
+  $("#gm_masa").onchange = renderMasa;
+  let resetT;
+  $("#gm_reset").onclick = (e) => {
+    const b = e.currentTarget, off = () => { clearTimeout(resetT); delete b.dataset.confirm; b.textContent = "↺ Ulang semula"; };
+    if (b.dataset.confirm) { off(); return ulang(); }
+    b.dataset.confirm = "1"; b.textContent = "Tekan sekali lagi untuk kosongkan"; setMsg("#gm_msg0", ""); resetT = setTimeout(off, 4000);
+  };
   $("#gm_copy").onclick = async () => {
     const f = readForm();
     if (!f.gm_topik) { setMsg("#gm_msg3", "Isi sekurang-kurangnya Topik.", "err"); $("#gm_topik").focus(); return; }
@@ -418,7 +452,7 @@ export function initGame() {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = b.closest("[data-id]").dataset.id, g = (await all()).find((x) => x.id === id); if (!g) return renderSaved();
     if (b.dataset.act === "main") { const n = classNames(); play(toPlayer(g, n.length ? { names: n } : {})); }
-    else if (b.dataset.act === "buka") { D = { ...g, gid: id }; if (g.modes) save({ modes: g.modes }); if (g.theme) save({ theme: g.theme }); keep(); renderModes(); renderEd(); $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (b.dataset.act === "buka") { D = { ...g, gid: id }; if (g.modes) save({ modes: g.modes }); if (g.theme) save({ theme: g.theme }); keep(); renderModes(); renderMasa(); renderEd(); $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Padam"; }, 3000); }
     else { await run("readwrite", (s) => s.delete(id)); if (D?.gid === id) delete D.gid; renderSaved(); }
   };
