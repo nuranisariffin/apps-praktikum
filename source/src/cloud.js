@@ -84,6 +84,8 @@ export function initCloud(o) {
 // firestore.rules enforces the same period; keep PERIOD_MONTHS in step with running() there.
 export const PERIOD_MONTHS = 6;
 const PERIOD_START = Date.UTC(2027, 0, 11, 4); // 11 January 2027, noon in Malaysia
+// Semester 2 buyers: 6 months from this day. The buyer script (mulaSem2) stores it as exp; the admin can set it too.
+export const SEM2_START = Date.UTC(2027, 4, 1, 4); // 1 May 2027
 export function addMonths(t, n) {
   const d = new Date(t), day = d.getDate();
   d.setDate(1); d.setMonth(d.getMonth() + n);
@@ -587,8 +589,9 @@ export async function setStudentActive(email, active) {
 }
 
 // exp: millis of the last day, or 0 for no limit.
-export async function setStudentExpiry(email, exp) {
-  try { await updateDoc(doc(db, "allowed", email), { exp }); return { ok: true }; }
+// sem2: remember that this is the semester 2 date, so the buyer script can move it if that date changes.
+export async function setStudentExpiry(email, exp, sem2) {
+  try { await updateDoc(doc(db, "allowed", email), { exp, expSem2: sem2 ? exp : 0 }); return { ok: true }; }
   catch (e) { return { ok: false, msg: errMsg(e) }; }
 }
 

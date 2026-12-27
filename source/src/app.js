@@ -2642,7 +2642,7 @@ function initCloudUi() {
     if (td) {
       const cur = Number(td.dataset.exp);
       if (e.target.closest("[data-tmed]")) {
-        td.innerHTML = `<input type="date" value="${iso(new Date(cur || cloud.addMonths(Date.now(), cloud.PERIOD_MONTHS)))}"><button type="button" data-tms="d">Simpan</button><button type="button" data-tms="6">+${cloud.PERIOD_MONTHS} bulan</button><button type="button" data-tms="0">Tiada had</button><button type="button" data-tms="x">Batal</button>`;
+        td.innerHTML = `<input type="date" value="${iso(new Date(cur || cloud.addMonths(Date.now(), cloud.PERIOD_MONTHS)))}"><button type="button" data-tms="d">Simpan</button><button type="button" data-tms="6">+${cloud.PERIOD_MONTHS} bulan</button><button type="button" data-tms="s2" title="6 bulan dari ${dayGB(cloud.SEM2_START)}">Sem 2</button><button type="button" data-tms="0">Tiada had</button><button type="button" data-tms="x">Batal</button>`;
         return;
       }
       const s = e.target.closest("[data-tms]")?.dataset.tms; if (!s) return;
@@ -2650,8 +2650,8 @@ function initCloudUi() {
       const day = td.querySelector("input").value;
       if (s === "d" && !day) return;
       // A renewal continues from the current end date, or from today if it has already passed.
-      const exp = s === "0" ? 0 : s === "6" ? cloud.addMonths(Math.max(cur, Date.now()), cloud.PERIOD_MONTHS) : new Date(day + "T23:59:59.999").getTime();
-      const r = await cloud.setStudentExpiry(td.dataset.tm, exp), u = td.dataset.tm.split("@")[0];
+      const exp = s === "0" ? 0 : s === "s2" ? cloud.addMonths(cloud.SEM2_START, cloud.PERIOD_MONTHS) : s === "6" ? cloud.addMonths(Math.max(cur, Date.now()), cloud.PERIOD_MONTHS) : new Date(day + "T23:59:59.999").getTime();
+      const r = await cloud.setStudentExpiry(td.dataset.tm, exp, s === "s2"), u = td.dataset.tm.split("@")[0];
       $("#sMsg").textContent = !r.ok ? r.msg : exp ? `Akaun ${u} boleh digunakan hingga ${dayGB(exp)}.` : `Akaun ${u} kini tiada had tempoh.`;
       renderAdmin();
       return;
