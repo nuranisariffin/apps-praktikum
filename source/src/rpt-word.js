@@ -1,7 +1,7 @@
 // Word file of the yearly plan (RPT): A4 landscape, same order of parts as the preview.
 import {
   Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle,
-  ShadingType, TableLayoutType, VerticalAlign, HeightRule, PageOrientation, Footer, PageNumber,
+  ShadingType, TableLayoutType, VerticalAlign, HeightRule, PageOrientation, Footer, PageNumber, ImageRun,
 } from "docx";
 import { FRONT, takwimNote, headLine } from "./rpt.js";
 
@@ -27,6 +27,19 @@ const row = (cells, o = {}) => new TableRow({ children: cells, tableHeader: o.he
 const h = (t) => para(t, { b: true, size: 26, c: true, pb: true, after: 200 });
 const gap = (n = 0) => para("", { after: n });
 
+// Logo at the left, text in the middle, as on the cover and above the plan table.
+async function logoRun(P, maxW, maxH) {
+  const m = /^data:image\/png;base64,(.*)$/.exec(P.logo || "");
+  if (!m) return null;
+  const im = new Image(); im.src = P.logo; await im.decode();
+  const z = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+  return new ImageRun({ type: "png", data: Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)), transformation: { width: Math.round(im.naturalWidth * z), height: Math.round(im.naturalHeight * z) } });
+}
+const logoHead = (img, lines, size, w) => table([w, FULL - 2 * w, w], [row([
+  td(w, [new Paragraph({ children: img ? [img] : [] })], { no: true, mid: true }),
+  td(FULL - 2 * w, lines.map((t) => para(t, { b: true, c: true, size })), { no: true, mid: true }), td(w, "", { no: true }),
+])]);
+
 function planTable(P) {
   const W = [1080, 2020, 2470, 3450, 2780, 2550, 1350], z = 15, G = "E4EEDC";
   const wk = (r, rows) => td(W[0], [...(r.wk ? [para(r.wk, { b: true, c: true, size: z })] : []), para(r.dates, { c: true, size: z })], { rows, fill: r.t === "hol" ? G : undefined });
@@ -50,7 +63,8 @@ export async function rptDocx(P) {
   const tkHead = ["Minggu", "Tarikh", "Cuti / Catatan"].map((t, i) => td(tkW[i], t, { b: true, c: true, size: 14, fill: "CFE0C3" }));
   const jw = [1700, ...Array(10).fill(1380)];
   const body = [
-    para("RANCANGAN PENGAJARAN TAHUNAN", { b: true, size: 52, c: true, before: 1700, after: 80 }),
+    logoHead(await logoRun(P, 160, 96), [F.kpm], 22, 2600),
+    para("RANCANGAN PENGAJARAN TAHUNAN", { b: true, size: 52, c: true, before: 600, after: 80 }),
     para(`(RPT) SESI ${P.year}`, { size: 28, c: true, after: 360 }),
     para(P.mp.toUpperCase(), { b: true, size: 40, c: true, after: 80 }), para(P.th, { b: true, size: 30, c: true, after: 80 }),
     para(P.kur, { size: 22, c: true, after: 40 }), para(P.group.name, { b: true, size: 22, c: true, after: 500 }),
@@ -64,8 +78,8 @@ export async function rptDocx(P) {
     h("JADUAL WAKTU PERSENDIRIAN"), table(jw, [["Hari / Masa", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ...["Waktu", ...P.group.days].map((d) => [d, ...Array(10).fill("")])].map((r, i) => row(r.map((t, j) => td(jw[j], String(t), { b: !i || !j, c: true, mid: true, size: 20, fill: !i || !j ? "E4EEDC" : undefined })), { h: i ? 800 : 440 }))),
     h("TAKWIM PERSEKOLAHAN " + P.year), para(takwimNote(P), { size: 15, c: true, after: 120 }),
     table([...tkW, 250, ...tkW], [row([...tkHead, td(250, "", { no: true }), ...tkHead]), ...P.takwim.slice(0, half).map((x, i) => row([...tkRow(x), td(250, "", { no: true }), ...tkRow(rest[i])]))]),
-    para(`RANCANGAN PENGAJARAN TAHUNAN ${P.year}`, { b: true, size: 24, c: true, pb: true }), para(`${P.mp.toUpperCase()} · ${P.th.toUpperCase()}`, { b: true, size: 22, c: true, after: 60 }),
-    para(`${P.group.name}  |  ${headLine(P)}`, { size: 18, c: true, after: 100 }),
+    para("", { pb: true, size: 2, line: 20 }), logoHead(await logoRun(P, 110, 62), [F.kpm, `RANCANGAN PENGAJARAN TAHUNAN ${P.year}`, `${P.mp.toUpperCase()} · ${P.th.toUpperCase()}`], 19, 1900),
+    para("", { size: 2, line: 20 }), table([FULL / 2, FULL / 2], [row([td(FULL / 2, P.group.name, { b: true, size: 18, no: true }), td(FULL / 2, headLine(P), { b: true, size: 18, no: true })])]), para("", { size: 2, line: 20 }),
     planTable(P),
     h("PENGESAHAN"), table([5200, 5200, 5200], [row(F.sah.map(([a, b]) => td(5200, [para(a, { b: true, size: 22, after: 1100 }), para("....................................................", { size: 22 }), ...["Nama:", "Jawatan: " + b, "Tarikh:"].map((x) => para(x, { size: 22 }))], { no: true })))]),
     gap(),

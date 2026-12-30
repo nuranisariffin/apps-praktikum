@@ -19,7 +19,7 @@ import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo } from "./video.js";
 import { initGame, renderGame, gameWipe } from "./game.js";
-import { initRpt, renderRpt, PKEY as RPT_KEY } from "./rpt.js";
+import { initRpt, renderRpt, PKEY as RPT_KEY, LKEY as RPT_LOGO } from "./rpt.js";
 import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
@@ -1939,7 +1939,7 @@ function initPortfolio() {
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -2669,7 +2669,7 @@ function initCloudUi() {
   $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
   cloud.initCloud({
     histKey: HKEY,
-    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY],
+    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO],
     mergeBy: { [AKEY]: "id", [WKEY]: "week", [RPT_KEY]: "id" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,

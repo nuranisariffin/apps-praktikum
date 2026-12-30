@@ -9,7 +9,7 @@ import { addDict, uiLang } from "./i18n.js";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 
-export const PKEY = "rph_rpt";
+export const PKEY = "rph_rpt", LKEY = "rph_rpt_logo"; // saved plans; logo (one for all plans)
 // Kurikulum Persekolahan 2027 replaces KSSR/KSSM in these levels from January 2027 (SPI KPM Bil. 7/2026).
 const NEW_2027 = ["Tahun 1", "Tingkatan 1"];
 const SUBJ_EN = { Sains: "Science", Matematik: "Mathematics", "Bahasa Melayu": "Bahasa Melayu", "Pendidikan Islam": "Islamic Education" };
@@ -27,6 +27,8 @@ addDict({
   "Maklumat pada muka depan": "Details on the cover", "Nama guru": "Teacher's name", "Kelas": "Class", "Sekolah": "School", "cth. 4 Bestari": "e.g. 4 Bestari",
   "Minggu ulang kaji dan peperiksaan di hujung tahun": "Revision and exam weeks at the end of the year",
   "Jana RPT": "Make the plan", "Kemas kini RPT": "Update the plan", "RPT saya": "My yearly plans", "Belum ada RPT. Isi pilihan di atas dan tekan Jana RPT.": "No yearly plan yet. Fill in the choices above and tap Make the plan.",
+  "Logo (KPM atau sekolah)": "Logo (KPM or school)", "Muat naik sekali sahaja. Logo muncul di muka depan dan di atas jadual setiap RPT.": "Upload it once. The logo appears on the cover and above the table of every plan.",
+  "📤 Pilih gambar logo": "📤 Choose a logo picture", "Buang logo": "Remove logo", "Gambar ini tidak dapat dibuka. Cuba fail PNG atau JPG.": "This picture could not be opened. Try a PNG or JPG file.",
   "Semak dan sunting": "Check and edit", "Klik pada mana-mana teks dalam jadual untuk menyuntingnya. Perubahan disimpan sendiri. Agihan minggu dan cadangan aktiviti ialah draf: semak dengan ketua panitia, dan tambah cuti negeri atau program sekolah dalam lajur Catatan.": "Click any text in the table to edit it. Changes are saved by themselves. The weekly split and the activities are drafts: check them with your head of panel, and add state holidays or school events in the Notes column.",
   "↺ Pulihkan teks asal": "↺ Restore original text", "Tekan lagi untuk pulihkan": "Tap again to restore", "＋ RPT baharu": "＋ New plan",
   "Pilih Kumpulan A atau Kumpulan B dahulu.": "Choose Kumpulan A or Kumpulan B first.", "Pilih subjek dan tahun dahulu.": "Choose the subject and level first.",
@@ -133,6 +135,7 @@ export function buildPlan(c) {
   return {
     en, rows, head: HEAD[en ? "en" : "ms"], group: GROUPS[c.k], year: YEAR,
     mp: en ? SUBJ_EN[c.mp] : c.mp, th: en ? lvlEn(c.th) : c.th, guru: c.guru || "", kelas: c.kelas || "", sek: c.sek || "",
+    logo: localStorage.getItem(LKEY) || "",
     kur: (/^Tahun/.test(c.th) ? "KSSR (Semakan 2017)" : "KSSM"), src: doc.s, rumi, tr: !!(en && doc.tr),
     takwim: cal.map((w) => [w.wk ? "M" + w.wk : "–", `${dm(w.from)} – ${dm(w.to)}`, w.hol ? label(w.hol, en) : notes(w, en).join("; ")]),
   };
@@ -153,6 +156,7 @@ function trHtml(r, i, span) {
 const tableHtml = (P, body) => `<table class="rp-t"><colgroup>${COLS.map((w) => `<col style="width:${w}px">`).join("")}</colgroup><thead><tr>${P.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
 
 export const FRONT = {
+  kpm: "KEMENTERIAN PENDIDIKAN MALAYSIA",
   isi: ["Rukun Negara", "Falsafah Pendidikan Kebangsaan", "Visi dan Misi Kementerian Pendidikan Malaysia", "Maklumat Guru", "Jadual Waktu Persendirian", "Takwim Persekolahan 2027", "Rancangan Pengajaran Tahunan 2027", "Pengesahan"],
   rn1: "BAHAWASANYA Negara kita Malaysia mendukung cita-cita hendak:",
   rn2: ["Mencapai perpaduan yang lebih erat dalam kalangan seluruh masyarakatnya;", "Memelihara satu cara hidup demokratik;", "Mencipta satu masyarakat yang adil di mana kemakmuran negara akan dapat dinikmati bersama secara adil dan saksama;", "Menjamin satu cara yang liberal terhadap tradisi-tradisi kebudayaannya yang kaya dan berbagai corak;", "Membina satu masyarakat progresif yang akan menggunakan sains dan teknologi moden;"],
@@ -167,12 +171,13 @@ export const FRONT = {
 export const takwimNote = (P) => `${P.group.name} (${P.group.states}). Cuti umum negeri ditambah sendiri oleh guru. Rujukan: Kalendar Akademik 2027, KPM.`;
 export const headLine = (P) => `Kurikulum: ${P.kur}`;
 
+const logoImg = (P) => (P.logo ? `<img src="${esc(P.logo)}" alt="">` : "");
 function frontPages(P) {
   const F = FRONT, h = (t) => `<h2>${t}</h2>`;
   const half = Math.ceil(P.takwim.length / 2);
   const tk = (a) => `<table class="rp-tk"><tr><th>Minggu</th><th>Tarikh</th><th>Cuti / Catatan</th></tr>${a.map(([w, d, n]) => `<tr${w === "–" ? ' class="rp-hol"' : ""}><td>${w}</td><td>${d}</td><td class="l">${esc(n)}</td></tr>`).join("")}</table>`;
   return [
-    `<div class="rp-cover"><h1>RANCANGAN PENGAJARAN TAHUNAN</h1><p class="s">(RPT) SESI ${P.year}</p><p class="m">${esc(P.mp.toUpperCase())}</p><p class="n">${esc(P.th)}</p><p>${P.kur}</p><p><b>${P.group.name}</b></p>
+    `<div class="rp-lh"><span>${logoImg(P)}</span><b>${FRONT.kpm}</b><span></span></div><div class="rp-cover"><h1>RANCANGAN PENGAJARAN TAHUNAN</h1><p class="s">(RPT) SESI ${P.year}</p><p class="m">${esc(P.mp.toUpperCase())}</p><p class="n">${esc(P.th)}</p><p>${P.kur}</p><p><b>${P.group.name}</b></p>
       <table><tr><th>NAMA GURU</th><td>${esc(P.guru)}</td></tr><tr><th>KELAS</th><td>${esc(P.kelas)}</td></tr><tr><th>SEKOLAH</th><td>${esc(P.sek)}</td></tr></table></div>`,
     h("ISI KANDUNGAN") + `<table class="rp-b" style="width:640px">${F.isi.map((x, i) => `<tr><td class="c" style="width:60px">${i + 1}.</td><td>${x}</td></tr>`).join("")}</table>`,
     h("RUKUN NEGARA") + `<div class="rp-x"><p>${F.rn1}</p><ul>${F.rn2.map((x) => `<li>${x}</li>`).join("")}</ul><p>${F.rn3}</p><ol>${F.rn4.map((x) => `<li><b>${x}</b></li>`).join("")}</ol></div>`,
@@ -183,7 +188,7 @@ function frontPages(P) {
   ];
 }
 const signPage = () => `<h2>PENGESAHAN</h2><div class="rp-3">${FRONT.sah.map(([a, b]) => `<div><p><b>${a}</b></p><p class="dots"></p><p>Nama:<br>Jawatan: ${b}<br>Tarikh:</p></div>`).join("")}</div>`;
-const planHead = (P) => `<div class="rp-ph"><b>RANCANGAN PENGAJARAN TAHUNAN ${P.year}</b><b>${esc(P.mp.toUpperCase())} · ${esc(P.th.toUpperCase())}</b><span>${P.group.name}</span><span>${headLine(P)}</span></div>`;
+const planHead = (P) => `<div class="rp-ph"><div class="rp-lh"><span>${logoImg(P)}</span><b>${FRONT.kpm}<br>RANCANGAN PENGAJARAN TAHUNAN ${P.year}<br>${esc(P.mp.toUpperCase())} · ${esc(P.th.toUpperCase())}</b><span></span></div><div class="rp-gk"><b>${P.group.name}</b><b>${headLine(P)}</b></div></div>`;
 
 const PAGE_IN = 794 - 76 - 22; // page height without margins and page number
 function pagesHtml(P) {
@@ -245,6 +250,26 @@ function drawForm() {
   $("#rpSrc").textContent = !d ? "" : (en ? "Source: " : "Sumber: ") + d.s + (d.en ? (en ? " (English version; no Bahasa Melayu DSKP on the BPK website)" : " (versi Bahasa Inggeris; DSKP Bahasa Melayu tiada di laman BPK)") : d.rumi && form.tul === "rumi" ? (en ? " (Rumi is a transliteration by this app)" : " (Rumi ialah transliterasi oleh apps ini)") : "");
   $("#rpGo").textContent = cur ? "Kemas kini RPT" : "Jana RPT";
 }
+function drawLogo() {
+  const l = localStorage.getItem(LKEY);
+  $("#rpLogoPrev").innerHTML = l ? `<img src="${esc(l)}" alt="Logo">` : ""; $("#rpLogoPrev").hidden = $("#rpLogoDel").hidden = !l;
+}
+// Kept small (it syncs with the account): at most 420 px, PNG so that a see-through background stays.
+function setLogo(file) {
+  const u = URL.createObjectURL(file), im = new Image(), bad = () => { URL.revokeObjectURL(u); msg("Gambar ini tidak dapat dibuka. Cuba fail PNG atau JPG.", "err"); };
+  im.onerror = bad;
+  im.onload = () => {
+    const w = im.naturalWidth || 400, h = im.naturalHeight || 400;
+    for (const max of [420, 300, 200]) {
+      const z = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * z)); c.height = Math.max(1, Math.round(h * z)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      const d = c.toDataURL("image/png");
+      if (d.length < 250000 || max === 200) { try { localStorage.setItem(LKEY, d); } catch { return bad(); } break; }
+    }
+    URL.revokeObjectURL(u); msg(""); saveEdit(); drawLogo(); drawDoc();
+  };
+  im.src = u;
+}
 function drawList() {
   const a = [...load()].sort((x, y) => (y.at || 0) - (x.at || 0));
   $("#rpList").innerHTML = a.length ? a.map((c) => `<div class="rp-li${c.id === cur ? " on" : ""}"><button type="button" class="rp-op no-i18n" data-open="${esc(c.id)}"><b>${esc(c.mp)} · ${esc(c.th)}</b><small>${GROUPS[c.k]?.name || ""}${c.kelas ? " · " + esc(c.kelas) : ""}</small></button><button type="button" class="ghost rp-x" data-rdel="${esc(c.id)}" aria-label="Padam">🗑</button></div>`).join("") : `<p class="note">Belum ada RPT. Isi pilihan di atas dan tekan Jana RPT.</p>`;
@@ -258,7 +283,7 @@ function fillInfo(c) {
 export function renderRpt() {
   if (cur && !item()) cur = null;
   if (!cur) fillInfo(null);
-  drawForm(); drawList(); drawDoc();
+  drawForm(); drawLogo(); drawList(); drawDoc();
 }
 function open(id) {
   cur = id; const c = item(); if (!c) return;
@@ -347,6 +372,8 @@ export function initRpt() {
   $("#rpLang").onchange = (e) => { form.lang = e.target.value; drawForm(); };
   $("#rpTul").onchange = (e) => { form.tul = e.target.value; drawForm(); };
   $("#rpRev").onchange = (e) => { form.rev = Number(e.target.value); };
+  $("#rpLogo").onchange = (e) => { if (e.target.files[0]) setLogo(e.target.files[0]); e.target.value = ""; };
+  $("#rpLogoDel").onclick = () => { localStorage.removeItem(LKEY); saveEdit(); drawLogo(); drawDoc(); };
   $("#rpGo").onclick = go; $("#rpWord").onclick = word; $("#rpPdf").onclick = pdf;
   $("#rpNew").onclick = () => { saveEdit(); cur = null; form = { ...form, mp: "", th: "" }; msg(""); renderRpt(); $("#v-rpt").scrollIntoView({ behavior: "smooth" }); };
   const ask = (b, txt, fn) => { if (b.dataset.sure) { delete b.dataset.sure; fn(); return; } const old = b.textContent; b.dataset.sure = "1"; b.textContent = txt; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = old; } }, 3000); };
