@@ -12,6 +12,7 @@ const KEY = "rph_drive", TOK = "rph_drive_tok";
 // [category key, folder name BM, label EN]
 export const CATS = [
   ["rph", "RPH", "Lesson plans"],
+  ["rpt", "RPT", "Yearly plans"],
   ["jurnal", "Jurnal Harian", "Daily reflective journals"],
   ["mingguan", "Jurnal Mingguan", "Weekly journals"],
   ["hadir", "Kehadiran", "Attendance"],
@@ -24,6 +25,7 @@ const catName = (c) => (CATS.find((x) => x[0] === c) || CATS[CATS.length - 1])[1
 
 export function catOf(name) {
   if (/^(RPH|LessonPlan)_/i.test(name)) return "rph";
+  if (/^RPT_/i.test(name)) return "rpt";
   if (/^Jurnal_Harian/i.test(name)) return "jurnal";
   if (/^Jurnal_Mingguan/i.test(name)) return "mingguan";
   if (/^Kehadiran/i.test(name)) return "hadir";

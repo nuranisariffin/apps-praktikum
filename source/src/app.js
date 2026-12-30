@@ -19,6 +19,7 @@ import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo } from "./video.js";
 import { initGame, renderGame, gameWipe } from "./game.js";
+import { initRpt, renderRpt, PKEY as RPT_KEY } from "./rpt.js";
 import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
@@ -1076,7 +1077,7 @@ const KG = [
   ["Nilai Murni", "Kerjasama, hormat-menghormati, bertanggungjawab"],
 ];
 let navDepth = 0, navMode = "replace";
-const VIEWS = ["home", "create", "result", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game"];
+const VIEWS = ["home", "create", "result", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game", "rpt"];
 function goBack(fallback = "home") {
   if (navDepth > 0) history.back();
   else { navMode = "replace"; show(fallback); }
@@ -1092,7 +1093,7 @@ function show(v) {
   if (v === "result" && !$("#doc").innerHTML) v = "create";
   if (v === "drive" && !drive.configured()) v = "home";
   document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== "v-" + v));
-  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game"].includes(v) ? "home" : v;
+  const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game", "rpt"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
   if (v === "home") { renderHomeTop(); renderHomeTT(); }
@@ -1101,6 +1102,7 @@ function show(v) {
   if (v === "rujukan") renderRujukan();
   if (v === "video") renderVideo();
   if (v === "game") renderGame();
+  if (v === "rpt") renderRpt();
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "admin") renderAdmin();
   if (v === "settings") renderProfile();
@@ -1186,7 +1188,7 @@ function initViews() {
     localStorage.removeItem(LS.last);
   } catch {}
   const start = location.hash.slice(1);
-  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "rujukan", "video", "game"].includes(start) ? start : "home");
+  show(["create", "list", "guide", "settings", "kg", "journal", "attend", "weekly", "admin", "portfolio", "evidence", "timetable", "classes", "rujukan", "video", "game", "rpt"].includes(start) ? start : "home");
 }
 
 // ---------- Attendance (Kehadiran) ----------
@@ -1937,7 +1939,7 @@ function initPortfolio() {
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -1962,12 +1964,12 @@ function backupIn(file) {
       const merged = [...have, ...incoming.filter((x) => !ids.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : -1));
       saveH(merged);
       // merge attendance (by id) and weekly journals (by week)
-      for (const [k, key] of [[AKEY, "id"], [WKEY, "week"]]) {
+      for (const [k, key] of [[AKEY, "id"], [WKEY, "week"], [RPT_KEY, "id"]]) {
         if (data.items[k] == null) continue;
         const have2 = loadJ(k, []), seen = new Set(have2.map((x) => x[key]));
         saveJ(k, [...have2, ...JSON.parse(data.items[k]).filter((x) => !seen.has(x[key]))]);
       }
-      for (const k of BKEYS) if (![HKEY, AKEY, WKEY].includes(k) && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
+      for (const k of BKEYS) if (![HKEY, AKEY, WKEY, RPT_KEY].includes(k) && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
       logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
       $("#backupMsg").textContent = `${merged.length - have.length} RPH dipulihkan (jumlah ${merged.length}).`;
       initSettings();
@@ -2146,6 +2148,7 @@ function init() {
   initRujukan();
   initVideo();
   initGame();
+  initRpt();
   initUploads();
   initJList();
   initViews(); initWeekFeed(); initSideMenu(); initNoti();
@@ -2462,6 +2465,7 @@ function onCloudRemote() {
   if (v === "home") { renderHomeTop(); renderHomeTT(); }
   if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "rujukan") renderRujukan();
+  if (v === "rpt") renderRpt();
   if (v === "attend") { const info = attInfo(); for (const k of ["name", "id", "school", "start"]) $("#ai_" + k).value = info[k] || ""; renderAttend(); }
   if (v === "weekly") { wLoad(); renderWeeklyList(); }
   if (v === "portfolio") renderPortfolio();
@@ -2665,8 +2669,8 @@ function initCloudUi() {
   $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
   cloud.initCloud({
     histKey: HKEY,
-    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY],
-    mergeBy: { [AKEY]: "id", [WKEY]: "week" },
+    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY],
+    mergeBy: { [AKEY]: "id", [WKEY]: "week", [RPT_KEY]: "id" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,
     onUsage: renderStorage,
