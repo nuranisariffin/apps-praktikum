@@ -1,6 +1,7 @@
 // RPT (Rancangan Pengajaran Tahunan 2027): the teacher picks Kumpulan A or B, a subject and a level;
 // weeks and holidays come from rpt-cal.js, standards from the app's own DSKP. No AI is needed.
 // Only what the teacher types is stored (edits by cell), so a saved RPT stays small and syncs as text.
+import KPM from "./logo-kpm.png"; // built in at the owner's request (2026-12-30)
 import DSKP from "./dskp.json";
 import DSKP_EN from "./dskp_en.json";
 import { GROUPS, YEAR, calendar, dm, label, notes, spread } from "./rpt-cal.js";
@@ -9,7 +10,7 @@ import { addDict, uiLang } from "./i18n.js";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 
-export const PKEY = "rph_rpt", LKEY = "rph_rpt_logo"; // saved plans; logo (one for all plans)
+export const PKEY = "rph_rpt", LKEY = "rph_rpt_logo"; // saved plans; own logo in place of the KPM one (one for all plans)
 // Kurikulum Persekolahan 2027 replaces KSSR/KSSM in these levels from January 2027 (SPI KPM Bil. 7/2026).
 const NEW_2027 = ["Tahun 1", "Tingkatan 1"];
 const SUBJ_EN = { Sains: "Science", Matematik: "Mathematics", "Bahasa Melayu": "Bahasa Melayu", "Pendidikan Islam": "Islamic Education" };
@@ -27,8 +28,8 @@ addDict({
   "Maklumat pada muka depan": "Details on the cover", "Nama guru": "Teacher's name", "Kelas": "Class", "Sekolah": "School", "cth. 4 Bestari": "e.g. 4 Bestari",
   "Minggu ulang kaji dan peperiksaan di hujung tahun": "Revision and exam weeks at the end of the year",
   "Jana RPT": "Make the plan", "Kemas kini RPT": "Update the plan", "RPT saya": "My yearly plans", "Belum ada RPT. Isi pilihan di atas dan tekan Jana RPT.": "No yearly plan yet. Fill in the choices above and tap Make the plan.",
-  "Logo (KPM atau sekolah)": "Logo (KPM or school)", "Muat naik sekali sahaja. Logo muncul di muka depan dan di atas jadual setiap RPT.": "Upload it once. The logo appears on the cover and above the table of every plan.",
-  "📤 Pilih gambar logo": "📤 Choose a logo picture", "Buang logo": "Remove logo", "Gambar ini tidak dapat dibuka. Cuba fail PNG atau JPG.": "This picture could not be opened. Try a PNG or JPG file.",
+  "Logo KPM sudah siap dalam RPT, di muka depan dan di atas jadual. Tukar hanya jika mahu guna logo sekolah.": "The KPM logo is already in the plan, on the cover and above the table. Change it only if you want to use your school logo.",
+  "📤 Tukar kepada logo sekolah": "📤 Change to school logo", "Guna semula logo KPM": "Use the KPM logo again", "Gambar ini tidak dapat dibuka. Cuba fail PNG atau JPG.": "This picture could not be opened. Try a PNG or JPG file.",
   "Semak dan sunting": "Check and edit", "Klik pada mana-mana teks dalam jadual untuk menyuntingnya. Perubahan disimpan sendiri. Agihan minggu dan cadangan aktiviti ialah draf: semak dengan ketua panitia, dan tambah cuti negeri atau program sekolah dalam lajur Catatan.": "Click any text in the table to edit it. Changes are saved by themselves. The weekly split and the activities are drafts: check them with your head of panel, and add state holidays or school events in the Notes column.",
   "↺ Pulihkan teks asal": "↺ Restore original text", "Tekan lagi untuk pulihkan": "Tap again to restore", "＋ RPT baharu": "＋ New plan",
   "Pilih Kumpulan A atau Kumpulan B dahulu.": "Choose Kumpulan A or Kumpulan B first.", "Pilih subjek dan tahun dahulu.": "Choose the subject and level first.",
@@ -135,7 +136,7 @@ export function buildPlan(c) {
   return {
     en, rows, head: HEAD[en ? "en" : "ms"], group: GROUPS[c.k], year: YEAR,
     mp: en ? SUBJ_EN[c.mp] : c.mp, th: en ? lvlEn(c.th) : c.th, guru: c.guru || "", kelas: c.kelas || "", sek: c.sek || "",
-    logo: localStorage.getItem(LKEY) || "",
+    logo: localStorage.getItem(LKEY) || KPM,
     kur: (/^Tahun/.test(c.th) ? "KSSR (Semakan 2017)" : "KSSM"), src: doc.s, rumi, tr: !!(en && doc.tr),
     takwim: cal.map((w) => [w.wk ? "M" + w.wk : "–", `${dm(w.from)} – ${dm(w.to)}`, w.hol ? label(w.hol, en) : notes(w, en).join("; ")]),
   };
@@ -252,7 +253,7 @@ function drawForm() {
 }
 function drawLogo() {
   const l = localStorage.getItem(LKEY);
-  $("#rpLogoPrev").innerHTML = l ? `<img src="${esc(l)}" alt="Logo">` : ""; $("#rpLogoPrev").hidden = $("#rpLogoDel").hidden = !l;
+  $("#rpLogoPrev").innerHTML = `<img src="${esc(l || KPM)}" alt="Logo">`; $("#rpLogoDel").hidden = !l;
 }
 // Kept small (it syncs with the account): at most 420 px, PNG so that a see-through background stays.
 function setLogo(file) {
