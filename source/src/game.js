@@ -301,7 +301,7 @@ function shrink(file) {
 async function renderSaved() {
   const box = $("#gm_list"); if (!box) return;
   let a = []; try { a = (await all()).filter((x) => x.id !== "draf").sort((x, y) => y.at - x.at); } catch {}
-  const w = waiting();
+  const w = waiting(); $("#gm_go").hidden = !a.length; $("#gm_cnt").textContent = `(${a.length})`;
   box.innerHTML = a.length ? a.map((g) => `<div class="gm-s" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.sub || "")}</small>${w[g.id] ? `<small>⏳ Belum sampai ke akaun</small>` : ""}<span><button type="button" class="primary" data-act="main">Main</button><button type="button" data-act="buka">Buka</button><button type="button" class="pink" data-act="padam">Padam</button></span></div>`).join("") : `<p class="note">Belum ada game disimpan.</p>`;
 }
 
@@ -366,6 +366,7 @@ export function initGame() {
   if (!$("#gm_lvl").value) $("#gm_lvl").value = "Sederhana";
   initPicker(); renderGame();
   onGames(renderSaved);
+  $("#gm_go").onclick = () => $("#gm_mine").scrollIntoView({ behavior: "smooth", block: "start" });
   all().then((a) => { const d = a.find((x) => x.id === "draf"); if (d && !D) { D = d; renderEd(); } }).catch(() => {});
   v.addEventListener("input", (e) => {
     const x = e.target, ds = x.dataset;

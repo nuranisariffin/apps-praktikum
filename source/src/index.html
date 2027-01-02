@@ -967,7 +967,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
     <button type="button" class="back" data-go="home">← Kembali</button>
     <div class="panel vd gm"><h2><span class="num">🎮</span> Game PdP</h2>
       <p>Bina game untuk skrin projektor dalam 4 langkah. Pilih DSKP, pilih jenis game, dapatkan soalan daripada AI percuma, kemudian main bersama kelas.</p>
-      <div class="row"><button type="button" class="sun" id="gm_demo">Cuba game contoh</button><button type="button" class="pink" id="gm_reset" title="Kosongkan semua yang dibuat di halaman ini dan mula semula">↺ Ulang semula</button></div>
+      <div class="row"><button type="button" class="sun" id="gm_demo">Cuba game contoh</button><button type="button" class="pink" id="gm_reset" title="Kosongkan semua yang dibuat di halaman ini dan mula semula">↺ Ulang semula</button><button type="button" id="gm_go" hidden>📂 <span>Game saya</span> <span id="gm_cnt"></span></button></div>
       <div id="gm_msg0" class="status"></div>
 
       <h3 class="vd-h"><span class="num">1</span> Pilih topik</h3>
@@ -1026,7 +1026,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
         <div id="gm_ed_kata"><h4>Perkataan dan petunjuk</h4><div id="gm_kata"></div><button type="button" class="vd-alt" id="gm_addK">+ Tambah perkataan</button></div>
       </div>
 
-      <h3 class="vd-h">Game saya</h3>
+      <h3 class="vd-h" id="gm_mine" style="scroll-margin-top:90px">Game saya</h3>
       <div id="gm_msgL" class="status"></div>
       <div id="gm_list"></div>
       <p class="note">Semua game yang anda buat disenaraikan di sini, di laptop dan telefon yang log masuk akaun yang sama. Game daripada peranti lain perlukan internet kali pertama dibuka.</p>
