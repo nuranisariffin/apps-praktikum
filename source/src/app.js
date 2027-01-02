@@ -19,6 +19,7 @@ import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo } from "./video.js";
 import { initGame, renderGame, gameWipe } from "./game.js";
+import { gameFlush, gamePending, gamesRemote } from "./game-store.js";
 import { initRpt, renderRpt, PKEY as RPT_KEY, LKEY as RPT_LOGO } from "./rpt.js";
 import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
@@ -2587,9 +2588,9 @@ function initCloudUi() {
   $("#cSync").onclick = () => cloud.syncNow();
   $("#cLogout").onclick = (e) => busy(e.currentTarget, async () => {
     // Logging out clears this device, so photos and files must reach the cloud first.
-    if (navigator.onLine) await Promise.race([Promise.all([evFlush(), filesFlush(), classroomReady()]), new Promise((ok) => setTimeout(ok, 20000))]);
-    const left = evPending() + filesPending() + classroomPending();
-    if (left && cloud.restricted() && !confirm(uiLang() === "en" ? `${left} photo(s) or file(s) have not reached your account yet and will be lost if you log out now. Log out anyway?` : `${left} gambar atau fail belum sampai ke akaun anda dan akan hilang jika anda log keluar sekarang. Log keluar juga?`)) return { ok: true, stay: true };
+    if (navigator.onLine) await Promise.race([Promise.all([evFlush(), filesFlush(), classroomReady(), gameFlush()]), new Promise((ok) => setTimeout(ok, 20000))]);
+    const left = evPending() + filesPending() + classroomPending() + gamePending();
+    if (left && cloud.restricted() && !confirm(uiLang() === "en" ? `${left} photo(s), file(s) or game(s) have not reached your account yet and will be lost if you log out now. Log out anyway?` : `${left} gambar, fail atau game belum sampai ke akaun anda dan akan hilang jika anda log keluar sekarang. Log keluar juga?`)) return { ok: true, stay: true };
     const r = await cloud.logout(); if (r.ok && !r.stay) { $("#cPass").value = ""; msg("Anda telah log keluar. Data masih ada dalam peranti ini."); } return r; });
   $("#pSave").onclick = (e) => busy(e.currentTarget, async () => {
     const r = await cloud.changePassword($("#pOld").value, $("#pNew").value);
@@ -2675,7 +2676,8 @@ function initCloudUi() {
     onStatus: onCloudStatus,
     onUsage: renderStorage,
     onEvidence: (ch) => evApplyRemote(ch),
-    onReady: () => { evFlush(); filesFlush(); classroomReady(); },
+    onGames: gamesRemote,
+    onReady: () => { evFlush(); filesFlush(); classroomReady(); gameFlush(); },
     onWipe: () => { evClear().then(loadEv); filesClear(); classroomWipe(); gameWipe(); drive.disconnect(); },
   });
 }

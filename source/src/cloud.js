@@ -7,6 +7,7 @@
 //   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
 //   users/{uid}/evm/{id}  -> evidence photo details { item, sub, date, rph, cap, w, h, u, del? }
 //   users/{uid}/evi/{id}  -> the photo itself { d: JPEG data URL } (read only when a device lacks it)
+//   users/{uid}/rphf/{id} + rphc/{id}_{n} -> own files, and saved games (kind "game"), in pieces
 //   users/{uid}/usage/files -> { n: bytes used by evi + rphc + stp, k, id: last item changed, e: email, u }
 import { initializeApp } from "firebase/app";
 import {
@@ -14,7 +15,7 @@ import {
   createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut,
 } from "firebase/auth";
 import {
-  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, collectionGroup, runTransaction, query, orderBy, documentId, startAfter, limit,
+  initializeFirestore, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, writeBatch, getDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, collectionGroup, runTransaction, query, orderBy, documentId, startAfter, limit, where,
 } from "firebase/firestore";
 import CONFIG from "./firebase-config.js";
 
@@ -169,6 +170,10 @@ function start(u) {
     if (s.exists()) setUsage(s.data().n);
     else if (!s.metadata.fromCache) ensureUsage().catch((e) => console.warn("usage", e));
   }, (e) => console.warn("usage", e)));
+  // includeMetadataChanges: also tells when an empty list really is empty (answer from the server, not the cache).
+  if (opts.onGames) unsubs.push(onSnapshot(query(collection(db, base, "rphf"), where("kind", "==", "game")), { includeMetadataChanges: true }, (s) => {
+    if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) opts.onGames(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, (e) => console.warn("games", e)));
   if (opts.onEvidence) unsubs.push(onSnapshot(collection(db, base, "evm"), (s) => opts.onEvidence(s.docChanges().filter((c) => !s.metadata.hasPendingWrites || c.type === "removed").map((c) => ({ type: c.type, id: c.doc.id, data: c.doc.data() }))), onErr));
 }
 
@@ -496,25 +501,31 @@ export async function blobDel(col, id) { if (!evReady()) throw new Error("offlin
 const PIECE = 700 * 1024;
 function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
-export async function fileUpload(id, meta, bytes) {
+export const fileUpload = (id, meta, bytes) => textUpload(id, meta, b64(bytes));
+// s must be plain ASCII. Uploading the same id again replaces it.
+export async function textUpload(id, meta, s) {
   if (!evReady()) throw new Error("offline");
-  const base = `users/${user.uid}`, s = b64(bytes), n = Math.ceil(s.length / PIECE) || 1;
+  const base = `users/${user.uid}`, n = Math.ceil(s.length / PIECE) || 1;
   // Check the whole file first, so that a file that does not fit leaves no pieces behind.
   await ensureUsage();
-  if (!isAdmin() && !(await getDoc(doc(db, base, "rphc", `${id}_0`))).exists() && (usage || 0) + s.length > QUOTA) throw quotaError();
+  const was = (await getDoc(doc(db, base, "rphf", id))).data();
+  if (!isAdmin() && was?.len && s.length > was.len && (usage || 0) + s.length - was.len > QUOTA) throw quotaError();
+  if (!isAdmin() && !was?.len && !(await getDoc(doc(db, base, "rphc", `${id}_0`))).exists() && (usage || 0) + s.length > QUOTA) throw quotaError();
   for (let i = 0; i < n; i++) await blobWrite("rphc", `${id}_${i}`, { d: s.slice(i * PIECE, (i + 1) * PIECE) });
   reserved.delete(id);
-  await setDoc(doc(db, base, "rphf", id), { ...meta, n, u: Date.now() });
+  await setDoc(doc(db, base, "rphf", id), { ...meta, n, len: s.length, u: Date.now() });
+  for (let i = (was?.n || 0) - 1; i >= n; i--) await blobWrite("rphc", `${id}_${i}`, null); // it was longer before
 }
-export async function fileDownload(id) {
+export async function fileDownload(id) { const r = await textDownload(id); return r && { meta: r.meta, bytes: unb64(r.text) }; }
+export async function textDownload(id) {
   if (!evReady()) return null;
   const base = `users/${user.uid}`;
   const m = await getDoc(doc(db, base, "rphf", id));
   if (!m.exists()) return null;
-  const { n, ...meta } = m.data();
+  const { n, len, ...meta } = m.data();
   let s = "";
   for (let i = 0; i < n; i++) { const c = await getDoc(doc(db, base, "rphc", `${id}_${i}`)); if (!c.exists()) return null; s += c.data().d; }
-  return { meta, bytes: unb64(s) };
+  return { meta, text: s };
 }
 export async function fileDelete(id) {
   if (!evReady()) throw new Error("offline");
