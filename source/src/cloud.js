@@ -7,7 +7,7 @@
 //   users/{uid}/rph/{id}  -> { j: JSON string of one RPH, u: millis, del?: true }
 //   users/{uid}/evm/{id}  -> evidence photo details { item, sub, date, rph, cap, w, h, u, del? }
 //   users/{uid}/evi/{id}  -> the photo itself { d: JPEG data URL } (read only when a device lacks it)
-//   users/{uid}/rphf/{id} + rphc/{id}_{n} -> own files, and saved games (kind "game"), in pieces
+//   users/{uid}/rphf/{id} + rphc/{id}_{n} -> own files, and saved games/video projects (kind "game"/"video"), in pieces
 //   users/{uid}/usage/files -> { n: bytes used by evi + rphc + stp, k, id: last item changed, e: email, u }
 import { initializeApp } from "firebase/app";
 import {
@@ -171,9 +171,9 @@ function start(u) {
     else if (!s.metadata.fromCache) ensureUsage().catch((e) => console.warn("usage", e));
   }, (e) => console.warn("usage", e)));
   // includeMetadataChanges: also tells when an empty list really is empty (answer from the server, not the cache).
-  if (opts.onGames) unsubs.push(onSnapshot(query(collection(db, base, "rphf"), where("kind", "==", "game")), { includeMetadataChanges: true }, (s) => {
-    if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) opts.onGames(s.docs.map((d) => ({ id: d.id, ...d.data() })));
-  }, (e) => console.warn("games", e)));
+  if (opts.onSaved) unsubs.push(onSnapshot(query(collection(db, base, "rphf"), where("kind", "in", ["game", "video"])), { includeMetadataChanges: true }, (s) => {
+    if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) opts.onSaved(s.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, (e) => console.warn("saved", e)));
   if (opts.onEvidence) unsubs.push(onSnapshot(collection(db, base, "evm"), (s) => opts.onEvidence(s.docChanges().filter((c) => !s.metadata.hasPendingWrites || c.type === "removed").map((c) => ({ type: c.type, id: c.doc.id, data: c.doc.data() }))), onErr));
 }
 

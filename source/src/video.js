@@ -2,6 +2,7 @@
 // (3) choose an animation style and build a prompt so Claude makes an animated HTML video synced to the MP3.
 import DSKP from "./dskp.json";
 import { addDict } from "./i18n.js";
+import { videos, dates, newId } from "./saved-store.js";
 
 const KEY = "rph_video";
 const $ = (s, r = document) => r.querySelector(s);
@@ -85,12 +86,18 @@ const DICT = {
   "Tempoh audio sebenar (pilihan)": "Actual audio length (optional)", "Gaya animasi": "Animation style",
   "Nisbah skrin": "Aspect ratio", "Watak utama (pilihan)": "Main character (optional)", "Sari kata di skrin": "On-screen subtitles",
   "Salin prompt video": "Copy video prompt", "versi ringkas": "simplified", "Mula semula": "Start over",
+  "💾 Simpan": "💾 Save", "Video saya": "My videos", "▶ Tonton": "▶ Watch", "Buka": "Open", "Padam": "Delete", "Padam?": "Delete?", "Belum ada video disimpan.": "No videos saved yet.",
+  "Pautan video siap (pilihan)": "Link to the finished video (optional)", "Tampal pautan Artifact Claude atau Google Drive supaya video boleh ditonton dari senarai Video saya di semua peranti.": "Paste the Claude Artifact or Google Drive link, so the video can be watched from My videos on any device.",
+  "Setiap projek video disenaraikan di sini, di laptop dan telefon yang log masuk akaun yang sama: maklumat, skrip, gaya dan gambar. Fail MP4 tidak disimpan di sini; simpan di Google Drive dan tampal pautannya.": "Every video project is listed here, on any laptop or phone signed in to the same account: details, script, style and pictures. The MP4 file is not kept here; put it in Google Drive and paste its link.",
+  "Video disimpan dalam Video saya.": "Video saved in My videos.", "Video disimpan dalam peranti ini sahaja kerana ruang simpanan akaun penuh. Padam beberapa gambar, fail atau game lama dahulu.": "Video saved on this device only because your account storage is full. Delete some old photos, files or games first.",
+  "Memuatkan video…": "Loading video…", "Video ini tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.": "This video could not be loaded. Check your internet connection and try again.",
+  "Pautan mesti bermula dengan https://": "The link must start with https://", "Isi Topik dahulu sebelum menyimpan.": "Fill in the Topic before saving.",
 };
 addDict(DICT);
 
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (o) => localStorage.setItem(KEY, JSON.stringify({ ...S(), ...o }));
-const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_buku", "vd_purpose", "vd_voice", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub"];
+const FIELDS = ["vd_mp", "vd_tahun", "vd_topik", "vd_sksp", "vd_obj", "vd_lang", "vd_len", "vd_lenC", "vd_buku", "vd_purpose", "vd_voice", "vd_extra", "vd_script", "vd_dur", "vd_ratio", "vd_char", "vd_sub", "vd_url"];
 
 // Video length: preset seconds or typed ("50", "50 saat", "1:20", "2 minit", "1.5 min").
 export function parseLen(t) {
@@ -107,7 +114,7 @@ const lenSecs = (f) => (f.vd_len === "custom" ? parseLen(f.vd_lenC) : Number(f.v
 const REFKEY = "rph_video_refs";
 const ROLES = [["watak", "Watak"], ["gaya", "Gaya & warna"], ["latar", "Latar / tempat"], ["objek", "Objek / prop"]];
 const refs = () => { try { return JSON.parse(localStorage.getItem(REFKEY) || "[]"); } catch { return []; } };
-const saveRefs = (a) => { try { localStorage.setItem(REFKEY, JSON.stringify(a)); return true; } catch { return false; } };
+const saveRefs = (a) => { try { localStorage.setItem(REFKEY, JSON.stringify(a)); save({ chg: 1 }); return true; } catch { return false; } };
 function shrink(file, max = 640) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -170,7 +177,7 @@ function initBuku() {
     try { localStorage.setItem(BKEY, JSON.stringify(a)); } catch { setMsg("#vd_msg1", "Ruang storan penuh. Buang satu gambar dahulu.", "err"); }
     inp.value = ""; renderBuku();
   };
-  $("#vd_bukuImgs").addEventListener("click", (e) => { if (!e.target.closest("[data-del]")) return; const a = bpages(); a.splice(+e.target.closest(".vd-rf").dataset.i, 1); localStorage.setItem(BKEY, JSON.stringify(a)); renderBuku(); });
+  $("#vd_bukuImgs").addEventListener("click", (e) => { if (!e.target.closest("[data-del]")) return; const a = bpages(); a.splice(+e.target.closest(".vd-rf").dataset.i, 1); localStorage.setItem(BKEY, JSON.stringify(a)); save({ chg: 1 }); renderBuku(); });
   renderBuku();
 }
 function bukuPrompt(f) {
@@ -450,9 +457,44 @@ function initPicker() {
   };
 }
 
-function persist() { const f = readForm(); delete f.vd_style; save(f); }
+function persist() { const f = readForm(); delete f.vd_style; save({ ...f, chg: 1 }); }
 
-export function renderVideo() { renderStyles(); renderScenes(); window.dispatchEvent(new Event("resize")); }
+// ---------- "Video saya": each project (form, script, style, pictures) in the teacher's account ----------
+// rph_video also holds vid = id of the project on screen, vt = its topic once it has a script, chg = changed since saved.
+const link = (u) => (/^https:\/\/[^\s"'<>]+$/i.test(String(u || "").trim()) ? u.trim() : "");
+async function simpan() {
+  const st = S(), f = readForm(); if (!f.vd_topik?.trim()) return null;
+  // Another topic typed over a project that already has a script is a new video: keep the old one.
+  let id = st.vid;
+  if (!id || (st.vt && st.vt !== f.vd_topik.trim())) {
+    if (id) { f.vd_url = $("#vd_url").value = ""; save({ vd_url: "" }); } // that link is the old video's
+    id = newId();
+  }
+  const sty = STYLES.find((s) => s.id === f.vd_style);
+  save({ vid: id, vt: f.vd_script.trim() ? f.vd_topik.trim() : "", chg: 0 });
+  const r = await videos.save({ id, at: Date.now(), title: f.vd_topik.trim(), sub: [f.vd_mp, f.vd_tahun, sty?.n].filter(Boolean).join(" · "), url: link(f.vd_url), f, refs: refs(), buku: bpages() });
+  renderList();
+  return r;
+}
+const auto = () => { simpan().catch((e) => console.warn("video", e)); };
+let w0 = false;
+async function renderList() {
+  const box = $("#vd_list"); if (!box) return;
+  let a = []; try { a = (await videos.all()).sort((x, y) => y.at - x.at); } catch {}
+  // The project on screen was changed on another device: show that version, unless there are changes here too.
+  const cur = a.find((x) => x.id === S().vid);
+  if (cur?.need && !S().chg && !w0) { w0 = true; videos.load(cur.id).then((g) => { if (g && S().vid === g.id && !S().chg) fill(g); }).finally(() => setTimeout(() => { w0 = false; }, 3000)); }
+  const w = videos.waiting(); $("#vd_go").hidden = !a.length; $("#vd_cnt").textContent = `(${a.length})`;
+  box.innerHTML = a.length ? a.map((g) => `<div class="gm-s" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.sub || "")}</small>${dates(g)}${w[g.id] ? `<small>⏳ Belum sampai ke akaun</small>` : ""}<span>${link(g.url) ? `<a class="btnlike" href="${esc(link(g.url))}" target="_blank" rel="noopener noreferrer">▶ Tonton</a>` : ""}<button type="button" data-act="buka">Buka</button><button type="button" class="pink" data-act="padam">Padam</button></span></div>`).join("") : `<p class="note">Belum ada video disimpan.</p>`;
+}
+
+export function renderVideo() { renderStyles(); renderScenes(); renderList(); if (S().vd_topik?.trim() && !S().vid) auto(); // the project from before there was a list
+  window.dispatchEvent(new Event("resize")); }
+
+let wipe = null, fill = null;
+// Before logging out: the last changes go to the account, then the device is emptied.
+export async function videoReady() { if (S().chg) await simpan().catch(() => {}); await videos.flush(); }
+export function videoWipe() { wipe?.(); videos.clear().then(renderList).catch(() => {}); }
 
 export function initVideo() {
   const v = $("#v-video"); if (!v) return;
@@ -490,6 +532,7 @@ export function initVideo() {
     const f = readForm();
     if (f.vd_len === "custom" && !parseLen(f.vd_lenC)) { setMsg("#vd_msg1", "Taip tempoh video, contohnya 50 saat, 1:20 atau 2 minit.", "err"); $("#vd_lenC").focus(); return; }
     if (!f.vd_topik.trim()) { setMsg("#vd_msg1", "Isi sekurang-kurangnya Topik.", "err"); $("#vd_topik").focus(); return; }
+    auto();
     copy(scriptPrompt(f), "#vd_msg1", `Prompt skrip disalin. Buka chat baharu di claude.ai, ${bpages().length ? `lampirkan ${bpages().length} gambar halaman buku teks, ` : ""}tampal dan hantar. Kemudian salin keseluruhan jawapan dan tampal di Langkah 2.`);
   };
   $("#vd_parse").onclick = () => { renderScenes(); setMsg("#vd_msg2", $("#vd_scenes .vd-sc") ? "" : "Tampal skrip dahulu.", "err"); };
@@ -497,12 +540,13 @@ export function initVideo() {
     const f = readForm(); if (!f.vd_script.trim()) { setMsg("#vd_msg2", "Tampal skrip dahulu.", "err"); return; }
     copy(parseScript(f.vd_script, f.vd_lang === "en").elText, "#vd_msg2", "Teks narasi disalin. Tampal di ElevenLabs (Text to Speech), pilih suara, jana dan muat turun MP3.");
   };
-  $("#vd_styles").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (!b) return; save({ vd_style: b.dataset.st }); renderStyles(); });
+  $("#vd_styles").addEventListener("click", (e) => { const b = e.target.closest("[data-st]"); if (!b) return; save({ vd_style: b.dataset.st, chg: 1 }); renderStyles(); });
   $("#vd_copy2").onclick = () => {
     const f = readForm();
     if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
     const p = parseScript(f.vd_script, f.vd_lang === "en");
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
+    auto();
     copy(mp4Prompt(f, p), "#vd_msg3", `Prompt video MP4 disalin. Buka chat baharu di claude.ai, lampirkan ${refs().length ? `${refs().length} gambar rujukan (ikut urutan) dan ` : ""}fail MP3 ElevenLabs, tampal dan hantar. Claude akan memberikan fail MP4 untuk dimuat turun.`);
   };
   $("#vd_copyArt").onclick = () => {
@@ -510,10 +554,15 @@ export function initVideo() {
     if (!f.vd_script.trim()) { setMsg("#vd_msg3", "Tampal skrip di Langkah 2 dahulu.", "err"); return; }
     const p = parseScript(f.vd_script, f.vd_lang === "en");
     if (!p.scenes.length) { setMsg("#vd_msg3", "Tiada babak dikesan dalam skrip.", "err"); return; }
+    auto();
     copy(videoPrompt(f, p), "#vd_msg3", `Prompt Artifact disalin. Buka chat baharu di claude.ai, ${refs().length ? `lampirkan ${refs().length} gambar rujukan (ikut urutan), ` : ""}tampal dan hantar. Jangan lampirkan MP3 di sini. Dalam Artifact, tekan 🎵 Pilih audio MP3 kemudian Main.`);
   };
   // Clear everything in Video Animasi (all 3 steps, pictures, DSKP picker, chosen style). Two taps to confirm.
   const clearAll = () => {
+    if (S().chg && S().vid) auto(); // the finished project stays in "Video saya" with its last changes
+    blank();
+  };
+  const blank = () => {
     [KEY, BKEY, REFKEY].forEach((k) => localStorage.removeItem(k));
     for (const id of FIELDS) { const el = $("#" + id); if (!el) continue;
       if (el.tagName === "SELECT") { const d = [...el.options].findIndex((o) => o.defaultSelected); el.selectedIndex = d >= 0 ? d : 0; } else el.value = ""; }
@@ -522,6 +571,42 @@ export function initVideo() {
     ["#vd_msg1", "#vd_msg2", "#vd_msg3"].forEach((x) => setMsg(x, ""));
     v.querySelectorAll("details:not(#vd_guide)").forEach((d) => (d.open = false));
     renderBuku(); renderRefs(); renderVideo(); lenC();
+  };
+  wipe = blank;
+  videos.onChange(renderList);
+  $("#vd_go").onclick = () => $("#vd_mine").scrollIntoView({ behavior: "smooth", block: "start" });
+  v.addEventListener("change", (e) => {
+    if (e.target.id === "vd_url") { const bad = e.target.value.trim() && !link(e.target.value); setMsg("#vd_msg4", bad ? "Pautan mesti bermula dengan https://" : "", "err"); if (!bad) auto(); }
+    if (e.target.id === "vd_script" && e.target.value.trim()) auto();
+  });
+  $("#vd_save").onclick = async () => {
+    try {
+      const r = await simpan();
+      if (!r) setMsg("#vd_msg4", "Isi Topik dahulu sebelum menyimpan.", "err");
+      else if (r.full) setMsg("#vd_msg4", "Video disimpan dalam peranti ini sahaja kerana ruang simpanan akaun penuh. Padam beberapa gambar, fail atau game lama dahulu.", "err");
+      else setMsg("#vd_msg4", "Video disimpan dalam Video saya.");
+    } catch { setMsg("#vd_msg4", "Ruang storan penuh. Buang satu gambar dahulu.", "err"); }
+  };
+  fill = (g) => {
+    blank();
+    const f = g.f || {}, ok = saveRefs(g.refs || []);
+    try { localStorage.setItem(BKEY, JSON.stringify(g.buku || [])); } catch { setMsg("#vd_msgL", "Ruang storan penuh. Buang satu gambar dahulu.", "err"); }
+    if (!ok) setMsg("#vd_msgL", "Ruang storan penuh. Buang satu gambar dahulu.", "err");
+    save({ ...f, vid: g.id, vt: f.vd_script?.trim() ? g.title : "", chg: 0 });
+    for (const id of FIELDS) { const e = $("#" + id); if (e && f[id] != null) e.value = f[id]; }
+    renderBuku(); renderRefs(); renderVideo(); lenC();
+  };
+  $("#vd_list").onclick = async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const id = b.closest("[data-id]").dataset.id;
+    if (b.dataset.act === "buka") {
+      setMsg("#vd_msgL", "Memuatkan video…");
+      if (S().chg && S().vid) await simpan().catch(() => {});
+      const g = await videos.load(id);
+      if (!g) { setMsg("#vd_msgL", "Video ini tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.", "err"); return renderList(); }
+      setMsg("#vd_msgL", ""); fill(g); v.querySelector("h3.vd-h").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Padam"; }, 3000); }
+    else { await videos.drop(id); if (S().vid === id) { blank(); } renderList(); }
   };
   v.querySelectorAll("[data-vdclear]").forEach((btn) => {
     const label = btn.textContent;

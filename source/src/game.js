@@ -11,12 +11,12 @@ import { THUMB } from "./game-bg.js";
 import PLAYER from "./game-player.html";
 import { KKEY } from "./classroom.js";
 import { addDict, uiLang } from "./i18n.js";
-import { run, put, all, gameSave, gameDrop, gameGet, gamesClear, waiting, onGames } from "./game-store.js";
+import { games, dates, newId as rid } from "./saved-store.js";
+const { run, put, all } = games;
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s(\-/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
-const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const KEY = "rph_game", MAIN = "rph_game_main"; // form draft; scoreboard settings kept by the player
 const FIELDS = ["gm_mp", "gm_tahun", "gm_topik", "gm_sksp", "gm_lang", "gm_lvl", "gm_extra"];
 // [id, icon, name, description, content it needs from the AI answer]
@@ -46,7 +46,7 @@ addDict({
   "▶ Main sekarang": "▶ Play now", "💾 Simpan": "💾 Save", "⬇ Muat turun untuk guna tanpa internet": "⬇ Download to use offline",
   "Tajuk game": "Game title", "Nama murid untuk roda (pilihan)": "Pupil names for the wheel (optional)", "Tiada, isi kemudian": "None, fill in later",
   "Kad padanan": "Matching cards", "Soalan kad gambar": "Picture card questions", "+ Tambah pasangan": "+ Add a pair", "+ Tambah soalan": "+ Add a question",
-  "Game saya": "My games", "Dibina": "Created", "Dikemas kini": "Updated", "Main": "Play", "Buka": "Open", "Padam": "Delete", "Padam?": "Delete?", "Belum ada game disimpan.": "No saved games yet.",
+  "Game saya": "My games", "Main": "Play", "Buka": "Open", "Padam": "Delete", "Padam?": "Delete?", "Belum ada game disimpan.": "No saved games yet.",
   "Murid memadankan kad di atas dengan pasangannya di bawah.": "Pupils match each card on top with its partner below.", "Soalan dipaparkan dan murid memilih satu daripada empat kad.": "A question is shown and pupils pick one of four cards.",
   "Roda memilih kumpulan atau murid, kemudian soalan dibuka.": "The wheel picks a group or a pupil, then a question opens.", "Padankan": "Match", "Pilih kad gambar": "Pick a picture card", "Roda berputar": "Spinning wheel",
   "Prompt disalin. Tampal dalam chat baharu di Claude, ChatGPT atau Gemini, kemudian salin keseluruhan jawapannya.": "Prompt copied. Paste it in a new chat in Claude, ChatGPT or Gemini, then copy the whole answer.",
@@ -54,7 +54,7 @@ addDict({
   "Semak gambar": "Check the pictures", "Pastikan setiap gambar sepadan dengan namanya. Jika tertukar, tekan dua gambar untuk menukar tempatnya.": "Make sure each picture matches its name. If two are mixed up, tap both to swap them.", "Potongan tidak kena? Ubah bilangan petak:": "Cut in the wrong place? Change the grid:", "Lajur": "Columns", "Baris": "Rows", "Masukkan ke kad": "Put on the cards",
   "Tekan gambar kecil untuk menukar emoji atau memuat naik gambar sendiri. Semak fakta dan jawapan sebelum bermain di kelas.": "Tap a small picture to change the emoji or upload your own. Check the facts and answers before playing in class.",
   "Bulatan hijau menandakan jawapan yang betul.": "The green circle marks the correct answer.", "Masukkan ke borang": "Fill the form",
-  "Game disimpan dalam Game saya.": "Game saved in My games.", "Game disimpan dalam peranti ini sahaja kerana ruang simpanan akaun penuh. Padam beberapa gambar, fail atau game lama dahulu.": "Game saved on this device only because your account storage is full. Delete some old photos, files or games first.", "⏳ Belum sampai ke akaun": "⏳ Not in your account yet", "Memuatkan game…": "Loading game…", "Game ini tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.": "This game could not be loaded. Check your internet connection and try again.", "Game dimuat turun. Buka fail itu dalam Chrome atau Edge.": "Game downloaded. Open the file in Chrome or Edge.",
+  "Game disimpan dalam Game saya.": "Game saved in My games.", "Game disimpan dalam peranti ini sahaja kerana ruang simpanan akaun penuh. Padam beberapa gambar, fail atau game lama dahulu.": "Game saved on this device only because your account storage is full. Delete some old photos, files or games first.", "Memuatkan game…": "Loading game…", "Game ini tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.": "This game could not be loaded. Check your internet connection and try again.", "Game dimuat turun. Buka fail itu dalam Chrome atau Edge.": "Game downloaded. Open the file in Chrome or Edge.",
   "Semua game yang anda buat disenaraikan di sini, di laptop dan telefon yang log masuk akaun yang sama. Game daripada peranti lain perlukan internet kali pertama dibuka.": "Every game you make is listed here, on any laptop or phone signed in to the same account. Games from another device need internet the first time you open them.",
   "Isi sekurang-kurangnya Topik.": "Fill in at least the Topic.", "Pilih sekurang-kurangnya satu jenis game.": "Pick at least one game type.",
   "Kotak misteri": "Mystery boxes", "Pilih kotak bernombor: soalan, bonus atau hilang giliran.": "Pick a numbered box: a question, a bonus or a lost turn.", "Asingkan kumpulan": "Sort into groups", "Murid memasukkan setiap kad ke dalam kumpulan yang betul.": "Pupils put each card in the right group.",
@@ -71,7 +71,7 @@ addDict({
 });
 
 // ---------- saved games + current draft: IndexedDB (pictures would fill localStorage, which holds the RPH) ----------
-// (see game-store.js, which also keeps them in the teacher's account)
+// (see saved-store.js, which also keeps them in the teacher's account)
 
 const say = (ms, en) => (uiLang() === "en" ? en : ms);
 const S = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
@@ -280,7 +280,7 @@ const classNames = () => { const id = $("#gm_kelas").value; if (!id) return []; 
 const withModes = () => ({ ...D, modes: modes(), theme: themeOf() });
 async function simpan() {
   D.gid ||= rid();
-  const { gid, ...g } = withModes(), r = await gameSave({ ...g, id: gid, at: Date.now() });
+  const { gid, ...g } = withModes(), r = await games.save({ ...g, id: gid, at: Date.now() });
   keep(); dirty = false; renderSaved();
   return r;
 }
@@ -298,14 +298,10 @@ function shrink(file) {
   });
 }
 
-// A game's id starts with the time it was made (see rid); at = when it was last saved.
-const madeAt = (g) => { const t = parseInt(g.id.slice(0, 8), 36); return g.id.length === 13 && t > 1.7e12 && t <= g.at ? t : g.at; };
-const when = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
-const dates = (g) => { const m = madeAt(g); return `<small class="gm-dt">🗓️ <i>Dibina</i> ${when(m)}${g.at - m > 60000 ? ` · <i>Dikemas kini</i> ${when(g.at)}` : ""}</small>`; };
 async function renderSaved() {
   const box = $("#gm_list"); if (!box) return;
   let a = []; try { a = (await all()).filter((x) => x.id !== "draf").sort((x, y) => y.at - x.at); } catch {}
-  const w = waiting(); $("#gm_go").hidden = !a.length; $("#gm_cnt").textContent = `(${a.length})`;
+  const w = games.waiting(); $("#gm_go").hidden = !a.length; $("#gm_cnt").textContent = `(${a.length})`;
   box.innerHTML = a.length ? a.map((g) => `<div class="gm-s" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.sub || "")}</small>${dates(g)}${w[g.id] ? `<small>⏳ Belum sampai ke akaun</small>` : ""}<span><button type="button" class="primary" data-act="main">Main</button><button type="button" data-act="buka">Buka</button><button type="button" class="pink" data-act="padam">Padam</button></span></div>`).join("") : `<p class="note">Belum ada game disimpan.</p>`;
 }
 
@@ -362,16 +358,17 @@ async function ulang() {
   renderGame(); setMsg("#gm_msg0", "Semua sudah dikosongkan. Game yang disimpan dalam Game saya masih ada.");
 }
 export function renderGame() { loadGB(); renderModes(); renderMasa(); renderEd(); renderSaved(); }
-export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await gamesClear(); } catch {} renderGame(); }
+export async function gameWipe() { D = null; closePlayer(); try { localStorage.removeItem(KEY); localStorage.removeItem(MAIN); } catch {} for (const id of FIELDS) { const e = $("#" + id); if (e) e.tagName === "SELECT" ? (e.selectedIndex = 0) : (e.value = ""); } $("#gm_ans").value = ""; try { await games.clear(); } catch {} renderGame(); }
 
 export function initGame() {
   const v = $("#v-game"); if (!v) return;
   const st = S(); for (const id of FIELDS) if (st[id] != null) $("#" + id).value = st[id];
   if (!$("#gm_lvl").value) $("#gm_lvl").value = "Sederhana";
   initPicker(); renderGame();
-  onGames(renderSaved);
+  games.onChange(renderSaved);
   $("#gm_go").onclick = () => $("#gm_mine").scrollIntoView({ behavior: "smooth", block: "start" });
-  all().then((a) => { const d = a.find((x) => x.id === "draf"); if (d && !D) { D = d; renderEd(); } }).catch(() => {});
+  all().then((a) => { const d = a.find((x) => x.id === "draf"); if (d && !D) { D = d; renderEd(); if (!d.gid) simpan().catch(() => {}); } }) // a game made before games were saved by themselves
+    .catch(() => {});
   v.addEventListener("input", (e) => {
     const x = e.target, ds = x.dataset;
     if (FIELDS.includes(x.id)) return save(readForm());
@@ -461,13 +458,13 @@ export function initGame() {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = b.closest("[data-id]").dataset.id; let g = null;
     if (b.dataset.act !== "padam") {
-      setMsg("#gm_msgL", "Memuatkan game…"); g = await gameGet(id);
+      setMsg("#gm_msgL", "Memuatkan game…"); g = await games.load(id);
       if (!g) { setMsg("#gm_msgL", "Game ini tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi.", "err"); return renderSaved(); }
       setMsg("#gm_msgL", "");
     }
     if (b.dataset.act === "main") { const n = classNames(); play(toPlayer(g, n.length ? { names: n } : {})); }
     else if (b.dataset.act === "buka") { D = { ...g, gid: id }; if (g.modes) save({ modes: g.modes }); if (g.theme) save({ theme: g.theme }); keep(); dirty = false; renderModes(); renderMasa(); renderEd(); $("#gm_step4").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Padam?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Padam"; }, 3000); }
-    else { await gameDrop(id); if (D?.gid === id) delete D.gid; renderSaved(); }
+    else { await games.drop(id); if (D?.gid === id) delete D.gid; renderSaved(); }
   };
 }
