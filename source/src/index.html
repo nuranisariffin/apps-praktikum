@@ -192,7 +192,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gm h4{margin:18px 0 8px;font-size:16px}.gm-ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .gm-m{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:12px 14px;background:#fff;color:inherit;border:2.5px solid #cfdcc4;border-radius:16px;box-shadow:none}.gm-m i{font-style:normal;font-size:30px;line-height:1.1}.gm-ms{align-items:stretch}.gm-m small{font-weight:500;color:var(--muted);font-size:13px;line-height:1.35}
 .gm-mp{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.gm-mp button{min-height:44px;padding:6px 14px;font-size:14px;background:#fff;color:inherit;border:2px solid #cfdcc4;box-shadow:none}.gm-mp button[aria-pressed=true]{border-color:var(--g);background:#eaf5e4;box-shadow:0 0 0 3px rgba(47,107,79,.25)}
-.gm-md{margin:0 0 6px}.gm-md summary{cursor:pointer;font-weight:700;padding:8px 0}.gm-ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.gm-ml label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:6px 12px;background:#f7faf5;border:2px solid #dbe6d2;border-radius:14px}.gm-ml b{flex:1;min-width:0;font-size:14px}.gm-ml input{flex:none;width:76px;margin:0;text-align:center}.gm-ml small{color:var(--muted)}
+#gm_list{max-height:max(300px,62vh);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#8fb59d transparent;padding-right:6px}.gm-md{margin:0 0 6px}.gm-md summary{cursor:pointer;font-weight:700;padding:8px 0}.gm-ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.gm-ml label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:6px 12px;background:#f7faf5;border:2px solid #dbe6d2;border-radius:14px}.gm-ml b{flex:1;min-width:0;font-size:14px}.gm-ml input{flex:none;width:76px;margin:0;text-align:center}.gm-ml small{color:var(--muted)}
 .gm-m[aria-pressed=true]{border-color:var(--g);background:#eaf5e4;box-shadow:0 0 0 3px rgba(47,107,79,.25)}.gm-m[aria-pressed=true]::after{content:"✓";position:absolute;top:10px;right:12px;font-weight:800;color:var(--g)}
 .gm-row{display:flex;align-items:center;gap:8px;margin:6px 0}.gm-row>input{flex:1;min-width:0}.gm-row>b{flex:none}.gm-c{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.gm-c input{flex:1;min-width:0;width:100%;margin:0}
 .gm-p{flex:none;width:46px;height:46px;min-height:0;padding:0;font-size:24px;line-height:1;background:#fff;color:inherit;border:2px solid #cfdcc4;border-radius:12px;box-shadow:none;display:grid;place-items:center}.gm-p img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1028,7 +1028,7 @@ table.tt{border-collapse:separate;border-spacing:4px;width:100%;min-width:640px;
 
       <h3 class="vd-h" id="gm_mine" style="scroll-margin-top:90px">Game saya</h3>
       <div id="gm_msgL" class="status"></div>
-      <div id="gm_list"></div>
+      <div id="gm_list" tabindex="0" role="region" aria-label="Game saya"></div>
       <p class="note">Semua game yang anda buat disenaraikan di sini, di laptop dan telefon yang log masuk akaun yang sama. Game daripada peranti lain perlukan internet kali pertama dibuka.</p>
       <dialog id="gm_col" class="gm-d gm-dw"><h3>Semak gambar</h3>
         <p class="note">Pastikan setiap gambar sepadan dengan namanya. Jika tertukar, tekan dua gambar untuk menukar tempatnya.</p>
