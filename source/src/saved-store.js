@@ -14,7 +14,7 @@ const pack = (g, v) => JSON.stringify({ v, ...content(g) }).replace(/[\u0080-\uf
 
 // An id starts with the time the item was made; at = when it was last saved.
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7).padEnd(5, "0");
-const madeAt = (g) => { const t = parseInt(g.id.slice(0, 8), 36); return g.id.length === 13 && t > 1.7e12 && t <= g.at ? t : g.at; };
+export const madeAt = (g) => { const t = parseInt(g.id.slice(0, 8), 36); return g.id.length === 13 && t > 1.7e12 && t <= g.at ? t : g.at; };
 const when = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
 export const dates = (g) => { const m = madeAt(g); return `<small class="gm-dt">🗓️ <i>Dibina</i> ${when(m)}${g.at - m > 60000 ? ` · <i>Dikemas kini</i> ${when(g.at)}` : ""}</small>`; };
 addDict({ "Dibina": "Created", "Dikemas kini": "Updated", "⏳ Belum sampai ke akaun": "⏳ Not in your account yet" });
@@ -30,7 +30,7 @@ function makeStore(dbName, PEND, kind) {
   const put = (o) => run("readwrite", (s) => s.put(o));
   const get = (id) => run("readonly", (s) => s.get(id));
   const all = async () => ((await run("readonly", (s) => s.getAll())) || []);
-  let changed = () => {};
+  const subs = [], changed = () => subs.forEach((f) => f());
   const mark = (id, what) => { const p = readPending(PEND); p[id] = what; writePending(PEND, p); };
   const pending = () => Object.keys(readPending(PEND)).length;
   const waiting = () => readPending(PEND);
@@ -98,7 +98,7 @@ function makeStore(dbName, PEND, kind) {
   }
   const stub = (r) => ({ id: r.id, title: r.title, sub: r.sub, at: r.at, url: r.url || "", far: true, need: r.v });
   const clear = () => { try { localStorage.removeItem(PEND); } catch {} return run("readwrite", (s) => s.clear()); };
-  return { run, put, all, save, drop, load, remote, flush, pending, waiting, clear, onChange: (fn) => { changed = fn; } };
+  return { run, put, all, save, drop, load, remote, flush, pending, waiting, clear, onChange: (fn) => { subs.push(fn); } };
 }
 export const games = makeStore("apps-praktikum-game", "rph_game_pending", "game");
 export const videos = makeStore("apps-praktikum-video", "rph_video_pending", "video");

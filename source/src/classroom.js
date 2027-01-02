@@ -3,6 +3,7 @@
 // Pupils' photos: kelas.js (IndexedDB + cloud users/{uid}/stp).
 import html2pdf from "html2pdf.js";
 import { uiLang } from "./i18n.js";
+import { logAct } from "./activity-log.js";
 import { feedbackDocx } from "./forms.js";
 import { squarePhoto, fitPhoto, photoAll, photoPut, photoDel, photoClear, photoFetch, photoFlush, photoPending } from "./kelas.js";
 
@@ -40,7 +41,7 @@ const loadTT = () => {
 };
 let DEF = null; // default timetable kept until first saved (so period keys stay the same)
 let TT = null, ttEditing = false, ttSel = null;
-const saveTT = () => { TT.u = Date.now(); saveJ(TKEY, TT); };
+const saveTT = (k = "tt") => { TT.u = Date.now(); if (saveJ(TKEY, TT) && k) logAct(k); };
 const PALETTE = [["#fde2b8", "#8a5a12"], ["#cfe8c9", "#2f6b4f"], ["#cde6f5", "#1f5f86"], ["#f7d0da", "#93324d"], ["#e3d7f5", "#5b3d8f"], ["#fff1a8", "#7a6400"], ["#d3efe8", "#1d6b5a"], ["#f9d9c4", "#8f4520"], ["#dde3ea", "#3b4a5a"], ["#e9f1c2", "#566b12"]];
 const liveCells = () => { const ks = new Set(TT.slots.filter((s) => !s.brk).map((s) => s.k)); return Object.entries(TT.cells).filter(([key]) => { const [d, k] = key.split("_"); return TT.days.includes(Number(d)) && ks.has(k); }).map(([, c]) => c); };
 function subjColors() {
@@ -223,7 +224,7 @@ async function uploadImg(file) {
     const img = await fitPhoto(blob);
     const u = await photoPut(IMG_ID, img);
     PH[IMG_ID] = { id: IMG_ID, img, u };
-    TT = loadTT(); TT.img = u; TT.home = "img"; saveTT();
+    TT = loadTT(); TT.img = u; TT.home = "img"; saveTT("ttimg");
     msg.textContent = en() ? "Saved ✓ It now shows on the Home page." : "Disimpan ✓ Kini dipaparkan di halaman Utama.";
   } catch (e) { console.error(e); msg.textContent = e.message || (en() ? "Could not read this file." : "Fail ini tidak dapat dibaca."); }
   if (location.hash === "#timetable") renderTT();
@@ -387,8 +388,8 @@ function initTT() {
   $("#ttImgUp").onclick = () => $("#ttImgIn").click();
   $("#ttImgCam").onclick = () => $("#ttImgCamIn").click();
   for (const id of ["#ttImgIn", "#ttImgCamIn"]) $(id).onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) uploadImg(f); };
-  $("#ttImgDel").onclick = async () => { TT = loadTT(); delete TT.img; delete TT.home; saveTT(); delete PH[IMG_ID]; await photoDel(IMG_ID); $("#ttImgMsg").textContent = ""; renderTT(); renderHomeTT(); };
-  $("#ttHomeOpt").onchange = (e) => { if (e.target.name === "tthome") { TT.home = e.target.value; saveTT(); renderHomeTT(); } };
+  $("#ttImgDel").onclick = async () => { TT = loadTT(); delete TT.img; delete TT.home; saveTT(null); delete PH[IMG_ID]; await photoDel(IMG_ID); $("#ttImgMsg").textContent = ""; renderTT(); renderHomeTT(); };
+  $("#ttHomeOpt").onchange = (e) => { if (e.target.name === "tthome") { TT.home = e.target.value; saveTT(null); renderHomeTT(); } };
   const home = $("#homeTT");
   home.addEventListener("click", (e) => {
     if (e.target.closest("[data-ttup]")) { $("#ttImgIn").click(); return; }
@@ -411,6 +412,8 @@ let KL = { classes: [] }, PH = {}, curId = null, quiz = false, edId = null, camF
 const asked = new Set();
 const saveKL = () => { KL.u = Date.now(); saveJ(KKEY, KL); };
 const cur = () => KL.classes.find((c) => c.id === curId);
+// history shows the class only, never a pupil's name
+const logKL = (k, n = 0, t = "") => { const c = cur(); if (c) logAct(k, c.id + (t && ":" + t), c.name + (t && " · " + t), n); };
 const SKIP = new Set(["bin", "binti", "bt", "b.", "a/l", "a/p", "al", "ap", "@"]);
 const initials = (n) => (n || "?").split(/\s+/).filter((w) => w && !SKIP.has(w.toLowerCase())).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const photoOf = (p) => (p.ph && PH[p.id] ? PH[p.id].img : null);
@@ -495,7 +498,7 @@ async function addFeedback(files) {
       const u = await photoPut(id, img);
       PH[id] = { id, img, u };
       KL = loadKL(); const p = cur()?.students.find((x) => x.id === pid);
-      if (p) { (p.fb ||= []).push({ id, u, d: today() }); saveKL(); ok++; }
+      if (p) { (p.fb ||= []).push({ id, u, d: today() }); saveKL(); ok++; logKL("borang", 1); }
     } catch (e) { console.error(e); msg.textContent = e.message || "Fail tidak dapat dibaca."; if (e.code === "app/quota") { full = e.message; break; } }
   }
   if (full) msg.textContent = full; else if (ok) msg.textContent = en() ? `${ok} saved ✓` : `${ok} disimpan ✓`;
@@ -555,6 +558,7 @@ function renderKL() {
   if (!c.students.length) $("#kl_addBox").open = true;
   wantPhotos(c.students);
 }
+export function openClassById(id) { const c = loadKL().classes.find((x) => x.id === id); if (c) { curId = c.id; quiz = false; go("classes"); } }
 export function openClassByName(name) {
   const n = name.trim().toLowerCase(), c = loadKL().classes.find((x) => x.name.trim().toLowerCase() === n);
   if (!c) return false;
@@ -580,7 +584,7 @@ async function setPhoto(pid, file) {
     const u = await photoPut(pid, img);
     PH[pid] = { id: pid, img, u };
     KL = loadKL(); const p2 = KL.classes.find((x) => x.id === curId)?.students.find((x) => x.id === pid);
-    if (p2) { p2.ph = u; saveKL(); }
+    if (p2) { p2.ph = u; saveKL(); logKL("gmurid", 1); }
   } catch (e) { console.error(e); alert(e.code === "app/quota" ? e.message : en() ? "Could not read this photo." : "Gambar ini tidak dapat dibaca."); }
   renderKL();
   if (edId === pid) openEd(pid);
@@ -591,7 +595,7 @@ function initKL() {
     const name = $("#kl_newName").value.trim(); if (!name) { $("#kl_newName").focus(); return; }
     KL = loadKL();
     const ex = KL.classes.find((c) => c.name.trim().toLowerCase() === name.toLowerCase());
-    if (ex) curId = ex.id; else { const c = { id: rid(), name, students: [] }; KL.classes.push(c); saveKL(); curId = c.id; }
+    if (ex) curId = ex.id; else { const c = { id: rid(), name, students: [] }; KL.classes.push(c); saveKL(); curId = c.id; logKL("kls"); }
     $("#kl_newName").value = ""; renderKL(); scrollTo({ top: 0 });
   };
   $("#kl_newName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#kl_add").click(); });
@@ -608,7 +612,7 @@ function initKL() {
     if (!names.length) { $("#kl_msg").textContent = en() ? "Type at least one name." : "Taip sekurang-kurangnya satu nama."; return; }
     let no = c.students.reduce((m, p) => Math.max(m, p.no || 0), 0);
     for (const n of names) c.students.push({ id: rid(), name: n, no: ++no, note: "", ph: 0 });
-    saveKL(); $("#kl_names").value = "";
+    saveKL(); logKL("murid", names.length); $("#kl_names").value = "";
     $("#kl_msg").textContent = en() ? `${names.length} pupil(s) added ✓` : `${names.length} murid ditambah ✓`;
     $("#kl_addBox").open = false;
     renderKL();
@@ -638,18 +642,19 @@ function initKL() {
   $("#kle_save").onclick = () => {
     KL = loadKL(); const p = cur()?.students.find((x) => x.id === edId); if (!p) return closeEd();
     p.name = $("#kle_name").value.trim() || p.name; p.no = Number($("#kle_no").value) || null; p.note = $("#kle_note").value.trim();
-    saveKL(); closeEd(); renderKL();
+    saveKL(); logKL("pmurid"); closeEd(); renderKL();
   };
   $("#kle_close").onclick = closeEd;
   $("#kle_madd").onclick = () => {
     const t = $("#kle_mt").value.trim() || (en() ? "Assessment" : "Pentaksiran"), m = Number($("#kle_mm").value), f = Number($("#kle_mf").value) || 100;
     if ($("#kle_mm").value === "" || m < 0) { $("#kle_mm").focus(); return; }
     editPupil((p) => (p.marks ||= []).push({ id: rid(), t, d: $("#kle_md").value || today(), m, f }));
+    logKL("markah", 1, t);
     $("#kle_mt").value = ""; $("#kle_mm").value = "";
   };
   $("#kle_mm").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#kle_madd").click(); });
   $("#kle_marks").addEventListener("click", (e) => { const b = e.target.closest("[data-mdel]"); if (b) editPupil((p) => (p.marks = (p.marks || []).filter((x) => x.id !== b.dataset.mdel))); });
-  $("#kle_tp").onchange = () => editPupil((p) => (p.tp = Number($("#kle_tp").value) || null));
+  $("#kle_tp").onchange = () => { editPupil((p) => (p.tp = Number($("#kle_tp").value) || null)); logKL("pmurid"); };
   $("#kle_fbUp").onclick = () => $("#kl_fbIn").click();
   $("#kle_fbCam").onclick = () => $("#kl_fbCamIn").click();
   for (const id of ["#kl_fbIn", "#kl_fbCamIn"]) $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) addFeedback(fs); };
@@ -670,7 +675,7 @@ function initKL() {
       (p.marks ||= []).push({ id: rid(), t, d, m: Number(inp.value), f }); n++;
     }
     if (!n) { $("#km_msg").textContent = en() ? "Enter at least one mark." : "Isi sekurang-kurangnya satu markah."; return; }
-    saveKL(); $("#km_t").value = ""; document.querySelectorAll("#km_list [data-km]").forEach((x) => (x.value = ""));
+    saveKL(); logKL("markah", n, t); $("#km_t").value = ""; document.querySelectorAll("#km_list [data-km]").forEach((x) => (x.value = ""));
     $("#km_msg").textContent = en() ? `Marks saved for ${n} pupils ✓` : `Markah ${n} murid disimpan ✓`;
     renderKL();
   };

@@ -43,7 +43,7 @@ export const cloudUser = () => user;
 
 function setStatus(state, msg = "") { statusCb({ state, msg, user }); }
 
-// opts: { histKey, kvKeys, mergeBy: {key: field}, onRemote(changedKeys), onStatus(s) }
+// opts: { histKey, kvKeys, mergeBy: {key: field}, union: {key: (cloud, local) => both}, onRemote(changedKeys), onStatus(s) }
 export function initCloud(o) {
   opts = o;
   statusCb = o.onStatus || statusCb;
@@ -192,6 +192,14 @@ function applyKv(snap) {
     const k = ch.doc.id, r = ch.doc.data();
     if (!opts.kvKeys.includes(k)) continue;
     const localU = m.kv[k] || 0;
+    if (opts.union?.[k] && lsGet(k) != null && r.v != null) {
+      // Both sides only ever add: keep everything, and send it back when the cloud lacks something.
+      const both = opts.union[k](r.v, lsGet(k));
+      lsSet(k, both);
+      m.sent[k] = r.u; m.kv[k] = both === r.v ? r.u : Math.max(Date.now(), r.u + 1);
+      if (both !== r.v) schedule();
+      continue;
+    }
     if (m.first && opts.mergeBy[k] && lsGet(k) != null && r.v != null) {
       // First sign-in: merge local and cloud lists instead of choosing one.
       const f = opts.mergeBy[k];

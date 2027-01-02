@@ -11,6 +11,7 @@ import { fileSave, fileDrop, fileGet, filesClear, flush as filesFlush, filesPend
 import { renderAsync as renderDocx } from "docx-preview";
 import { initEvidence, evList, evAdd, evUpdate, evRemove, evClear, evPending, flush as evFlush, applyRemote as evApplyRemote } from "./evidence.js";
 import { initI18n, uiLang } from "./i18n.js";
+import { LOG, KINDS, readLog, logAct, mergeLog } from "./activity-log.js";
 import OUM_LOGO from "./oum-logo.png";
 const OUM_AR = 2048 / 651; // OUM logo from the official templates (not changed or stretched)
 import THUMBS from "./thumbs.json";
@@ -19,9 +20,9 @@ import * as drive from "./drive.js";
 import { initRujukan, renderRujukan, RKEY as RJ_KEY } from "./rujukan.js";
 import { initVideo, renderVideo, videoReady, videoWipe } from "./video.js";
 import { initGame, renderGame, gameWipe } from "./game.js";
-import { games, videos } from "./saved-store.js";
+import { games, videos, madeAt } from "./saved-store.js";
 import { initRpt, renderRpt, PKEY as RPT_KEY, LKEY as RPT_LOGO } from "./rpt.js";
-import { initClassroom, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
+import { initClassroom, openClassById, renderHomeTT, showTimetable, showClasses, classroomReady, classroomPending, classroomWipe, TKEY as TT_KEY, KKEY as KL_KEY } from "./classroom.js";
 
 const $ = (s) => document.querySelector(s);
 const LS = {
@@ -798,6 +799,7 @@ function renderWeekFeed() {
   const rn = (it) => `${esc(it.f.mp)} ${esc(it.f.tahun)}${it.f.topik ? ": " + esc(it.f.topik) : ""}`;
   for (const it of h) {
     if (inW(it.at)) add(it.at, it.upOnly ? "📎" : "📝", it.upOnly ? (en ? "Uploaded my own RPH" : "Muat naik RPH sendiri") : (en ? "Created RPH" : "Cipta RPH"), rn(it), "open:" + it.id);
+    if (it.mAt && inW(it.mAt) && new Date(it.mAt) - new Date(it.at) > 12e4) add(it.mAt, "✏️", en ? "Edited RPH" : "Edit RPH", rn(it), "open:" + it.id);
     if (it.up && !it.upOnly && inW(it.up.at)) add(it.up.at, "📎", en ? "Uploaded my edited RPH" : "Muat naik versi RPH saya", rn(it), "open:" + it.id);
     const jt = it.jAt || (it.jurnalSaved ? rphDay(it) + "T23:00:00" : null);
     if (it.jurnalSaved && inW(jt)) add(jt, "💭", it.jup ? (en ? "Uploaded my reflective journal" : "Muat naik jurnal harian saya") : (en ? "Wrote reflective journal" : "Tulis jurnal harian"), rn(it), "journal:" + it.id);
@@ -816,6 +818,22 @@ function renderWeekFeed() {
   const evW = EV.filter((r) => inW(r.at)), groups = [];
   for (const r of evW) { const g = groups.find((x) => x.cap === (r.cap || "") && Math.abs(new Date(x.at) - new Date(r.at)) < 3e5); g ? g.n++ : groups.push({ at: r.at, cap: r.cap || "", n: 1 }); }
   for (const g of groups) add(g.at, "📷", `${en ? "Added evidence" : "Tambah evidens"} (${g.n} ${en ? (g.n > 1 ? "photos" : "photo") : "gambar"})`, esc(g.cap), "evidence");
+  // Games, videos and RPT: when made, and once more when changed on a later day
+  const made = (t0, t1, ic, [ms0, en0], [ms1, en1], sub, act) => {
+    if (inW(t0)) add(t0, ic, en ? en0 : ms0, sub, act);
+    if (inW(t1) && iso(new Date(t1)) !== iso(new Date(t0))) add(t1, ic, en ? en1 : ms1, sub, act);
+  };
+  const ttl = (x) => esc([x.title, x.sub].filter(Boolean).join(" · "));
+  for (const g of GM) made(madeAt(g), g.at, "🎮", ["Bina Game PdP", "Made a classroom game"], ["Kemas kini Game PdP", "Updated a classroom game"], ttl(g), "game:" + g.id);
+  for (const v of VD) made(madeAt(v), v.at, "🎬", ["Buat Video Animasi", "Made an animation video"], ["Kemas kini Video Animasi", "Updated an animation video"], ttl(v), "video:" + v.id);
+  for (const r of loadJ(RPT_KEY, [])) made(parseInt(String(r.id).slice(3), 36) || r.at, r.at, "📚", ["Buat RPT", "Made a yearly plan"], ["Kemas kini RPT", "Updated a yearly plan"], esc([r.mp, r.th, r.kelas].filter(Boolean).join(" · ")), "rpt:" + r.id);
+  for (const r of loadJ(RJ_KEY, [])) { const t = parseInt(String(r.id).slice(1), 36); if (inW(t)) add(t, "🔗", en ? "Added a reference link" : "Tambah pautan rujukan", esc(r.t), "rujukan"); }
+  const log = readLog().filter((x) => KINDS[x.k] && inW(x.at));
+  for (const x of log) { const [ic, ms, eng, go] = KINDS[x.k]; add(x.at, ic, (en ? eng : ms) + (x.n > 1 ? ` (${x.n})` : ""), esc(x.s), go === "kelas" ? "kelas:" + x.id.split("|")[1].split(":")[0] : go); }
+  // Changes from before the history existed: only the last one is known
+  const tu = loadJ(TT_KEY, null)?.u, ku = loadJ(KL_KEY, null)?.u;
+  if (inW(tu) && !log.some((x) => x.k === "tt" || x.k === "ttimg")) add(tu, KINDS.tt[0], en ? KINDS.tt[2] : KINDS.tt[1], "", "timetable");
+  if (inW(ku) && !log.some((x) => KINDS[x.k][3] === "kelas")) add(ku, "🏫", en ? "Updated Know My Classes" : "Kemas kini Kenali Kelas Saya", "", "classes");
   ev.sort((a, b) => b.at - a.at);
   const rphW = h.filter((it) => inW(it.at) || inWd(rphDay(it)));
   const refl = rphW.filter((it) => it.jurnalSaved).length;
@@ -825,7 +843,9 @@ function renderWeekFeed() {
     + stat(rphW.length, "RPH", "list", !rphW.length)
     + stat(`${refl}/${rphW.length}`, en ? "reflections" : "refleksi", "journal:", rphW.length > refl)
     + stat(wkDone ? "✓" : "–", en ? "weekly journal" : "jurnal mingguan", "weekly:" + monS, !wkDone)
-    + stat(evW.length, en ? "evidence photos" : "gambar evidens", "evidence", false);
+    + stat(evW.length, en ? "evidence photos" : "gambar evidens", "evidence", false)
+    + stat(GM.filter((g) => inW(madeAt(g))).length, en ? "games" : "game", "game", false)
+    + stat(VD.filter((g) => inW(madeAt(g))).length, "video", "video", false);
   const todo = [];
   if (feedOff === 0) {
     const today = iso(new Date()), dow = new Date().getDay();
@@ -839,6 +859,7 @@ function renderWeekFeed() {
   const shown = feedAll ? ev : ev.slice(0, 8);
   $("#recent").innerHTML = ev.length ? shown.map((x) => `<div class="witem fitem" data-act="${x.act}" role="button" tabindex="0"><span class="ic">${x.ic}</span><span class="t">${x.t}${x.sub ? `<small>${x.sub}</small>` : ""}</span><span class="when">${fmtW(x.at)}</span></div>`).join("")
     : `<div class="empty">${feedOff === 0 ? (en ? "No activity yet this week. Start with <b>Create RPH</b> or record your attendance." : "Belum ada aktiviti minggu ini. Mula dengan <b>Cipta RPH</b> atau rekod kehadiran.") : (en ? "No activity in this week." : "Tiada aktiviti pada minggu ini.")}</div>`;
+  $("#recent").classList.toggle("scrolly", feedAll && ev.length > 8);
   $("#wkFeedHead").textContent = en ? "What I've done" : "Apa yang saya dah buat";
   const more = $("#wkMore");
   more.hidden = ev.length <= 8;
@@ -849,9 +870,29 @@ function feedAct(act) {
   if (k === "open") return openItem(v);
   if (k === "journal") { if (v) current = v; return show("journal"); }
   if (k === "weekly") { if (v) $("#w_week").value = v; return show("weekly"); }
+  if (k === "kelas") { show("classes"); openClassById(v); return; }
   show(k);
+  if (v) setTimeout(() => showCard({ game: "#gm_list", video: "#vd_list", rpt: "#rpList" }[k], v), 300); // after the page has redrawn its list
+}
+// Brings one saved item into view; the lists are drawn a moment after their page opens.
+function showCard(list, id, tries = 20) {
+  const b = [...document.querySelectorAll(`${list} [data-id], ${list} [data-open]`)].find((x) => (x.dataset.id || x.dataset.open) === id);
+  if (!b) { if (tries) setTimeout(() => showCard(list, id, tries - 1), 100); return; }
+  const c = b.closest(".gm-s") || b;
+  c.scrollIntoView({ block: "center" });
+  c.classList.add("found"); setTimeout(() => c.classList.remove("found"), 2500);
+}
+let GM = [], VD = [];
+const onHome = () => !location.hash || location.hash === "#home";
+async function loadSaved() {
+  const real = (a) => a.filter((x) => x.id !== "draf" && x.at);
+  try { GM = real(await games.all()); } catch { GM = []; }
+  try { VD = real(await videos.all()); } catch { VD = []; }
+  if (onHome()) renderWeekFeed();
 }
 function initWeekFeed() {
+  games.onChange(loadSaved); videos.onChange(loadSaved); loadSaved();
+  addEventListener("rph-log", () => { if (onHome()) renderWeekFeed(); });
   $("#wkPrev").onclick = () => { feedOff--; feedAll = false; renderWeekFeed(); };
   $("#wkNext").onclick = () => { if (feedOff < 0) { feedOff++; feedAll = false; renderWeekFeed(); } };
   $("#wkMore").onclick = () => { feedAll = !feedAll; renderWeekFeed(); };
@@ -1097,7 +1138,7 @@ function show(v) {
   const navKey = v === "result" ? "list" : v === "settings" || v === "admin" ? "settings" : ["kg", "journal", "attend", "weekly", "portfolio", "evidence", "timetable", "classes", "drive", "rujukan", "video", "game", "rpt"].includes(v) ? "home" : v;
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.go === navKey));
   if (v === "home" || v === "list") renderLists();
-  if (v === "home") { renderHomeTop(); renderHomeTT(); }
+  if (v === "home") { renderHomeTop(); renderHomeTT(); loadSaved(); }
   if (v === "journal") { fillJournal(); renderJList(); }
   if (v === "attend") renderAttend();
   if (v === "rujukan") renderRujukan();
@@ -1812,7 +1853,7 @@ async function pfWord(e) {
     a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.docx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("#pfMsg").textContent = "Portfolio Word dimuat turun. Bila Word bertanya untuk mengemas kini medan, klik Yes supaya nombor halaman isi kandungan diisi." + (missing.length ? ` Fail tidak dijumpai: ${missing.join(", ")}.` : "");
+    logAct("pf", "w", "Word"); $("#pfMsg").textContent = "Portfolio Word dimuat turun. Bila Word bertanya untuk mengemas kini medan, klik Yes supaya nombor halaman isi kandungan diisi." + (missing.length ? ` Fail tidak dijumpai: ${missing.join(", ")}.` : "");
   } catch (err) { console.error(err); alert("Portfolio gagal dijana: " + (err?.message || err)); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -1923,7 +1964,7 @@ async function pfPdf(e) {
     a.download = `e-Portfolio_${ms ? "BM" : "BI"}_${(D.info.name || "pelajar").replace(/\W+/g, "_")}.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $("#pfMsg").textContent = `Portfolio PDF dimuat turun (${out.getPageCount()} halaman).`;
+    logAct("pf", "p", "PDF"); $("#pfMsg").textContent = `Portfolio PDF dimuat turun (${out.getPageCount()} halaman).`;
   } catch (err) { console.error(err); alert("PDF portfolio gagal dijana: " + (err?.message || err)); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -1940,7 +1981,7 @@ function initPortfolio() {
 }
 
 // ---------- Backup ----------
-const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO];
+const BKEYS = [HKEY, LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO, LOG];
 function backupOut() {
   const data = { app: "apps-praktikum", version: 1, at: new Date().toISOString(), items: {} };
   for (const k of BKEYS) { const v = localStorage.getItem(k); if (v !== null) data.items[k] = v; }
@@ -1965,12 +2006,12 @@ function backupIn(file) {
       const merged = [...have, ...incoming.filter((x) => !ids.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : -1));
       saveH(merged);
       // merge attendance (by id) and weekly journals (by week)
-      for (const [k, key] of [[AKEY, "id"], [WKEY, "week"], [RPT_KEY, "id"]]) {
+      for (const [k, key] of [[AKEY, "id"], [WKEY, "week"], [RPT_KEY, "id"], [LOG, "id"]]) {
         if (data.items[k] == null) continue;
         const have2 = loadJ(k, []), seen = new Set(have2.map((x) => x[key]));
         saveJ(k, [...have2, ...JSON.parse(data.items[k]).filter((x) => !seen.has(x[key]))]);
       }
-      for (const k of BKEYS) if (![HKEY, AKEY, WKEY, RPT_KEY].includes(k) && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
+      for (const k of BKEYS) if (![HKEY, AKEY, WKEY, RPT_KEY, LOG].includes(k) && data.items[k] != null && localStorage.getItem(k) == null) localStorage.setItem(k, data.items[k]);
       logoAR = Number(localStorage.getItem("rph_logo_ar")) || logoAR;
       $("#backupMsg").textContent = `${merged.length - have.length} RPH dipulihkan (jumlah ${merged.length}).`;
       initSettings();
@@ -2035,7 +2076,7 @@ function saveProfile() {
   if (!saveJ(AIKEY, ai) || !saveJ(PKEY, pf)) return;
   for (const k of ["name", "id", "school", "start"]) if ($("#ai_" + k)) $("#ai_" + k).value = ai[k] || "";
   profEdit = false; renderProfile();
-  $("#pMsg").textContent = "Profil disimpan ✓";
+  $("#pMsg").textContent = "Profil disimpan ✓"; logAct("profil");
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#pPwEye")) { const s = $("#pPw"); s.textContent = s.textContent === profPw ? "••••••••" : profPw; }
@@ -2157,7 +2198,7 @@ function init() {
   // Form languages follow the app's language until the user picks one
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".langBtn")) return;
-    renderStorage();
+    renderStorage(); renderWeekFeed();
     $("#a_lang").value = attMs() ? "ms" : "en";
     if (!wLangPick && !loadJ(WKEY, []).some((x) => x.week === $("#w_week").value)) { $("#w_lang").value = uiLang(); wLabels(); }
   });
@@ -2670,7 +2711,8 @@ function initCloudUi() {
   $("#cPass").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#cLogin").click(); });
   cloud.initCloud({
     histKey: HKEY,
-    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO],
+    kvKeys: [LS.logo, "rph_logo_ar", LS.kod, "rph_uname", LS.model, "rph_gaya", "rph_avatar", AKEY, AIKEY, WKEY, PKEY, TT_KEY, KL_KEY, RJ_KEY, RPT_KEY, RPT_LOGO, LOG],
+    union: { [LOG]: mergeLog },
     mergeBy: { [AKEY]: "id", [WKEY]: "week", [RPT_KEY]: "id" },
     onRemote: onCloudRemote,
     onStatus: onCloudStatus,
