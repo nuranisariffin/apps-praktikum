@@ -371,7 +371,8 @@ export function initGame() {
   initPicker(); renderGame();
   onGames(renderSaved);
   $("#gm_go").onclick = () => $("#gm_mine").scrollIntoView({ behavior: "smooth", block: "start" });
-  all().then((a) => { const d = a.find((x) => x.id === "draf"); if (d && !D) { D = d; renderEd(); } }).catch(() => {});
+  all().then((a) => { const d = a.find((x) => x.id === "draf"); if (d && !D) { D = d; renderEd(); if (!d.gid) simpan().catch(() => {}); } }) // a game made before games were saved by themselves
+    .catch(() => {});
   v.addEventListener("input", (e) => {
     const x = e.target, ds = x.dataset;
     if (FIELDS.includes(x.id)) return save(readForm());
