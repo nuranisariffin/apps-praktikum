@@ -46,7 +46,7 @@ addDict({
   "▶ Main sekarang": "▶ Play now", "💾 Simpan": "💾 Save", "⬇ Muat turun untuk guna tanpa internet": "⬇ Download to use offline",
   "Tajuk game": "Game title", "Nama murid untuk roda (pilihan)": "Pupil names for the wheel (optional)", "Tiada, isi kemudian": "None, fill in later",
   "Kad padanan": "Matching cards", "Soalan kad gambar": "Picture card questions", "+ Tambah pasangan": "+ Add a pair", "+ Tambah soalan": "+ Add a question",
-  "Game saya": "My games", "Main": "Play", "Buka": "Open", "Padam": "Delete", "Padam?": "Delete?", "Belum ada game disimpan.": "No saved games yet.",
+  "Game saya": "My games", "Dibina": "Created", "Dikemas kini": "Updated", "Main": "Play", "Buka": "Open", "Padam": "Delete", "Padam?": "Delete?", "Belum ada game disimpan.": "No saved games yet.",
   "Murid memadankan kad di atas dengan pasangannya di bawah.": "Pupils match each card on top with its partner below.", "Soalan dipaparkan dan murid memilih satu daripada empat kad.": "A question is shown and pupils pick one of four cards.",
   "Roda memilih kumpulan atau murid, kemudian soalan dibuka.": "The wheel picks a group or a pupil, then a question opens.", "Padankan": "Match", "Pilih kad gambar": "Pick a picture card", "Roda berputar": "Spinning wheel",
   "Prompt disalin. Tampal dalam chat baharu di Claude, ChatGPT atau Gemini, kemudian salin keseluruhan jawapannya.": "Prompt copied. Paste it in a new chat in Claude, ChatGPT or Gemini, then copy the whole answer.",
@@ -298,11 +298,15 @@ function shrink(file) {
   });
 }
 
+// A game's id starts with the time it was made (see rid); at = when it was last saved.
+const madeAt = (g) => { const t = parseInt(g.id.slice(0, 8), 36); return g.id.length === 13 && t > 1.7e12 && t <= g.at ? t : g.at; };
+const when = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const dates = (g) => { const m = madeAt(g); return `<small class="gm-dt">🗓️ <i>Dibina</i> ${when(m)}${g.at - m > 60000 ? ` · <i>Dikemas kini</i> ${when(g.at)}` : ""}</small>`; };
 async function renderSaved() {
   const box = $("#gm_list"); if (!box) return;
   let a = []; try { a = (await all()).filter((x) => x.id !== "draf").sort((x, y) => y.at - x.at); } catch {}
   const w = waiting(); $("#gm_go").hidden = !a.length; $("#gm_cnt").textContent = `(${a.length})`;
-  box.innerHTML = a.length ? a.map((g) => `<div class="gm-s" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.sub || "")}</small>${w[g.id] ? `<small>⏳ Belum sampai ke akaun</small>` : ""}<span><button type="button" class="primary" data-act="main">Main</button><button type="button" data-act="buka">Buka</button><button type="button" class="pink" data-act="padam">Padam</button></span></div>`).join("") : `<p class="note">Belum ada game disimpan.</p>`;
+  box.innerHTML = a.length ? a.map((g) => `<div class="gm-s" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc(g.sub || "")}</small>${dates(g)}${w[g.id] ? `<small>⏳ Belum sampai ke akaun</small>` : ""}<span><button type="button" class="primary" data-act="main">Main</button><button type="button" data-act="buka">Buka</button><button type="button" class="pink" data-act="padam">Padam</button></span></div>`).join("") : `<p class="note">Belum ada game disimpan.</p>`;
 }
 
 function initPicker() {
